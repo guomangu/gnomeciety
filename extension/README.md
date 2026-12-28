@@ -28,3 +28,12 @@ refus de permission. `STALE_WORKSPACE` impose de relire la liste après
 un ajout, retrait, réordonnancement ou changement de bureau actif.
 La désactivation libère les signaux et l’objet D-Bus même après une erreur
 de démarrage.
+
+Le menu s’appuie sur les droits sortants. Si seule la lecture des bureaux
+est accordée, les bureaux sont affichés sans commande d’activation.
+Sélectionner un bureau inactif ouvre la confirmation locale avec un
+avertissement sur Remmina. **Annuler** recharge la liste sans changer
+de bureau. Après confirmation, la réponse est vérifiée par une nouvelle
+lecture de la même session. Une réponse manquante entraîne une demande
+de statut, sans deuxième activation. L’hôte conserve son propre contrôle
+de permission et de verrouillage.

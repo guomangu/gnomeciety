@@ -84,3 +84,13 @@ distingue d’un délai (`BRIDGE_TIMEOUT`). Un délai ne prouve pas l’échec
 d’une activation. Relire les bureaux avant toute nouvelle action.
 
 bridge_doctor.py teste la détection et la lecture locale avec doctor --bridge. workspaces list HÔTE --diagnose ne retourne que le nombre de bureaux ou un code et une action de diagnostic. Aucun titre, identifiant de session ni détail d’erreur brut.
+
+## Autorisation de changement de bureau
+
+`workspace-access incoming ID show` consulte les droits d’un pair reçu.
+Pour un hôte cible, employer `outgoing`. Remplacer `show` par `allow`
+pour ajouter `workspace.activate` si la lecture existe déjà, ou par
+`deny` pour retirer ce droit, même si la lecture a déjà été retirée.
+Seule la configuration locale est visée. La réponse JSON distingue
+`read`, `activate` et `changed`. L’opération ne crée aucune identité
+et ne change aucun réglage de l’extension.

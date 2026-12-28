@@ -42,3 +42,7 @@ test_bridge_doctor.py vérifie les rapports locaux et distants, la conservation 
 mêmes identifiants dans une configuration temporaire. Il couvre la consultation
 sans écriture, les refus, la révocation et les modifications concurrentes.
 Aucune activation de bureau n’est envoyée.
+
+`test_menu.py` exécute la logique du menu dans GJS. Les acteurs GNOME,
+les hôtes et le bus sont simulés pour vérifier les droits, l’avertissement,
+l’annulation, l’unicité de la commande et la relecture du bureau actif.
