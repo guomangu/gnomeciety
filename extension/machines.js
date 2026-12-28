@@ -1,0 +1,208 @@
+import Adw from 'gi://Adw';
+import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
+import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+function command(args, body = null) {
+    return new Promise((resolve, reject) => {
+        const flags = Gio.SubprocessFlags;
+        const child = Gio.Subprocess.new(['distributed-desktops', ...args],
+            flags.STDOUT_PIPE | flags.STDERR_PIPE | (body ? flags.STDIN_PIPE : 0));
+        child.communicate_utf8_async(body && JSON.stringify(body), null, (proc, result) => {
+            try {
+                const [, output, error] = proc.communicate_utf8_finish(result);
+                if (!proc.get_successful() && !(args[0] === 'check-host' &&
+                    proc.get_if_exited() && proc.get_exit_status() === 2))
+                    throw new Error(error.trim().match(/^[A-Z_]+$/)?.[0] ?? 'CLI_ERROR');
+                resolve(JSON.parse(output));
+            } catch (err) {
+                reject(err);
+            }
+        });
+    });
+}
+
+function explain(error) {
+    const code = error.message;
+    const messages = {
+        INVALID_CONFIG: _('Vérifiez les champs et les chemins absolus des deux clés distinctes.'),
+        ROUTE_MISMATCH: _('Vérifiez le réseau privé et son interface.'),
+        HOST_EXISTS: _('Cet identifiant existe déjà.'),
+        HOST_NOT_CONFIGURED: _('Rechargez la liste des ordinateurs.'),
+    };
+    return messages[code] ?? (/^[A-Z_]+$/.test(code) ? code :
+        _('Impossible de joindre le compagnon. Vérifiez son installation.'));
+}
+
+function group(page, title, description = '') {
+    const section = new Adw.PreferencesGroup({title, description});
+    page.add(section);
+    return section;
+}
+
+function action(section, title, icon, callback, subtitle = '') {
+    const row = new Adw.ActionRow({title, subtitle, use_markup: false, activatable: true});
+    row.add_prefix(new Gtk.Image({icon_name: icon}));
+    row.add_suffix(new Gtk.Image({icon_name: 'go-next-symbolic'}));
+    row.connect('activated', callback);
+    section.add(row);
+    return row;
+}
+
+function editor(window, refresh, id = '', host = {}) {
+    const dialog = new Adw.PreferencesDialog({title: id || _('Ajouter un ordinateur'),
+        content_width: 580, content_height: 650, search_enabled: false});
+    const page = new Adw.PreferencesPage();
+    dialog.add(page);
+    const network = group(page, _('Connexion'), _('Seule la configuration locale sera modifiée.'));
+    const entries = {};
+    function field(section, key, title, value = host[key] ?? '') {
+        const row = new Adw.EntryRow({title, text: value});
+        section.add(row);
+        entries[key] = row;
+        return row;
+    }
+    field(network, 'id', _('Identifiant unique'), id).editable = !id;
+    field(network, 'name', _('Nom affiché'));
+    field(network, 'address', _('Adresse IPv4 privée'));
+    field(network, 'interface', _('Interface réseau locale'));
+    field(network, 'user', _('Compte SSH distant'));
+    const wan = new Adw.SwitchRow({title: _('Réseau privé distant'),
+        subtitle: _('Aucune bascule automatique'), active: host.wan_enabled ?? false});
+    network.add(wan);
+    const keys = group(page, _('Identités SSH'),
+        _('Indiquez les chemins absolus de clés existantes. Ne copiez jamais leur contenu.'));
+    field(keys, 'control_key', _('Clé de contrôle'));
+    field(keys, 'waypipe_key', _('Clé Waypipe distincte pour les applications'));
+    const grants = group(page, _('Autorisations demandées'),
+        _('L’hôte doit également accorder chaque droit.'));
+    const switches = new Map();
+    for (const [key, title] of [
+        ['catalog.list', _('Consulter le catalogue')],
+        ['app.prepare', _('Lancer des applications')],
+        ['workspaces.list', _('Lister les bureaux')],
+        ['workspace.activate', _('Changer de bureau')],
+        ['view.open', _('Ouvrir le client de diffusion')],
+    ]) {
+        const row = new Adw.SwitchRow({title, active: host.permissions?.includes(key) ?? false});
+        grants.add(row);
+        switches.set(key, row);
+    }
+    field(grants, 'validated_source', _('Source isolée vérifiée (facultatif)'));
+    const footer = group(page, '');
+    const save = new Gtk.Button({label: _('Enregistrer'), css_classes: ['suggested-action', 'pill'],
+        halign: Gtk.Align.CENTER});
+    footer.add(save);
+    save.connect('clicked', async () => {
+        const target = id || entries.id.text.trim();
+        const data = {...host, wan_enabled: wan.active};
+        const optional = ['waypipe_key', 'validated_source'];
+        for (const [key, row] of Object.entries(entries)) {
+            if (key === 'id' || row.text === host[key])
+                continue;
+            if (!row.text.trim() && optional.includes(key))
+                delete data[key];
+            else
+                data[key] = row.text.trim();
+        }
+        data.permissions = (host.permissions ?? []).filter(key => !switches.has(key));
+        for (const [key, row] of switches) {
+            if (row.active)
+                data.permissions.push(key);
+        }
+        let problem;
+        if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(target))
+            problem = _('Utilisez un identifiant simple sans espace, par exemple acer.');
+        else if (!data.name || !data.address || !data.interface || !data.user)
+            problem = _('Complétez les paramètres de connexion.');
+        else if (!data.control_key.startsWith('/') ||
+            (switches.get('app.prepare').active && !data.waypipe_key?.startsWith('/')) ||
+            data.control_key === data.waypipe_key)
+            problem = _('Vérifiez les champs et les chemins absolus des deux clés distinctes.');
+        if (problem) {
+            dialog.add_toast(new Adw.Toast({title: problem}));
+            return;
+        }
+        page.sensitive = false;
+        dialog.can_close = false;
+        try {
+            const response = await command(['save-host', target, ...(id ? ['--replace'] : [])], data);
+            if (response.saved !== true)
+                throw new Error('CLI_ERROR');
+            dialog.force_close();
+            window.add_toast(new Adw.Toast({title: _('Profil enregistré')}));
+            refresh();
+        } catch (error) {
+            page.sensitive = true;
+            dialog.can_close = true;
+            dialog.add_toast(new Adw.Toast({title: explain(error)}));
+        }
+    });
+    dialog.present(window);
+}
+
+function checks(section, id) {
+    const report = new Adw.ActionRow({title: _('Aucune vérification effectuée'), use_markup: false});
+    const buttons = [];
+    async function test(connect) {
+        buttons.forEach(row => row.sensitive = false);
+        report.title = _('Vérification en cours…');
+        report.subtitle = '';
+        try {
+            const result = await command(['check-host', id, ...(connect ? ['--connect'] : [])]);
+            report.title = result.simulation ? _('Simulation') : connect ?
+                _('Diagnostic SSH') : _('Diagnostic local');
+            const errors = Object.entries(result.checks ?? {})
+                .filter(([, value]) => !['available', 'listed'].includes(value))
+                .map(([key, value]) => key + ' · ' + value);
+            report.subtitle = result.ready ? _('Vérification réussie') :
+                [result.error, ...errors, ...(result.missing ?? [])].join('\n');
+        } catch (error) {
+            report.title = _('Vérification impossible');
+            report.subtitle = explain(error);
+        } finally {
+            buttons.forEach(row => row.sensitive = true);
+        }
+    }
+    buttons.push(action(section, _('Vérifier sur ce poste'), 'computer-symbolic',
+        () => test(false), _('Sans connexion à l’hôte')));
+    buttons.push(action(section, _('Tester la connexion SSH'), 'network-server-symbolic',
+        () => test(true), _('Contacter l’hôte et vérifier les droits')));
+    section.add(report);
+}
+
+export function machines(window) {
+    const page = new Adw.PreferencesPage({title: _('Ordinateurs'), icon_name: 'computer-symbolic'});
+    window.add(page);
+    const top = group(page, _('Mes ordinateurs'));
+    const create = action(top, _('Ajouter un ordinateur'), 'list-add-symbolic',
+        () => editor(window, refresh));
+    const reload = action(top, _('Actualiser'), 'view-refresh-symbolic', refresh);
+    const groups = [];
+    async function refresh() {
+        create.sensitive = reload.sensitive = false;
+        groups.splice(0).forEach(item => page.remove(item));
+        top.description = _('Chargement…');
+        try {
+            const {hosts} = await command(['profiles']);
+            const ids = Object.keys(hosts).sort();
+            top.description = ids.length ? _('Choisissez un profil à modifier ou à vérifier.') :
+                _('Ajoutez votre premier hôte pour accéder à ses applications et bureaux.');
+            for (const id of ids) {
+                const host = hosts[id];
+                const section = group(page, id);
+                groups.push(section);
+                const route = host.wan_enabled ? _('Réseau privé distant') : _('Réseau local');
+                action(section, host.name, 'document-edit-symbolic',
+                    () => editor(window, refresh, id, host), route + ' · ' + host.address);
+                checks(section, id);
+            }
+            create.sensitive = true;
+        } catch (error) {
+            top.description = explain(error);
+        } finally {
+            reload.sensitive = true;
+        }
+    }
+    refresh();
+}

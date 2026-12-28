@@ -49,7 +49,7 @@ export default class Computers extends Extension {
         menu.addMenuItem(this.list);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction(_('Réessayer'), () => this.refresh());
-        menu.addAction(_('Préférences'), () => this.openPreferences());
+        menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
         Main.panel.addToStatusArea(this.uuid, this.button);
         menu.connect('open-state-changed', (_menu, open) => {
             if (!open && this.dirty && this.cancel && !this.cancel.is_cancelled()) {
