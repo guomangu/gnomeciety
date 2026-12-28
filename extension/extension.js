@@ -1,3 +1,4 @@
+import {gameOptions, measureLink} from './performance.js';
 import {DisplayLink} from './displayLink.js';
 import {Screens} from './screens.js';
 import {Activities} from './activities.js';
@@ -131,6 +132,7 @@ export default class Computers extends Extension {
         const options = new PopupMenu.PopupSubMenuMenuItem(_('Options'), true);
         options.icon.icon_name = 'preferences-system-symbolic';
         options.menu.addMenuItem(this.overviewToggle);
+        gameOptions(options.menu, this.settings, NavigationItem);
         this.overviewToggle.connect('toggled', (_item, enabled) => {
             this.settings.set_boolean('overview-cards', enabled);
             this.syncOverview();
@@ -791,6 +793,8 @@ export default class Computers extends Extension {
                     }));
                 }
                 menu.addMenuItem(results);
+                if (route === 'lan')
+                    menu.addAction(_('Mesurer le débit · 2 s'), () => measureLink(id, this.cancel), 'network-wired-symbolic');
                 if (reveal?.[0] === id && permissions.includes('workspaces.list')) {
                     menu.open();
                     load(false, '', reveal);

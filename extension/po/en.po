@@ -950,3 +950,39 @@ msgstr "Options"
 
 msgid "Applications graphiques du catalogue"
 msgstr "Graphical applications in the catalog"
+
+msgid "Mesurer le débit · 2 s"
+msgstr "Measure traffic · 2 s"
+
+msgid "Waypipe vidéo disponible sur le pair"
+msgstr "Waypipe video available on peer"
+
+msgid "Vidéo indisponible sur le pair"
+msgstr "Video unavailable on peer"
+
+msgid "MangoHud disponible"
+msgstr "MangoHud available"
+
+msgid "MangoHud absent sur le pair"
+msgstr "MangoHud missing on peer"
+
+msgid "Jeu · plafond"
+msgstr "Gaming · frame limit"
+
+msgid "i/s"
+msgstr "fps"
+
+msgid "Jeu"
+msgstr "Gaming"
+
+msgid "Relancez Steam et le jeu pour appliquer le réglage."
+msgstr "Restart Steam and the game to apply this setting."
+
+msgid "Jeu · vidéo H.264"
+msgstr "Gaming · H.264 video"
+
+msgid "Débit du câble"
+msgstr "Ethernet traffic"
+
+msgid "Mesure indisponible. Vérifiez le câble et le profil."
+msgstr "Measurement unavailable. Check the cable and profile."

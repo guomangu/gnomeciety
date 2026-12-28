@@ -7,5 +7,7 @@
     <key name="hybrid-mode" type="b"><default>false</default></key>
     <key name="display-peers" type="as"><default>[]</default></key>
     <key name="overview-cards" type="b"><default>false</default></key>
+    <key name="game-fps" type="u"><default>60</default></key>
+    <key name="game-video" type="b"><default>true</default></key>
   </schema>
 </schemalist>

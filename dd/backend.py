@@ -13,7 +13,7 @@ import sys
 import threading
 
 from gi.repository import Gio, GLib
-from . import core, inbox
+from . import core, inbox, game
 
 LIMIT = 1024 * 1024
 APPS = {
@@ -146,7 +146,9 @@ def _dispatch(q):
             _require_app(q['app'])
             satellite = (q['app'] not in APPS and q.get('allow_xwls') is True
                          and bool(shutil.which('xwayland-satellite')))
-            return {'ticket': core.prepare(dict(q, use_xwls=satellite)), 'use_xwls': satellite}
+            video = game.is_game(q['app']) and q.get('game_video') is True and game.video_available()
+            return {'ticket': core.prepare(dict(q, use_xwls=satellite)), 'use_xwls': satellite,
+                    'game_video': video}
         raise ValueError('DENIED')
 
     return core.once(os.environ.get('DD_PEER_ID', ''), q, action)
@@ -401,6 +403,8 @@ def call(host_id, request):
     try:
         if op == 'view.open':
             return _view(h, request)
+        if op == 'app.prepare':
+            request = game.prepare(request)
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
         response = asyncio.run(_exchange(_ssh(h, operation=op), request))
@@ -411,7 +415,10 @@ def call(host_id, request):
             raise ValueError('INVALID_MESSAGE')
         if core.hosts().get(host_id) != h:
             raise ValueError('DENIED')
-        cmd = ['waypipe']
+        cmd = ['waypipe', *game.video_args(request, response)]
+        if 'game_fps' in request:
+            print('Waypipe game fps=%d video=%s' % (
+                request['game_fps'], 'h264' if len(cmd) > 1 else 'standard'), file=sys.stderr, flush=True)
         if (request['app'] == 'steam.desktop' or
                 (request.get('allow_xwls') and response.get('use_xwls') is True)):
             cmd.append('--xwls')
@@ -449,4 +456,5 @@ def redeem(ticket):
     if q['profile'] == 'nvidia-prime' and not os.path.exists('/dev/nvidiactl'):
         raise ValueError('GPU_UNAVAILABLE')
     env.update(GPU[q['profile']])
+    cmd = game.limit(q, cmd, env)
     return sp.call(cmd, env=env, cwd=cwd)

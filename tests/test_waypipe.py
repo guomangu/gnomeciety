@@ -17,6 +17,7 @@ class Waypipe(unittest.TestCase):
         self.inspect = self.enterContext(patch("dd.readiness.inspect", return_value=dict(
             ready=True, effective=["app.prepare"])))
         self.plan = self.enterContext(patch("dd.backend._ssh", return_value=["test@host"]))
+        self.enterContext(patch("dd.game.video_available", return_value=True))
         self.run = self.enterContext(patch("subprocess.run"))
         self.run.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(waypipe_check.tools()).encode())
 

@@ -43,3 +43,5 @@ Pour le placement de l’écran RDP et la distinction entre bureaux et écrans, 
 Pour déplacer une fenêtre ou étendre le Dell vers l’Acer, suivre la section **Depuis le menu Ordinateurs en haut à droite** du [guide](ASSISTANT.md). Le partage est hébergé sur le Dell.
 
 [Étendre en un clic](ASSISTANT.md#étendre-en-un-clic) décrit la première autorisation sur l’Acer et les connexions suivantes.
+
+La [recette de jeu sur câble](ASSISTANT.md#jouer-sur-le-câble-ethernet) décrit la comparaison du débit et des saccades. Le même guide détaille l’autorisation automatique RDP sur le poste qui affiche le bureau.

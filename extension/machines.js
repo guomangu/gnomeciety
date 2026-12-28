@@ -344,6 +344,12 @@ function checks(section, id, host) {
                 report.subtitle = result.ready ? (result.catalog_launch ? _('Applications graphiques du catalogue') : result.apps.join(' · ')) :
                     [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
                         .filter(Boolean).join('\n');
+                if (result.ready) {
+                    report.subtitle += '\n' + (result.remote_video ? _('Waypipe vidéo disponible sur le pair') :
+                        _('Vidéo indisponible sur le pair'));
+                    report.subtitle += '\n' + (result.remote_mangohud ? _('MangoHud disponible') :
+                        _('MangoHud absent sur le pair'));
+                }
             } catch (error) {
                 report.title = _('Vérification impossible');
                 report.subtitle = explain(error);

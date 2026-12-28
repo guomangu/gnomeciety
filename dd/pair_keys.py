@@ -224,3 +224,25 @@ def revoke(peer, waypipe_only=False):
         return b"\n".join(row for row in data.split(b"\n") if not owned(row))
 
     return _edit(remove, False)
+
+
+def control_source(peer):
+    """Read the unique pinned source of this peer's managed control key."""
+    _identity(peer)
+    sources = set()
+
+    def inspect(contents):
+        for row in contents.splitlines():
+            if not row.endswith((MARK + 'control-' + peer).encode()):
+                continue
+            match = re.fullmatch(rb'from="([0-9.]+)",restrict,command="[^"]+" (ssh-ed25519 [a-zA-Z0-9+/]{68}) .+', row)
+            if match:
+                ip = _source(match[1].decode())
+                key = _public(match[2].decode())[0]
+                if any(row == _line(peer, ip, key, 'control', exe) for exe in _executables()):
+                    sources.add(ip)
+        return contents
+
+    _edit(inspect, False)
+    _require(len(sources) == 1, "SOURCE_UNAVAILABLE")
+    return sources.pop()

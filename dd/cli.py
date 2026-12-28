@@ -32,6 +32,10 @@ def parser():
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
     command("extend-display", "host")
     command("screen-client", "address")
+    p = command("display-access", "peer")
+    p.add_argument("action", choices=("show", "allow", "deny"))
+    p.add_argument("--address")
+    command("link-stats", "host").add_argument("--seconds", type=float, default=2)
     command("screen-addresses")
     command("suggest-interface", "address")
     p = command("doctor")
@@ -123,6 +127,12 @@ def run(a):
         from . import display_link
         return (display_link.request(a.host) if a.cmd == "extend-display"
                 else display_link.start(a.address))
+    if a.cmd == "display-access":
+        from .display_link import access
+        return access(a.peer, a.action, a.address)
+    if a.cmd == "link-stats":
+        from .link_stats import sample
+        return sample(a.host, a.seconds)
     if a.cmd == "screen-addresses":
         from . import core, identity
         return identity.screen_addresses(core.hosts())
@@ -240,7 +250,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("extend-display", "screen-client", "screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
+        if a.cmd in ("display-access", "extend-display", "screen-client", "screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)

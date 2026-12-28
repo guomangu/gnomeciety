@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 183 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.9.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.10.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -78,8 +78,8 @@ Les préférences, le schéma et les modules se chargent hors écran. Reprendre
 par le commutateur du Dell selon le [guide](docs/ASSISTANT.md). README des
 modules modifiés, schéma, traductions et index relus.
 
-## Validation 0.9.0
+## Validation 0.10.0
 
-Sur le Dell installé en 0.8.0, le journal montre des rappels sur un objet Dash to Dock détruit. Les modules Panel et Dash de V-Shell se désactivent en présence des extensions correspondantes selon le code installé. Aucun message ne prouve que le projet désactive ces extensions. Le panneau fonctionne désormais sans ajout dans Activités par défaut. Vérifier sur GNOME 51.2 les cycles de veille, branchement, retour du dock et masquage de la barre, d’abord sans les cartes puis avec.
+Dell 0.9.0 observé le 28 décembre 2026. Les configurations enregistrées indiquent environ 60 Hz. Liaison 1 000 Mbit/s, compteurs sans erreur ni abandon relevé. Mesure de deux secondes sans partie confirmée, 0,23 Mbit/s reçus et 0,05 émis. Le cumul depuis la remise à zéro ne permet aucune attribution par processus. Le serveur RDP utilisateur a négocié H.264 et initialisé VA-API Intel. Le service système gnome-remote-desktop-configuration.service accumule des délais d’attente. Bus système bloqué dans l’environnement de test. Cause à diagnostiquer sur le poste.
 
-Résolution locale à blanc de 68 lanceurs sur 69 sans exécution. Ce chiffre concerne le Dell. Les tests simulent la demande RDP et couvrent le pont GJS sur D-Bus privé par tubes, le verrouillage, le consentement, la révocation et le refus de cible fournie. Les essais GNOME, RDP, SSH et Waypipe sur les deux machines restent à faire avec [l’assistant](docs/ASSISTANT.md).
+Waypipe 0.11.2 local annonce video: true. Paramètres Gio vérifiés sur le staging avec le backend mémoire. Mesure Ethernet vérifiée sur le câble. Tests du débit cible, du limiteur et du consentement sur données isolées. Pas de mesure de rendu ni de test sur l’Acer. Reprendre avec [la recette de jeu](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet), confirmer les temps de trame et le rappel du profil RDP après reconnexion.

@@ -67,6 +67,15 @@ class PairKeys(unittest.TestCase):
                 keys.authorize(*args)
             self.assertEqual(self.auth.read_bytes(), before)
 
+    def test_control_source_is_bound_to_peer(self):
+        _, key = keys.ensure("dell", "control")
+        keys.authorize("dell", self.source, key)
+        before = self.auth.read_bytes()
+        self.assertEqual(keys.control_source("dell"), self.source)
+        with self.assertRaisesRegex(ValueError, "SOURCE_UNAVAILABLE"):
+            keys.control_source("another")
+        self.assertEqual(before, self.auth.read_bytes())
+
     def test_selective_revoke(self):
         _, control = keys.ensure("pc", "control")
         _, waypipe = keys.ensure("pc", "waypipe")

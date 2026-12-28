@@ -1,13 +1,15 @@
-# Ordinateurs pour GNOME 51 · 0.9.0 expérimentale
+# Ordinateurs pour GNOME 51 · 0.10.0 expérimentale
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.9.0](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.10.0](README.fr.md)
 
 [Audit des parcours et recette visuelle](docs/AUDIT_UX.md)
 
-**Accès rapide** — Mettre à jour les deux postes. Sur le Dell, utiliser **Ordinateurs → Étendre sur Acer**. Au premier essai, autoriser la connexion sur l’Acer. Le menu **Écrans** donne accès au placement, au déplacement de fenêtre et à la révocation. Les cartes du panneau suivent le mode hybride. Les cartes dans Activités sont facultatives dans **Options**.
+**Accès rapide** — Mettre à jour les deux postes. Sur le Dell, utiliser **Ordinateurs → Étendre sur Acer**. Sur l’Acer, préautoriser le Dell déjà associé avec `distributed-desktops display-access dell allow`. Le menu **Écrans** donne accès au placement, au déplacement de fenêtre et à la révocation. Les cartes du panneau suivent le mode hybride. Les cartes dans Activités sont facultatives dans **Options**.
+
+Pour le jeu, régler **Options → Jeu** et consulter [la mesure du débit Ethernet](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet). Le réglage initial de 60 i/s correspond aux écrans relevés sur le Dell.
 
 Le compagnon Python et Gio utilise une sonde et une politique de transport SSH en Rust. Calculatrice et Steam ont des traitements spécifiques. Les autres applications graphiques visibles sont résolues depuis les lanceurs du pair. Le lancement dépend du droit Waypipe et de la compatibilité de chaque programme. Voir [les prérequis et la recette](docs/ASSISTANT.md).
 

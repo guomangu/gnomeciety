@@ -20,3 +20,5 @@ le ZIP et le RPM, les modules Python dans le RPM.
 Les listes défilantes, les cartes Activités, la feuille de style et le guide de placement sont distribués dans les deux archives. Le RPM fournit aussi la commande de suggestion d’interface utilisée pour la création du profil.
 
 La version 0.9.0 doit être installée des deux côtés pour tester le catalogue étendu et la nouvelle méthode du pont. Le ZIP seul ne met pas à jour les compagnons.
+
+La 0.10.0 inclut les schémas de jeu et leur lecteur côté compagnon. Pour valider le chemin installé, ouvrir le répertoire build/usr/libexec/distributed-desktops et exécuter `GSETTINGS_BACKEND=memory python3 -c 'from dd.game import preferences; print(preferences())'`. Le réglage initial est (60, True).

@@ -1,14 +1,44 @@
-# Dell et Acer · passer à la version 0.9.0
+# Dell et Acer · passer à la version 0.10.0
 
 ## Déjà associé
 
 Installer le [même RPM sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes), puis rouvrir les deux sessions GNOME. Conserver profils et clés. Les anciennes versions peuvent encore piloter les bureaux mais ne gèrent pas la nouvelle demande d’écran ni tous les lanceurs.
 
+### Jouer sur le câble Ethernet
+
+Sur le Dell, ouvrir **Ordinateurs → Options**. Le plafond de jeu passe de 60 à 90 puis à 120 i/s et revient à 60 au clic suivant. Commencer à 60 sur un écran à 60 Hz. Laisser **Jeu · vidéo H.264** actif pour le premier essai. Quitter entièrement Steam sur l’Acer avant de le relancer depuis le Dell. Les processus existants conservent leur environnement.
+
+Dans **Options → Gérer les ordinateurs → Tester Waypipe**, vérifier la vidéo et MangoHud du pair. Pour les jeux OpenGL natifs, installer au besoin MangoHud sur l’Acer avec `sudo dnf install mangohud`. Certaines applications exigent des bibliothèques 32 bits, une option de lancement spécifique ou leur propre limiteur. Le plafond est demandé au moteur de rendu, sa prise en charge doit être vérifiée en jeu. Le profil vise Steam, les raccourcis Steam numériques et Borderlands. Il ne règle pas le débit de Moonlight ou de Remmina.
+
+Sur le Dell, choisir **Acer → Mesurer le débit · 2 s** pendant la même scène de jeu pour chaque essai. Ou lancer une série avant de reprendre la partie.
+
+```sh
+mkdir -p build
+for i in {1..6}; do
+  distributed-desktops link-stats acer --seconds 5
+done | tee build/debit-jeu.log
+journalctl --user -b -u distributed-desktops.service --no-pager | grep 'Waypipe game'
+```
+
+Comparer le repos et la même scène avec H.264 activé puis désactivé, en relançant Steam entre essais. Les flèches indiquent le débit moyen reçu et envoyé sur toute l’interface. Le pourcentage retient la direction la plus chargée de l’intervalle. Le journal indique les réglages demandés. Il ne mesure pas les FPS ni l’utilisation réelle de l’encodeur. Si le débit diminue sans amélioration des saccades, comparer les temps de rendu, la charge des deux GPU et l’effet du bureau RDP ouvert ou fermé.
+
 ### Étendre en un clic
+
+Dans la session graphique de l’Acer, après installation, enregistrer l’autorisation préalable pour le Dell déjà associé. Exécuter sans sudo.
+
+```sh
+distributed-desktops display-access dell allow
+distributed-desktops display-access dell show
+```
+
+Les valeurs attendues sont `automatic: true`, `share: true` et `remmina_profile: saved`. Le programme retrouve l’adresse privée dans la clé de contrôle gérée. En cas de SOURCE_UNAVAILABLE, vérifier l’adresse du câble directement sur le Dell, puis employer par exemple `distributed-desktops display-access dell allow --address 192.168.250.1` si elle correspond. Si le partage est désactivé, activer le partage de la liste des bureaux dans les réglages d’Ordinateurs. Pour retirer l’accord, choisir Écrans sur l’Acer ou exécuter `distributed-desktops display-access dell deny`.
+
+Avec `quick_connect`, enregistrer un profil Remmina RDP vers cette adresse. Vérifier le certificat et utiliser le trousseau local pour les identifiants. Avec `ambiguous_or_invalid`, vérifier les doublons et l’adresse. Ces vérifications sont indépendantes de l’autorisation de l’extension.
+
 
 1. Sur le Dell, configurer une fois le **Partage du bureau** GNOME sur le réseau de confiance. Sur l’Acer, conserver un seul profil Remmina RDP pointant vers l’adresse privée du Dell. Tester sa connexion et vérifier le certificat puis fermer cette vue. Le bureau de l’Acer doit être déverrouillé et partagé avec le Dell par Ordinateurs.
 2. Dans le panneau du Dell, sélectionner **Étendre sur Acer**. Le mode étendu est choisi automatiquement. Si le partage est inactif, la page de configuration s’ouvre. Après activation, sélectionner à nouveau le bouton.
-3. Sur l’Acer, dans les deux minutes, ouvrir **Ordinateurs** puis vérifier le nom et l’adresse du Dell. **Autoriser et connecter** ouvre Remmina en plein écran et mémorise l’accord pour ce pair et cette adresse. **Refuser** ne modifie rien. Sans profil, Remmina propose une connexion directe sur le port standard. L’authentification et les certificats restent gérés par Remmina.
+3. Sans accord préalable, sur l’Acer, dans les deux minutes, ouvrir **Ordinateurs** puis vérifier le nom et l’adresse du Dell. **Autoriser et connecter** ouvre Remmina en plein écran et mémorise l’accord pour ce pair et cette adresse. **Refuser** ne modifie rien. Sans profil, Remmina propose une connexion directe sur le port standard. L’authentification et les certificats restent gérés par Remmina.
 4. Les fois suivantes, cliquer sur **Étendre sur Acer** depuis le Dell. Vérifier que le nouvel écran apparaît dans **Écrans**. Fermer Remmina sur l’Acer pour déconnecter. Pour retirer le droit des prochaines ouvertures, choisir **Écrans → Révoquer l’accès écran** sur l’Acer.
 
 Le bouton nécessite un profil LAN avec lecture des bureaux. Lorsqu’un écran virtuel est déjà détecté, passer par **Écrans**. Ne pas ouvrir de capture dans l’autre sens simultanément.
@@ -64,7 +94,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.9.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.10.0-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -79,7 +109,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.9.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.10.0-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -159,7 +189,7 @@ cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 unset DD_SIMULATE
 mkdir -p build
 distributed-desktops check-host acer --connect | tee build/controle-060.json
-distributed-desktops waypipe-check acer | tee build/waypipe-080.json
+distributed-desktops waypipe-check acer | tee build/waypipe-0100.json
 make check-ui && make check-session
 ```
 

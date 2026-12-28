@@ -1,0 +1,102 @@
+"""Game pacing is negotiated only for launchers. No game or GPU is needed."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch, Mock
+
+from dd import core, game, display_link
+
+
+class GameTests(unittest.TestCase):
+    def test_target_bitrate_and_fallback(self):
+        for app in ("steam.desktop", "Borderlands 2.desktop", "steam_app_49520.desktop"):
+            for rate in game.RATES:
+                with patch.object(game, "preferences", return_value=(rate, True)), \
+                        patch.object(game, "video_available", return_value=True):
+                    q = game.prepare(dict(app=app))
+                self.assertEqual(game.video_args(q, {}), [])
+                self.assertEqual(game.video_args(q, dict(game_video=True)),
+                                 ["--video=h264,bpf=" + str(60000000 // rate)])
+                self.assertEqual(q["game_fps"], rate)
+        self.assertFalse(game.video_args(dict(app=app, game_fps=60, game_video=False), dict(game_video=True)))
+
+    def test_not_an_app_wide_cap(self):
+        q = dict(app="org.gnome.Calculator.desktop")
+        self.assertIs(game.prepare(q), q)
+        env = {}
+        self.assertEqual(game.limit(dict(q, game_fps=120), ["calc"], env), ["calc"])
+        self.assertFalse(env)
+
+    def test_pacing(self):
+        for wrapper in (None, "/usr/bin/mangohud"):
+            env = {}
+            with patch("shutil.which", return_value=wrapper):
+                cmd = game.limit(dict(app="steam.desktop", game_fps=60), ["steam"], env)
+            self.assertEqual(env["DXVK_FRAME_RATE"], "60")
+            self.assertEqual(env["VKD3D_FRAME_RATE"], "60")
+            self.assertEqual(cmd, ([wrapper] if wrapper else []) + ["steam"])
+            if wrapper:
+                self.assertIn("fps_limit=60", env["MANGOHUD_CONFIG"])
+
+    def test_untrusted_rates(self):
+        for value in (120.0, "60", True, 0, 144, -1):
+            with self.assertRaises(ValueError):
+                core.validate(dict(op="app.prepare", v=1, id="abc", app="steam.desktop",
+                                   profile="auto", game_fps=value))
+
+    def test_video_probe(self):
+        with patch("subprocess.run") as run:
+            run.return_value = Mock(returncode=0, stdout="features:\n  video: true\n")
+            self.assertTrue(game.video_available())
+            run.return_value.stdout = "video: false"
+            self.assertFalse(game.video_available())
+            run.side_effect = OSError
+            self.assertFalse(game.video_available())
+
+    def test_game_options(self):
+        root = Path(__file__).resolve().parents[1]
+        js = (root / "extension/performance.js").read_text()
+        scenario = """
+const _ = x => x, Main = {notify() {}};
+class Action {
+    constructor(text, cb) { this.label = {text}; this.activate = cb; }
+    connect(name, cb) {this[name]=cb;}
+}
+const PopupMenu = {PopupSwitchMenuItem: Action};
+const items = [];
+let value = 60, video = true;
+gameOptions({addMenuItem:x=>items.push(x)}, {
+    get_uint:()=>value, set_uint:(k,v)=>{value=v;return true},
+    get_boolean:()=>video, set_boolean:(k,v)=>video=v,
+}, Action);
+for (const expected of [90,120,60]) {
+    items[0].activate();
+    if (value !== expected || !items[0].label.text.includes(String(value))) throw Error('rate');
+}
+items[1].toggled(null, false);
+if (video) throw Error('toggle');
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "check.js"
+            path.write_text("\n".join(line for line in js.splitlines() if not line.startswith("import ")) + scenario)
+            subprocess.run(["gjs", "-m", path], check=True, timeout=5)
+
+    def test_grant_replaces_only_selected_peer(self):
+        prefs = Mock()
+        values = ["pc@10.0.0.2"]
+        prefs.get_strv.side_effect = lambda key: list(values)
+        prefs.set_strv.side_effect = lambda key, v: values.__setitem__(slice(None), v) or True
+        with patch.dict(os.environ, DD_SIMULATE="0"), patch("dd.shell_settings.settings", return_value=prefs), \
+                patch("dd.display_link.destination", return_value="/profile"), \
+                patch("dd.display_link.Gio.Settings.sync"), patch("dd.pair_keys.control_source", return_value="10.0.0.1"), \
+                patch("dd.core.config", return_value={"peer_permissions": {"dell":["workspaces.list"]}}):
+            self.assertTrue(display_link.access("dell", "allow")["automatic"])
+            self.assertFalse(display_link.access("dell", "allow")["changed"])
+            self.assertTrue(display_link.access("dell", "show")["automatic"])
+            self.assertEqual(display_link.access("dell", "show")["remmina_profile"], "saved")
+            with self.assertRaises(ValueError):
+                display_link.access("unknown", "allow")
+            self.assertFalse(display_link.access("dell", "deny")["automatic"])
+            self.assertEqual(values, ["pc@10.0.0.2"])

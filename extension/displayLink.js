@@ -31,6 +31,7 @@ export class DisplayLink {
         menu.addMenuItem(this.quick);
         this.access = new PopupMenu.PopupMenuSection();
         shell.screens.item.menu.addMenuItem(this.access);
+        this.watch = shell.settings.connect('changed::display-peers', () => this.permissions());
         this.permissions();
     }
 
@@ -164,6 +165,7 @@ export class DisplayLink {
     }
 
     destroy() {
+        this.shell.settings.disconnect(this.watch);
         if (this.expiry)
             GLib.Source.remove(this.expiry);
         if (this.cooldown)

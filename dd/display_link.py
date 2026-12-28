@@ -74,3 +74,35 @@ def start(ip):
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
     return {"state": "START_REQUESTED"}
+
+
+def access(peer, action, source=None):
+    """Provision the same revocable, peer-and-address-bound grant as the Acer menu."""
+    from . import pair_keys, shell_settings
+    core._require(core._id(peer) and os.getenv("DD_SIMULATE") != "1", "DENIED")
+    core._require(action in ("allow", "deny", "show"))
+    prefs = shell_settings.settings()
+    core._require(prefs is not None, "SCHEMA_UNAVAILABLE")
+    before = list(prefs.get_strv("display-peers"))
+    others = [grant for grant in before if not grant.startswith(peer + "@")]
+    after = list(others)
+    if action == "allow":
+        core._require("workspaces.list" in core.config()["peer_permissions"].get(peer, []), "DENIED")
+        ip = address(source) if source else pair_keys.control_source(peer)
+        after.append(peer + "@" + ip)
+    elif action == "show":
+        after = before
+    if after != before:
+        core._require(prefs.set_strv("display-peers", after), "SETTINGS_READ_ONLY")
+        Gio.Settings.sync()
+        core._require(list(prefs.get_strv("display-peers")) == after, "SETTINGS_WRITE_FAILED")
+    pinned = [grant.split("@", 1)[1] for grant in after if grant.startswith(peer + "@")]
+    profile = "not_authorized"
+    if pinned:
+        try:
+            target = destination(pinned[0], Path(GLib.get_user_data_dir()) / "remmina")
+            profile = "quick_connect" if target.startswith("rdp://") else "saved"
+        except ValueError:
+            profile = "ambiguous_or_invalid"
+    return {"peer": peer, "automatic": bool(pinned), "remmina_profile": profile,
+            "share": prefs.get_boolean("share"), "changed": after != before}

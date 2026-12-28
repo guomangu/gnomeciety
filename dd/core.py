@@ -190,6 +190,9 @@ def validate(request):
     if op == "pair.request":
         _require(isinstance(request.get("invitation"), str) and len(request["invitation"]) <= 16384)
     if op == "app.prepare":
+        if "game_fps" in request:
+            _require(type(request["game_fps"]) is int and request["game_fps"] in (60, 90, 120))
+        _require(type(request.get("game_video", False)) is bool)
         _require(_label(request.get("app")) and "/" not in request["app"]
                  and request.get("profile") in PROFILES)
     if op == "workspace.activate":

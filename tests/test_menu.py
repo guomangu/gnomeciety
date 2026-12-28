@@ -162,6 +162,8 @@ import GLib from 'gi://GLib';
 const _ = text => text;
 const GObject = {registerClass: klass => klass};
 const notifications = [];
+function gameOptions() {}
+function measureLink() {}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}

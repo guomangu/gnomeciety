@@ -194,3 +194,9 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 ## Extension RDP
 
 `extend-display ID` transmet une demande unique via le canal de contrôle LAN. `display_link.py` prend la source dans SSH_CONNECTION et appelle ConnectDisplay sur le pont déverrouillé. Après accord, le Shell démarre `screen-client` localement pour joindre le profil Remmina correspondant ou ouvrir une URI RDP. Plusieurs profils correspondants imposent une sélection manuelle.
+
+## Jeu et débit
+
+`link_stats.py` échantillonne les compteurs de l’interface physique du profil sans émettre de trafic. `game.py` lit les choix locaux via `shell_settings.py`, négocie H.264 avec le pair et demande la cadence au lancement de Steam ou de Borderlands. Waypipe 0.11.2 exprime bpf en bits par image, ce qui donne une cible de 60 Mbit/s à la cadence configurée sur les tampons encodables. Il n’y a pas de bridage de l’interface. Références consultées le 28 décembre 2026 — manuel local waypipe(1), [DXVK](https://github.com/doitsujin/dxvk/blob/master/dxvk.conf) et [MangoHud](https://github.com/flightlessmango/MangoHud/blob/master/data/MangoHud.conf).
+
+`display-access` utilise le même schéma que le Shell. Le mode allow remplace l’accord de cet alias, sans toucher aux autres pairs ni au fichier SSH. Le mode show distingue un profil enregistré d’une connexion directe.

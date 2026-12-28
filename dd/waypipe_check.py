@@ -11,6 +11,9 @@ def tools():
     available = {name: bool(shutil.which(name)) for name in
             ("waypipe", "distributed-desktops", "dbus-run-session", "gnome-calculator",
              "steam", "xwayland-satellite")}
+    from .game import video_available
+    available["mangohud"] = bool(shutil.which("mangohud"))
+    available["video"] = video_available()
     available["catalog-launch"] = available["dbus-run-session"]
     return available
 
@@ -58,6 +61,8 @@ def inspect(name):
     except (OSError, subprocess.TimeoutExpired, RecursionError):
         return dict(report, error="WAYPIPE_SSH_FAILED")
     report["interactive"] = True
+    report["remote_mangohud"] = remote.get("mangohud") is True
+    report["remote_video"] = remote.get("video") is True
     if not remote.get("waypipe"):
         return dict(report, error="REMOTE_WAYPIPE_MISSING")
     if remote.get("gnome-calculator") and remote.get("dbus-run-session"):
