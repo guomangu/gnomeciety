@@ -52,7 +52,9 @@ const NavigationItem = GObject.registerClass(class NavigationItem extends PopupM
 class ScrollSection extends PopupMenu.PopupMenuSection {
     constructor(fraction) {
         super();
+        this.rows = [];
         const viewport = new St.ScrollView({child: this.box, overlay_scrollbars: false,
+            reactive: true, clip_to_allocation: true, min_height: 0,
             enable_mouse_scrolling: true, enable_touch_scrolling: true});
         this.actor = viewport;
         viewport._delegate = this;
@@ -61,24 +63,85 @@ class ScrollSection extends PopupMenu.PopupMenuSection {
             const monitor = Main.layoutManager?.primaryMonitor;
             const scale = monitor ? St.ThemeContext.get_for_stage(global.stage).scale_factor : 1;
             const height = Math.floor((monitor?.height ?? 900) * fraction / scale);
-            viewport.set_style('max-height: ' + Math.max(80, height) + 'px;');
+            viewport.set_style('min-height: 0px; max-height: ' + Math.max(80, Math.min(420, height)) + 'px;');
         };
         resize();
+        viewport.connect('scroll-event', (_actor, event) => this.scroll(event));
+        viewport.connect('key-press-event', (_actor, event) => this.navigate(event.get_key_symbol()));
         viewport.connect('notify::mapped', () => {
             if (viewport.mapped)
                 resize();
         });
     }
 
+    scroll(event) {
+        const adj = this.actor.vadjustment;
+        const direction = event.get_scroll_direction();
+        let delta;
+        switch (direction) {
+        case Clutter.ScrollDirection.UP:
+            delta = -1;
+            break;
+        case Clutter.ScrollDirection.DOWN:
+            delta = 1;
+            break;
+        case Clutter.ScrollDirection.SMOOTH:
+            [, delta] = event.get_scroll_delta();
+            break;
+        default:
+            return Clutter.EVENT_PROPAGATE;
+        }
+        const lower = adj.lower ?? 0;
+        const limit = adj.upper - adj.page_size;
+        if (!Number.isFinite(delta) || !delta || !(limit > lower))
+            return Clutter.EVENT_PROPAGATE;
+        const step = Math.max(24, adj.step_increment || 0);
+        const value = Math.max(lower, Math.min(limit, adj.value + delta * step));
+        if (value === adj.value)
+            return Clutter.EVENT_PROPAGATE;
+        adj.value = value;
+        return Clutter.EVENT_STOP;
+    }
+
+    navigate(key) {
+        const rows = this.rows.filter(row =>
+            row.visible !== false && row.can_focus !== false && row.reactive !== false);
+        const index = rows.indexOf(this.focused);
+        if (index < 0)
+            return Clutter.EVENT_PROPAGATE;
+        const box = this.focused.get_allocation_box();
+        const step = Math.max(1, Math.floor(this.actor.vadjustment.page_size /
+            Math.max(1, box.y2 - box.y1)) || 1);
+        let next;
+        switch (key) {
+        case Clutter.KEY_Up: next = index - 1; break;
+        case Clutter.KEY_Down: next = index + 1; break;
+        case Clutter.KEY_Page_Up: next = Math.max(0, index - step); break;
+        case Clutter.KEY_Page_Down: next = Math.min(rows.length - 1, index + step); break;
+        case Clutter.KEY_Home: next = 0; break;
+        case Clutter.KEY_End: next = rows.length - 1; break;
+        default: return Clutter.EVENT_PROPAGATE;
+        }
+        // At the ends let the surrounding menu move focus out of this section.
+        if (!rows[next] || index === next)
+            return Clutter.EVENT_PROPAGATE;
+        rows[next].grab_key_focus();
+        return Clutter.EVENT_STOP;
+    }
+
     addMenuItem(item, position) {
         super.addMenuItem(item, position);
+        this.rows.splice(position ?? this.rows.length, 0, item);
         item.connect('key-focus-in', () => {
+            this.focused = item;
             const box = item.get_allocation_box();
             this.actor.vadjustment.clamp_page(box.y1, box.y2);
         });
     }
 
     removeAll() {
+        this.rows.length = 0;
+        this.focused = null;
         this.actor.vadjustment.value = 0;
         super.removeAll();
     }
@@ -617,6 +680,12 @@ export default class Computers extends Extension {
                 this.list.addMenuItem(sub);
                 const menu = sub.menu;
                 const results = new ScrollSection(this.mode.state ? 0.30 : 0.46);
+                // PopupSubMenu estimates overflow before ListApps returns. Keep
+                // the outer controls reachable if several sections are expanded.
+                menu.connect('open-state-changed', (_menu, open) => {
+                    if (open)
+                        menu.actor.vscrollbar_policy = St.PolicyType.AUTOMATIC;
+                });
                 const pages = [];
                 let current;
                 const load = (apps, cursor = '', destination = null) => {
@@ -643,7 +712,9 @@ export default class Computers extends Extension {
                                 results.addAction(_('Configurer le lancement Waypipe…'), () => this.openPreferences());
                             for (const [app, text] of items) {
                                 if (!permissions.includes('app.prepare')) {
-                                    label(results, clean(text) + ' · ' + _('Catalogue uniquement'));
+                                    results.addMenuItem(new PopupMenu.PopupMenuItem(
+                                        clean(text) + ' · ' + _('Catalogue uniquement'),
+                                        {activate: false, can_focus: true, hover: false}));
                                     continue;
                                 }
                                 results.addMenuItem(new NavigationItem(clean(text), () => {
