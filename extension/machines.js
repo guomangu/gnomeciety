@@ -46,7 +46,7 @@ async function localVersion() {
 function explain(error) {
     const code = error.message;
     const messages = {
-        INVALID_CONFIG: _('Vérifiez les champs et les chemins absolus des deux clés distinctes.'),
+        INVALID_CONFIG: _('Le compagnon a refusé la configuration. Vérifiez les profils enregistrés.'),
         ROUTE_MISMATCH: _('Vérifiez le réseau privé et son interface.'),
         HOST_EXISTS: _('Cet identifiant existe déjà.'),
         HOST_NOT_CONFIGURED: _('Rechargez la liste des ordinateurs.'),
@@ -68,6 +68,55 @@ function action(section, title, icon, callback, subtitle = '') {
     row.connect('activated', callback);
     section.add(row);
     return row;
+}
+
+export function validateProfile(target, data) {
+    const printable = value => typeof value === 'string' && value.trim() &&
+        [...value].length <= 256 && !/[\p{C}\p{Z}]/u.test(value.replaceAll(' ', ''));
+    if (!target || !/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(target))
+        return _('Utilisez un identifiant simple sans espace, par exemple acer.');
+    if (!printable(data.name))
+        return _('Saisissez un nom affiché de 1 à 256 caractères.');
+    if (!data.user || !/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(data.user))
+        return _('Indiquez le compte SSH seul, sans adresse ni espace.');
+    if (!data.interface || !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}$/.test(data.interface))
+        return _('Vérifiez le nom de l’interface locale (15 caractères maximum).');
+    const parts = (data.address ?? '').split('.');
+    if (parts.length !== 4 || parts.some(x => !/^(0|[1-9][0-9]{0,2})$/.test(x) || Number(x) > 255))
+        return _('Saisissez une adresse IPv4 valide.');
+    const [first, second] = parts.map(Number);
+    if (first === 100 && second >= 64 && second <= 127) {
+        if (!data.wan_enabled)
+            return _('Cette adresse nécessite le mode réseau privé distant.');
+    } else if (first !== 10 && !(first === 172 && second >= 16 && second <= 31) &&
+        !(first === 192 && second === 168)) {
+        return _('Utilisez une adresse IPv4 privée.');
+    }
+    for (const key of ['control_key', 'waypipe_key']) {
+        let path = data[key] ?? '';
+        if (!path.trim()) {
+            if (key === 'control_key')
+                return _('Indiquez le chemin de la clé de contrôle.');
+            if (data.permissions?.includes('app.prepare'))
+                return _('Le lancement d’applications nécessite une clé Waypipe.');
+            delete data[key];
+            continue;
+        }
+        if (path.startsWith('~/'))
+            path = GLib.get_home_dir() + path.slice(1);
+        const title = key === 'control_key' ? _('Clé de contrôle') : _('Clé Waypipe');
+        if (!path.startsWith('/') || !printable(path) || /[%$]/.test(path) ||
+            path.split('/').includes('..') || path.endsWith('/') || path.endsWith('/.'))
+            return title + ' · ' + _('Indiquez un fichier avec un chemin absolu ou commençant par ~/.');
+        if (/\.pub$/i.test(path))
+            return title + ' · ' + _('Choisissez la clé privée, sans extension .pub.');
+        data[key] = GLib.canonicalize_filename(path, null).replace(/^\/+/u, '/');
+    }
+    if (data.control_key === data.waypipe_key)
+        return _('Choisissez deux clés distinctes pour le contrôle et Waypipe.');
+    if (data.validated_source && !printable(data.validated_source))
+        return _('Vérifiez la source isolée (256 caractères maximum).');
+    return null;
 }
 
 function editor(window, refresh, id = '', host = {}) {
@@ -92,9 +141,9 @@ function editor(window, refresh, id = '', host = {}) {
         subtitle: _('Aucune bascule automatique'), active: host.wan_enabled ?? false});
     network.add(wan);
     const keys = group(page, _('Identités SSH'),
-        _('Indiquez les chemins absolus de clés existantes. Ne copiez jamais leur contenu.'));
+        _('Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu.'));
     field(keys, 'control_key', _('Clé de contrôle'));
-    field(keys, 'waypipe_key', _('Clé Waypipe distincte pour les applications'));
+    field(keys, 'waypipe_key', _('Clé Waypipe (facultative sauf pour lancer des applications)'));
     const grants = group(page, _('Autorisations demandées'),
         _('L’hôte doit également accorder chaque droit.'));
     const switches = new Map();
@@ -131,15 +180,7 @@ function editor(window, refresh, id = '', host = {}) {
             if (row.active)
                 data.permissions.push(key);
         }
-        let problem;
-        if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(target))
-            problem = _('Utilisez un identifiant simple sans espace, par exemple acer.');
-        else if (!data.name || !data.address || !data.interface || !data.user)
-            problem = _('Complétez les paramètres de connexion.');
-        else if (!data.control_key.startsWith('/') ||
-            (switches.get('app.prepare').active && !data.waypipe_key?.startsWith('/')) ||
-            data.control_key === data.waypipe_key)
-            problem = _('Vérifiez les champs et les chemins absolus des deux clés distinctes.');
+        const problem = validateProfile(target, data);
         if (problem) {
             dialog.add_toast(new Adw.Toast({title: problem}));
             return;

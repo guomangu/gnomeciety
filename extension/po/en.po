@@ -93,8 +93,8 @@ msgstr "window(s)"
 msgid "Gérer les ordinateurs"
 msgstr "Manage computers"
 
-msgid "Vérifiez les champs et les chemins absolus des deux clés distinctes."
-msgstr "Check the fields and absolute paths to two distinct keys."
+msgid "Le compagnon a refusé la configuration. Vérifiez les profils enregistrés."
+msgstr "The companion rejected the configuration. Check your saved profiles."
 
 msgid "Vérifiez le réseau privé et son interface."
 msgstr "Check the private network and its interface."
@@ -141,14 +141,14 @@ msgstr "No automatic fallback"
 msgid "Identités SSH"
 msgstr "SSH identities"
 
-msgid "Indiquez les chemins absolus de clés existantes. Ne copiez jamais leur contenu."
-msgstr "Enter absolute paths to existing keys. Never copy their contents."
+msgid "Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu."
+msgstr "Enter paths to existing private keys, such as ~/.ssh/id_ed25519. Never paste their contents."
 
 msgid "Clé de contrôle"
 msgstr "Control key"
 
-msgid "Clé Waypipe distincte pour les applications"
-msgstr "Separate Waypipe key for applications"
+msgid "Clé Waypipe (facultative sauf pour lancer des applications)"
+msgstr "Waypipe key (optional unless launching applications)"
 
 msgid "Autorisations demandées"
 msgstr "Requested permissions"
@@ -180,8 +180,8 @@ msgstr "Save"
 msgid "Utilisez un identifiant simple sans espace, par exemple acer."
 msgstr "Use a simple ID without spaces, such as acer."
 
-msgid "Complétez les paramètres de connexion."
-msgstr "Complete the connection settings."
+msgid "Saisissez un nom affiché de 1 à 256 caractères."
+msgstr "Enter a display name of 1 to 256 characters."
 
 msgid "Profil enregistré"
 msgstr "Profile saved"
@@ -308,3 +308,39 @@ msgstr "SSH Ed25519 fingerprint unavailable"
 
 msgid "Identité locale indisponible"
 msgstr "Local identity unavailable"
+
+msgid "Indiquez le compte SSH seul, sans adresse ni espace."
+msgstr "Enter only the SSH account name, without an address or spaces."
+
+msgid "Vérifiez le nom de l’interface locale (15 caractères maximum)."
+msgstr "Check the local interface name (up to 15 characters)."
+
+msgid "Saisissez une adresse IPv4 valide."
+msgstr "Enter a valid IPv4 address."
+
+msgid "Cette adresse nécessite le mode réseau privé distant."
+msgstr "This address requires remote private network mode."
+
+msgid "Utilisez une adresse IPv4 privée."
+msgstr "Use a private IPv4 address."
+
+msgid "Indiquez le chemin de la clé de contrôle."
+msgstr "Enter the path to the control key."
+
+msgid "Le lancement d’applications nécessite une clé Waypipe."
+msgstr "Launching applications requires a Waypipe key."
+
+msgid "Clé Waypipe"
+msgstr "Waypipe key"
+
+msgid "Indiquez un fichier avec un chemin absolu ou commençant par ~/."
+msgstr "Enter an absolute file path or one starting with ~/."
+
+msgid "Choisissez la clé privée, sans extension .pub."
+msgstr "Choose the private key without the .pub extension."
+
+msgid "Choisissez deux clés distinctes pour le contrôle et Waypipe."
+msgstr "Choose separate keys for control and Waypipe."
+
+msgid "Vérifiez la source isolée (256 caractères maximum)."
+msgstr "Check the isolated source (up to 256 characters)."
