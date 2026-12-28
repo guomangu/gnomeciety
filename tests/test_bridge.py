@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from gi.repository import Gio, GLib, GioUnix
 
-from dd import backend
+from dd import __version__, backend
 
 
 class BridgeTests(unittest.TestCase):
@@ -119,6 +119,10 @@ const _ = text => text;
 const Main = {sessionMode: {currentMode: 'user'}, screenShield: {
     locked: ARGV[0] === 'locked', active: false, _loginSession: {Active: ARGV[0] !== 'inactive'},
 }};
+Main.extensionManager = {lookup: uuid => {
+    if (uuid !== 'o-tiling@oliwebd.github.com') throw Error('unknown extension');
+    return ARGV[0] === 'absent' ? null : {state: 1};
+}};
 let active = 0;
 const signals = new Map();
 const spaces = [0, 1].map(i => ({
@@ -137,6 +141,8 @@ const bus = Gio.DBusConnection.new_sync(stream, null,
     Gio.DBusConnectionFlags.DELAY_MESSAGE_PROCESSING, null, null);
 const bridge = new WorkspaceBridge({get_boolean: key =>
     key === 'share' ? ARGV[0] !== 'private' : ARGV[0] === 'control'});
+if (ARGV[0] !== 'starting')
+    bridge.windowStatus = () => ARGV[0] === 'private';
 bridge.onDisplay = (peer, address) => peer === 'pc' && address === '10.2.3.4' ? 'WAITING' : 'INVALID';
 bus.start_message_processing();
 new GLib.MainLoop(null, false).run();
@@ -157,6 +163,27 @@ new GLib.MainLoop(null, false).run();
                                            None, None)
         self.addCleanup(conn.close_sync, None)
         self.enterContext(patch.object(backend, "_session_bus", return_value=conn))
+
+    def runtime_call(self):
+        return backend._session_bus().call_sync(
+            'org.gnome.Shell', '/org/example/DistributedDesktops1/Bridge',
+            'org.example.DistributedDesktops1.Bridge1', 'Runtime', None,
+            GLib.VariantType.new('(sub)'), Gio.DBusCallFlags.NO_AUTO_START, 2500, None).unpack()
+
+    def test_runtime_matches_release_without_sharing(self):
+        self.start_bridge("private")
+        self.assertEqual(self.runtime_call(), (__version__, 1, True))
+
+    def test_runtime_reports_actual_delegation(self):
+        self.start_bridge("control")
+        self.assertEqual(self.runtime_call()[1:], (1, False))
+        self.start_bridge("absent")
+        self.assertEqual(self.runtime_call()[1:], (99, False))
+
+    def test_runtime_not_yet_initialized(self):
+        self.start_bridge("starting")
+        with self.assertRaisesRegex(GLib.Error, "BRIDGE_ERROR"):
+            self.runtime_call()
 
     def display_call(self):
         from dd import display_link
