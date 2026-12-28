@@ -119,10 +119,10 @@ class Waypipe(unittest.TestCase):
                     backend._start(["waypipe", "ssh", "test@host"])
                 spawn.assert_called_once()
 
-    def test_calculator_and_steam(self):
+    def test_client_forwards_opaque_desktop_ids(self):
         with patch("dd.backend._exchange", AsyncMock(return_value={"ticket": "a"*64})), \
                 patch("dd.backend._start") as start:
-            for app in backend.APPS:
+            for app in ("org.gnome.Calculator.desktop", "steam.desktop", "other.desktop"):
                 request = dict(v=1, id="demo", op="app.prepare", app=app, profile="auto")
                 result = backend.call("pc", request)
                 self.assertEqual(result, {"ok": True, "state": "START_REQUESTED"})
@@ -130,9 +130,8 @@ class Waypipe(unittest.TestCase):
                 self.assertEqual(args[0], "waypipe")
                 self.assertEqual("--xwls" in args, app == "steam.desktop")
                 self.assertEqual(args[-5:], ["ssh", "test@host", "distributed-desktops", "redeem", "a"*64])
-            with self.assertRaisesRegex(ValueError, "UNSUPPORTED_APP"):
-                backend.call("pc", dict(request, app="other.desktop"))
-            self.assertEqual(start.call_count, 2)
+                self.assertNotIn(app, args)
+            self.assertEqual(start.call_count, 3)
 
 
 class TicketLaunch(unittest.TestCase):
@@ -158,3 +157,34 @@ class TicketLaunch(unittest.TestCase):
                 self.assertNotIn("DISPLAY", env)
                 self.assertEqual(env["WAYLAND_DISPLAY"], "waypipe-test")
                 self.assertEqual(env["GDK_BACKEND"], "wayland")
+
+    def test_generic_entry_revalidated_at_redemption(self):
+        import tempfile
+        from dd import core
+        with tempfile.TemporaryDirectory(dir=os.getcwd()) as root, patch.dict(
+                os.environ, HOME=root, XDG_CONFIG_HOME=root, XDG_RUNTIME_DIR=root,
+                DD_PEER_ID="pc", DD_SIMULATE="0", WAYLAND_DISPLAY="waypipe-test"):
+            core.save_config({"schema": 1, "hosts": {}, "peer_permissions": {"pc": ["app.prepare"]}})
+            app = "example.desktop"
+            request = dict(op="app.prepare", id="generic", v=1, app=app, profile="auto")
+            with (patch.object(core, "catalog", return_value=[dict(id=app)]) as catalog,
+                  patch("dd.catalog_launch.resolve", side_effect=[
+                      (["/bin/echo", "old"], None), (["/bin/echo", "new value"], root)]) as resolve,
+                  patch("subprocess.call", return_value=0) as call):
+                ticket = backend._dispatch(request)["ticket"]
+                call.assert_not_called()
+                self.assertEqual(backend.redeem(ticket), 0)
+                self.assertEqual(catalog.call_count, 2)
+                self.assertEqual(resolve.call_count, 2)
+                call.assert_called_once()
+                self.assertEqual(call.call_args.args[0], ["dbus-run-session", "--", "/bin/echo", "new value"])
+                self.assertEqual(call.call_args.kwargs["cwd"], root)
+
+    def test_removed_entry_cannot_redeem(self):
+        request = dict(op="app.prepare", id="removed", v=1, app="example.desktop", profile="auto")
+        with (patch("dd.core.consume", return_value=request),
+              patch("dd.core.catalog", return_value=[]),
+              patch("subprocess.call") as call):
+            with self.assertRaisesRegex(ValueError, "^APP_NOT_FOUND$"):
+                backend.redeem("a" * 64)
+            call.assert_not_called()
