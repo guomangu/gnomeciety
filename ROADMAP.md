@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-28T22:32:14+01:00_
+_Dernière mise à jour : 2026-12-28T22:52:59+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Affichage et bus de session inaccessibles ici. Reprendre sur Dell 0.12.0 avec Steam fenêtré à l’ouverture puis entre écrans, souris, Activités et RDP selon docs/AUDIT_UX.md.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Priorité à O-Tiling** (`IN_PROGRESS` — 2026-12-28T22:52:59+01:00)
+  - Suspendre le placement automatique Waypipe tant que O-Tiling est actif, y compris en cours de session.
