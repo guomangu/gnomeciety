@@ -1,4 +1,5 @@
 """Session bus façade. Only the GLib loop mutates caches and operations."""
+import random
 import re
 import time
 import uuid
@@ -85,6 +86,7 @@ class Manager:
         self.catalogs = {}
         self.operations = {}
         self.refreshing = set()
+        self.retries = {}
         self.pending = 0
         self.generation = {}
 
@@ -155,18 +157,43 @@ class Manager:
         self.operations[key] = entry
         return key
 
+    def retry_catalog(self, host):
+        start, attempt, timer = self.retries.get(host, (time.monotonic(), 0, None))
+        if timer or time.monotonic() - start >= 300:
+            return
+        delay = min(30, 2 ** min(attempt, 5)) * random.uniform(.9, 1.1)
+
+        def retry():
+            self.retries[host] = start, attempt + 1, None
+            if time.monotonic() - start < 300 and host not in self.refreshing:
+                try:
+                    self.read(host, "catalog.list")
+                except ValueError:
+                    self.retry_catalog(host)
+            return GLib.SOURCE_REMOVE
+
+        timer = GLib.timeout_add(int(delay * 1000), retry)
+        self.retries[host] = start, attempt, timer
+
+    def clear_retry(self, host):
+        timer = self.retries.pop(host, (None, None, None))[2]
+        if timer:
+            GLib.source_remove(timer)
+
     def read(self, host, op, reply=None, fail=None, query="", cursor=""):
         version = self.generation.get(host, 0)
         apps = op == "catalog.list"
         req = request(op)
 
         def finish(future):
-            self.refreshing.discard(host)
+            if apps:
+                self.refreshing.discard(host)
             try:
                 if version != self.generation.get(host, 0):
                     raise ValueError("DENIED")
                 value = future.result()
                 if apps:
+                    self.clear_retry(host)
                     rows = [(a["id"], a["name"]) for a in value["apps"]]
                     if self.catalogs.get(host, (None,))[0] != rows:
                         self.signal("CatalogChanged", host)
@@ -184,11 +211,18 @@ class Manager:
                            for w in value["workspaces"]])
                 self.state(host, "online")
             except Exception as exc:
-                self.state(host, code(exc))
+                if version == self.generation.get(host, 0):
+                    self.state(host, code(exc))
+                    if apps and code(exc) == "HOST_OFFLINE":
+                        self.retry_catalog(host)
+                    elif apps:
+                        self.clear_retry(host)
                 if fail:
                     fail(exc)
 
         self.submit(lambda: remote(host, req), finish)
+        if apps:
+            self.refreshing.add(host)
 
     def search(self, name, args, reply):
         matches = {}
@@ -197,9 +231,8 @@ class Manager:
                 continue
             rows, updated = self.catalogs.get(host, ([], -100))
             stale = time.monotonic() - updated > 60 or self.states.get(host) != "online"
-            if stale and host not in self.refreshing and name.endswith("ResultSet"):
+            if stale and host not in self.refreshing and host not in self.retries and name.endswith("ResultSet"):
                 self.read(host, "catalog.list")
-                self.refreshing.add(host)
             for app, label in rows:
                 title = f"{label} — {config['name']}" + (" (cache)" if stale else "")
                 matches[host + ":" + app] = title, host, app
@@ -260,6 +293,7 @@ class Manager:
                 host = args[0]
                 core.revoke(host)
                 self.generation[host] = self.generation.get(host, 0) + 1
+                self.clear_retry(host)
                 self.catalogs.pop(host, None)
                 for entry in self.operations.values():
                     if entry["host"] == host:

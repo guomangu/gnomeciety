@@ -1,0 +1,103 @@
+<node>
+<interface name="org.example.DistributedDesktops1.Manager1">
+<method name="GetSnapshot">
+<arg type="t" direction="in"/>
+<arg type="t" direction="out"/>
+<arg type="a(sssas)" direction="out"/>
+</method>
+<method name="ListApps">
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="a(ss)" direction="out"/>
+<arg type="s" direction="out"/>
+</method>
+<method name="ListWorkspaces">
+<arg type="s" direction="in"/>
+<arg type="s" direction="out"/>
+<arg type="t" direction="out"/>
+<arg type="a(ssbu)" direction="out"/>
+</method>
+<method name="Launch">
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="out"/>
+</method>
+<method name="ActivateWorkspace">
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="t" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="out"/>
+</method>
+<method name="OpenView">
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="in"/>
+<arg type="s" direction="out"/>
+</method>
+<method name="Status">
+<arg type="s" direction="in"/>
+<arg type="s" direction="out"/>
+<arg type="s" direction="out"/>
+</method>
+<method name="Cancel">
+<arg type="s" direction="in"/>
+<arg type="b" direction="out"/>
+</method>
+<method name="CloseView">
+<arg type="s" direction="in"/>
+<arg type="b" direction="out"/>
+</method>
+<method name="RevokeHost">
+<arg type="s" direction="in"/>
+<arg type="s" direction="out"/>
+</method>
+<signal name="HostsChanged">
+<arg type="t"/>
+</signal>
+<signal name="CatalogChanged">
+<arg type="s"/>
+</signal>
+<signal name="WorkspacesChanged">
+<arg type="s"/>
+</signal>
+<signal name="OperationChanged">
+<arg type="s"/>
+<arg type="s"/>
+<arg type="s"/>
+</signal>
+<signal name="ViewClosed">
+<arg type="s"/>
+</signal>
+</interface>
+<interface name="org.gnome.Shell.SearchProvider2">
+<method name="GetInitialResultSet">
+<arg type="as" direction="in"/>
+<arg type="as" direction="out"/>
+</method>
+<method name="GetSubsearchResultSet">
+<arg type="as" direction="in"/>
+<arg type="as" direction="in"/>
+<arg type="as" direction="out"/>
+</method>
+<method name="GetResultMetas">
+<arg type="as" direction="in"/>
+<arg type="aa{sv}" direction="out"/>
+</method>
+<method name="ActivateResult">
+<arg type="s" direction="in"/>
+<arg type="as" direction="in"/>
+<arg type="u" direction="in"/>
+</method>
+<method name="LaunchSearch">
+<arg type="as" direction="in"/>
+<arg type="u" direction="in"/>
+</method>
+</interface>
+</node>

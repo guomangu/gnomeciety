@@ -1,0 +1,135 @@
+"""Command line entry point for both ends of a connection."""
+import argparse
+import json
+import os
+import tempfile
+import sys
+import uuid
+
+BUS = "org.example.DistributedDesktops1"
+
+
+def invoke(method, signature, *args):
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    return bus.call_sync(BUS, "/" + BUS.replace(".", "/"), BUS + ".Manager1",
+                         method, GLib.Variant("(" + signature + ")", args),
+                         None, Gio.DBusCallFlags.NONE, 15000, None).unpack()
+
+
+def parser():
+    root = argparse.ArgumentParser(prog="distributed-desktops")
+    sub = root.add_subparsers(dest="cmd", required=True)
+    def command(name, *fields):
+        p = sub.add_parser(name)
+        for field in fields:
+            p.add_argument(field)
+        return p
+
+    p = command("doctor")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--route", nargs=2, metavar=("IP", "INTERFACE"))
+    command("diagnostics").add_argument("action", choices=["export"])
+    command("backup", "file")
+    command("demo")
+    command("configure", "file").add_argument("--apply", action="store_true")
+    command("daemon")
+    command("peer").add_argument("--stdio", action="store_true", required=True)
+    command("redeem", "ticket")
+    for name in ("hosts", "apps", "workspaces"):
+        p = command(name)
+        p.add_argument("action", choices=["list"])
+        if name != "hosts":
+            p.add_argument("host")
+        if name == "apps":
+            p.add_argument("--filter", default="")
+            p.add_argument("--cursor", default="")
+    p = command("launch", "host", "app")
+    p.add_argument("--profile", default="auto")
+    p.add_argument("--target", default="")
+    p.add_argument("--request-id")
+    p = command("activate", "host", "session", "workspace")
+    p.add_argument("revision", type=int)
+    p.add_argument("--request-id")
+    command("view", "host", "mode", "source").add_argument("--request-id")
+    for name in ("disconnect", "stop", "status", "revoke"):
+        command(name, "id")
+    command("logs")
+    return root
+
+
+def run(a):
+    if a.cmd in ("doctor", "diagnostics"):
+        from .doctor import report, route
+        data = report()
+        if getattr(a, "route", None):
+            data["route"] = route(*a.route)
+        return data
+    if a.cmd == "demo":
+        from . import backend, core
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ.update(DD_SIMULATE="1", XDG_RUNTIME_DIR=tmp, XDG_CONFIG_HOME=tmp)
+            def simulate(op, **fields):
+                return backend.call("acer", dict(v=1, id=uuid.uuid4().hex, op=op, **fields))
+            before = simulate("workspaces.list")
+            after = simulate("workspace.activate", session=before["session"],
+                             revision=before["revision"], workspace="w2")
+            return dict(simulation=True, hosts=list(core.hosts()), before=before["active"],
+                        after=after["active"], apps=simulate("catalog.list")["apps"])
+    if a.cmd == "configure":
+        from . import core
+        with open(a.file, "rb") as source:
+            data = core.check_config(json.load(source))
+        if a.apply:
+            core.save_config(data)
+        return dict(valid=True, applied=a.apply, hosts=list(data["hosts"]))
+    if a.cmd == "backup":
+        from .core import config
+        content = json.dumps(config(), ensure_ascii=False, indent=2)
+        with open(a.file, "x", opener=lambda path, flags: os.open(path, flags, 0o600)) as out:
+            out.write(content)
+        return {"saved": True}
+    if a.cmd == "logs":
+        os.execlp("journalctl", "journalctl", "--user", "-u", "distributed-desktops.service",
+                  "-n", "40", "--no-pager")
+    rid = getattr(a, "request_id", None) or uuid.uuid4().hex
+    match a.cmd:
+        case "hosts":
+            rev, hosts = invoke("GetSnapshot", "t", 0)
+            return dict(revision=rev, hosts=hosts)
+        case "apps":
+            apps, cursor = invoke("ListApps", "sss", a.host, a.filter, a.cursor)
+            return dict(apps=apps, cursor=cursor)
+        case "workspaces":
+            session, rev, cards = invoke("ListWorkspaces", "s", a.host)
+            return dict(session=session, revision=rev, workspaces=cards)
+        case "launch":
+            op, = invoke("Launch", "sssss", a.host, a.app, a.profile, a.target, rid)
+        case "activate":
+            op, = invoke("ActivateWorkspace", "sssts", a.host, a.session, a.workspace, a.revision, rid)
+        case "view":
+            op, = invoke("OpenView", "ssss", a.host, a.mode, a.source, rid)
+        case "status":
+            state, detail = invoke("Status", "s", a.id)
+            return dict(state=state, detail=detail)
+        case _:
+            method = {"disconnect":"CloseView", "stop":"Cancel", "revoke":"RevokeHost"}[a.cmd]
+            return {"result": invoke(method, "s", a.id)[0]}
+    return dict(operation=op, request_id=rid)
+
+
+def main():
+    a = parser().parse_args()
+    from gi.repository import GLib
+    try:
+        if a.cmd == "daemon":
+            from .service import run as serve
+            return serve()
+        if a.cmd in ("peer", "redeem"):
+            from . import backend
+            return backend.peer() if a.cmd == "peer" else backend.redeem(a.ticket)
+        print(json.dumps(run(a), ensure_ascii=False, indent=2))
+    except (OSError, ValueError, OverflowError, GLib.Error) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    return 0

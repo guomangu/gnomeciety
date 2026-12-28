@@ -1,0 +1,27 @@
+Name: distributed-desktops
+Version: 0.1.0
+Release: 1%{?dist}
+Summary: Bureaux distribués pour GNOME 51
+License: LicenseRef-Private
+BuildArch: noarch
+Requires: python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
+
+%description
+Compagnon de session et extension expérimentale GNOME 51 pour usage privé.
+
+%install
+mkdir -p %{buildroot}/usr
+cp -a "%{stage}/." %{buildroot}/usr/
+
+%changelog
+* Mon Dec 28 2026 Projet local <codex@localhost> - 0.1.0-1
+- Première version expérimentale privée.
+
+%files
+/usr/bin/distributed-desktops
+/usr/libexec/distributed-desktops
+/usr/lib/systemd/user/distributed-desktops.service
+/usr/share/gnome-shell/extensions/distributed-desktops@example.org
+/usr/share/gnome-shell/search-providers/org.example.DistributedDesktops1.ini
+/usr/share/applications/org.example.DistributedDesktops1.desktop
+/usr/share/dbus-1/services/org.example.DistributedDesktops1.service

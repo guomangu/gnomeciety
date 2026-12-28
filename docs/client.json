@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "hosts": {
+    "acer": {
+      "name": "Acer",
+      "address": "192.168.250.2",
+      "interface": "enp0s13f0u1",
+      "user": "compte_acer",
+      "permissions": ["catalog.list", "workspaces.list"],
+      "control_key": "/home/compte_dell/.ssh/dd-control",
+      "waypipe_key": "/home/compte_dell/.ssh/dd-waypipe",
+      "wan_enabled": false,
+      "validated_source": ""
+    }
+  },
+  "peer_permissions": {}
+}

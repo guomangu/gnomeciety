@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.example.DistributedDesktops1
+Exec=@BIN@ daemon
+SystemdService=distributed-desktops.service

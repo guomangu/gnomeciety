@@ -1,0 +1,11 @@
+[Unit]
+Description=Bureaux distribués GNOME
+PartOf=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.example.DistributedDesktops1
+ExecStart=@BIN@ daemon
+Restart=on-failure
+UMask=0077
+KillMode=process

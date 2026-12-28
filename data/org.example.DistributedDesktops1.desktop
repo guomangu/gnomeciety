@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Bureaux distribués
+Type=Application
+Exec=gnome-extensions prefs distributed-desktops@example.org
+Icon=network-workgroup-symbolic
+Categories=GNOME;GTK;Network;

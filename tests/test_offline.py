@@ -31,7 +31,7 @@ class Offline(unittest.TestCase):
         self.launch = dict(v=1, op="app.prepare", app="steam.desktop", profile="auto", id="r1")
 
     def test_config_rollback(self):
-        for invalid in [dict(allow_fallback=True), dict(address="100.64.0.1"),
+        for invalid in [dict(password="invalid"), dict(allow_fallback=True), dict(address="100.64.0.1"),
                         dict(address="203.0.113.1"), dict(waypipe_key="/keys/a")]:
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 core.save_config(dict(self.config, hosts={"node": dict(self.host, **invalid)}))

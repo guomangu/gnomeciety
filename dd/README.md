@@ -33,3 +33,7 @@ programme son actualisation après 60 secondes ou en cas de déconnexion.
 Relancer la recherche après le premier chargement. Cancel annule seulement
 les opérations en attente. Un lancement accepté ne prouve pas que la
 fenêtre est apparue. La cible locale reste indicative.
+
+Les lectures de catalogue en échec HOST_OFFLINE réessaient avec dispersion de 1 à 30 secondes pendant cinq minutes. Réouvrir Applications après suspension. La révocation annule la minuterie. Les actions ne sont jamais réessayées automatiquement.
+
+Le lanceur appelle cli.py. doctor.py ne conserve que les indicateurs et versions des sondes. Tester sans bus avec `./distributed-desktops demo` et `./distributed-desktops doctor --json`.

@@ -1,0 +1,47 @@
+# Installer sur Ultramarine 45, GNOME 51 sous Wayland
+
+Les commandes DNF nécessitent un administrateur. Les paquets présents sont conservés par DNF. Aucun pilote, service réseau ou VPN à activer pour la simulation.
+
+```sh
+# Compagnon et Shell des deux côtés
+sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell iproute openssh-clients waypipe dbus-daemon procps-ng
+# Machine hôte Acer
+sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-server-Xwayland
+# Pour construire, tester et empaqueter depuis les sources
+sudo dnf install make gettext rpm-build nodejs desktop-file-utils
+# Sondes X11 et VA-API facultatives
+sudo dnf install xdpyinfo libva-utils
+# Si un client RDP est nécessaire
+sudo dnf install remmina remmina-plugins-rdp
+```
+
+Rust et Cargo sont prévus pour le portage du compagnon. Cette version ne les appelle pas. Pour préparer cet environnement, utiliser `sudo dnf install rust cargo gcc`. Aucun paquet pip requis par l’application. Le SDK MCP du framework se prépare séparément depuis sa racine avec `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`.
+
+## Choisir un mode
+
+Le RPM est préférable pour rendre la commande accessible aux connexions SSH non interactives. Éviter de superposer RPM, copie utilisateur et ZIP. Depuis le dépôt construit
+
+```sh
+(cd dist && sha256sum -c SHA256SUMS)
+rpm -qpl dist/*.rpm
+sudo dnf install ./dist/distributed-desktops-0.1.0-1.um45.noarch.rpm
+```
+
+Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.
+
+Fermer et rouvrir la session de test après installation. Sur chaque poste
+
+```sh
+systemctl --user daemon-reload
+systemctl --user start distributed-desktops.service
+gnome-extensions enable distributed-desktops@example.org
+distributed-desktops hosts list
+```
+
+Aucune machine par défaut. Poursuivre avec le [guide](docs/README.md). Pour tester le menu sans hôte réel, utiliser une session de test distincte, arrêter le service puis lancer `DD_SIMULATE=1 distributed-desktops daemon` au premier plan. Quitter avec Ctrl+C avant de relancer le service.
+
+## Retour arrière
+
+1. Désactiver l’indicateur avec `gnome-extensions disable distributed-desktops@example.org`.
+2. Sauvegarder le travail, déconnecter les vues dans leurs clients natifs et fermer les applications Waypipe depuis leur interface. Arrêter le compagnon avec `systemctl --user stop distributed-desktops.service`.
+3. Selon le mode choisi, utiliser `make uninstall-user`, `sudo dnf remove distributed-desktops` ou `gnome-extensions uninstall distributed-desktops@example.org`. Relire les unités avec `systemctl --user daemon-reload`. Les réglages sont conservés. Pour repartir à zéro, déplacer uniquement le config.json du projet dans une sauvegarde privée et réinitialiser ses préférences dans GNOME. Ne toucher à aucun profil tiers.

@@ -36,16 +36,22 @@ def _grants(values):
     return isinstance(values, list) and all(v in PERMISSIONS for v in values)
 
 
-def _check_config(data):
+def check_config(data):
     _require(isinstance(data, dict) and type(data.get("schema")) is int and data["schema"] == 1,
              "INVALID_CONFIG")
     _require(isinstance(data.get("hosts"), dict) and isinstance(data.get("peer_permissions", {}), dict),
              "INVALID_CONFIG")
+    _require(data.keys() <= {"schema", "hosts", "peer_permissions"}, "INVALID_CONFIG")
     for identity, grants in data.get("peer_permissions", {}).items():
         _require(_id(identity) and _grants(grants), "INVALID_CONFIG")
     for identity, host in data["hosts"].items():
         _require(_id(identity) and isinstance(host, dict) and _label(host.get("name"))
                  and _grants(host.get("permissions")), "INVALID_CONFIG")
+        _require(host.keys() <= {"name", "permissions", "interface", "user", "address",
+                                 "wan_enabled", "control_key", "waypipe_key", "validated_source",
+                                 "allow_fallback"}, "INVALID_CONFIG")
+        _require("control_key" in host and ("app.prepare" not in host["permissions"]
+                 or "waypipe_key" in host), "INVALID_CONFIG")
         for field, regex in (("interface", r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}"),
                              ("user", r"[A-Za-z_][A-Za-z0-9_.-]{0,63}")):
             _require(isinstance(host.get(field), str) and re.fullmatch(regex, host[field]),
@@ -74,7 +80,7 @@ def _file():
 
 def config():
     try:
-        return _check_config(json.loads(_file().read_bytes()))
+        return check_config(json.loads(_file().read_bytes()))
     except FileNotFoundError:
         return {"schema": 1, "hosts": {}, "peer_permissions": {}}
     except (json.JSONDecodeError, UnicodeDecodeError):
@@ -89,7 +95,7 @@ def _edit():
         fcntl.flock(lock, fcntl.LOCK_EX)
         data = config()
         yield data
-        payload = json.dumps(_check_config(data), ensure_ascii=False, indent=2)
+        payload = json.dumps(check_config(data), ensure_ascii=False, indent=2)
         fd, name = tempfile.mkstemp(dir=path.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as target:
@@ -104,7 +110,7 @@ def _edit():
 def save_config(data):
     with _edit() as current:
         current.clear()
-        current.update(_check_config(data))
+        current.update(check_config(data))
 
 
 def hosts():

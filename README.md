@@ -1,13 +1,18 @@
-# gdm_replica
+# Ordinateurs pour GNOME 51 · 0.1.0 expérimentale
 
-## Objectif
+Ouvrir une application sur un autre poste personnel et piloter ses bureaux depuis le menu GNOME. **Tests hors ligne uniquement.** Le compagnon de cette version utilise Python et Gio. Les deux seuls adaptateurs de lancement sont Calculatrice GNOME et Steam natif. La connexion et la fermeture de Remmina ou Moonlight restent manuelles. Aucune garantie de capture isolée, de son ou de performances. Garder la capture désactivée tant que la source reste incertaine.
 
-Décris ici le besoin utilisateur, le périmètre et les limites du projet.
+Depuis la racine de ce dépôt, sans installation ni machine distante, essayer
 
-## Structure documentaire
+```sh
+./distributed-desktops doctor --json
+./distributed-desktops demo
+make check
+make package
+```
 
-Chaque dossier source maintenu possède un README.md concis sur son rôle et son workflow local. La précision augmente avec la profondeur; évite de répéter le README parent. Audite et restructure la documentation du projet à chaque changement. Voir `workspace/README.md` dans le dépôt orchestrateur.
+- [Installation et dépendances](README.fr.md) · [Guide des postes et dépannage](docs/README.md) · [Précautions](SECURITY.md)
+- [Validation et limites](STATUS.md) · [Objectifs ouverts](ROADMAP.md) · [Cahier des charges](CAHIER_DES_CHARGES.md)
+- [Architecture](ARCHITECTURE.md) · [Compagnon](dd/README.md) · [Extension](extension/README.md) · [Activation](data/README.md) · [Distribution](packaging/README.md) · [Tests](tests/README.md)
 
-## Développement et validation
-
-Ajoute les commandes de démarrage, build et validation propres au projet après les avoir vérifiées.
+Usage privé. Les noms de bus et l’UUID sont provisoires. Aucun client tiers inclus.

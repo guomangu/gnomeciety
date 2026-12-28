@@ -1,0 +1,7 @@
+# Périmètre de confiance
+
+Usage personnel entre deux comptes du même propriétaire. Le bus de session et ses applications locales sont de confiance. Une clé Waypipe permet potentiellement un shell complet. Ne jamais déléguer ce compte à un tiers. Séparer les clés et comparer l’empreinte de l’hôte par un canal indépendant. Une clé modifiée, inconnue ou expirée exige une vérification sur place. Ne jamais désactiver StrictHostKeyChecking. Aucun mot de passe ni clé privée dans le JSON.
+
+La politique vérifie la route avant l’appel. Elle ne constitue pas un pare-feu et ne surveille pas en continu les flux des clients externes. Préserver les règles du poste et ne pas ouvrir de port public. Aucun consentement implicite à la capture. validated_source est une déclaration manuelle, pas une preuve matérielle. En cas de verrouillage, changement d’écran ou doute, déconnecter le client immédiatement et effacer cette valeur. L’extension ne peut pas suspendre une diffusion externe.
+
+La révocation locale n’interrompt pas une session SSH déjà établie. Fermer les clients, retirer les deux clés dédiées sur l’hôte, retirer les droits du pair et révoquer son appairage dans Sunshine. Les tickets sont à usage unique pendant 60 secondes et visibles temporairement dans les arguments du processus auxiliaire. Ne pas partager les journaux bruts. Le rapport doctor exclut les adresses et les libellés personnels. Les sauvegardes de configuration restent privées.
