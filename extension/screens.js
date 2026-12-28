@@ -35,6 +35,11 @@ export async function place(snapshot, connector, side, token, call = request) {
     await applyRows(state, rows, token, call, false, () => true);
 }
 
+function virtualConnectors(state) {
+    return state[2].flatMap(row => row[5].map(spec => spec[0]))
+        .filter(name => /^Meta-\d+$/.test(name)).sort().join(',');
+}
+
 export async function restoreLayout(state, saved, token, valid, call = request) {
     if (token.is_cancelled() || !valid())
         return;
@@ -195,11 +200,13 @@ export class Screens {
             const state = await request('GetCurrentState', null, this.token);
             if (!valid())
                 return;
-            const signature = JSON.stringify(state[2].flatMap(row => row[5].map(spec => spec[0])).sort());
-            const attached = this.signature !== signature;
+            const signature = virtualConnectors(state);
+            const attached = this.signature !== undefined && this.signature !== signature;
+            const manual = this.manual;
+            this.manual = false;
             this.signature = signature;
             const snapshot = remember(state);
-            if (attached && saved && !this.manual) {
+            if (attached && saved && !manual) {
                 await restoreLayout(state, saved, this.token, valid);
                 return;
             }
@@ -211,7 +218,6 @@ export class Screens {
                         this.settings.set_string('saved-layout', snapshot);
                 });
             }
-            this.manual = false;
         });
     }
 
@@ -254,6 +260,12 @@ export class Screens {
         }
         if (this.token.is_cancelled() || this.seq !== seq)
             return;
+        // A Shell reload is not a new attachment. Track short disconnects too.
+        if (state) {
+            const current = virtualConnectors(state);
+            if (!current || this.signature === undefined || !this.settings.get_boolean('remember-layout'))
+                this.signature = current;
+        }
         this.draw(state);
     }
 
