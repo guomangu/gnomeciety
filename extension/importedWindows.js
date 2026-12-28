@@ -10,9 +10,29 @@ export class ImportedWindows {
         this.tracked = new Map();
         this.pending = new Map();
         this.signals = [];
+        this.started = false;
+        this.delegated = false;
+    }
+
+    setDelegated(enabled) {
+        if (enabled === this.delegated)
+            return;
+        this.delegated = enabled;
+        if (enabled)
+            this.suspend();
+        else if (this.started)
+            this.observe();
     }
 
     start() {
+        if (this.started)
+            return;
+        this.started = true;
+        if (!this.delegated)
+            this.observe();
+    }
+
+    observe() {
         const listen = (obj, signal, handler) =>
             this.signals.push([obj, obj.connect(signal, handler)]);
         listen(global.window_manager, 'map', (_wm, actor) => this.inspect(actor.meta_window));
@@ -44,7 +64,7 @@ export class ImportedWindows {
     }
 
     inspect(win) {
-        if (!win || win.get_window_type() !== Meta.WindowType.NORMAL ||
+        if (this.delegated || !this.started || !win || win.get_window_type() !== Meta.WindowType.NORMAL ||
             win.get_client_type() !== Meta.WindowClientType.WAYLAND ||
             win.get_transient_for() || this.pending.has(win) || this.tracked.has(win))
             return;
@@ -63,7 +83,7 @@ export class ImportedWindows {
     }
 
     track(win) {
-        if (this.tracked.has(win))
+        if (this.delegated || !this.started || this.tracked.has(win))
             return;
         this.forget(win);
         const state = {signals: [], timer: 0, preferred: null};
@@ -100,6 +120,8 @@ export class ImportedWindows {
     }
 
     fit(win, state) {
+        if (this.delegated || !this.started)
+            return;
         const monitor = win.get_monitor();
         if (monitor < 0 || win.minimized || win.is_fullscreen() || win.get_maximize_flags() ||
             win.get_tile_match() || !win.allows_move() || !win.allows_resize() ||
@@ -136,6 +158,11 @@ export class ImportedWindows {
     }
 
     destroy() {
+        this.started = false;
+        this.suspend();
+    }
+
+    suspend() {
         for (const [obj, id] of this.signals)
             obj.disconnect(id);
         this.signals = [];
