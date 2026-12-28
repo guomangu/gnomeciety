@@ -37,3 +37,8 @@ ni accès au bureau réel. Depuis la racine, lancer
 `python3 -B -m unittest discover -s tests -p test_bridge.py`.
 
 test_bridge_doctor.py vérifie les rapports locaux et distants, la conservation du format normal, la détection d’une installation incomplète et le filtrage des messages d’erreur.
+
+`test_workspace_access.py` vérifie le consentement entrant et sortant avec les
+mêmes identifiants dans une configuration temporaire. Il couvre la consultation
+sans écriture, les refus, la révocation et les modifications concurrentes.
+Aucune activation de bureau n’est envoyée.
