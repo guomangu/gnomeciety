@@ -1,0 +1,8 @@
+{
+  "uuid": "distributed-desktops@example.org",
+  "name": "Ordinateurs",
+  "description": "Applications et bureaux distants sur des machines personnelles.",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.distributed-desktops",
+  "gettext-domain": "distributed-desktops"
+}
