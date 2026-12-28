@@ -292,4 +292,7 @@ def simulate(host_id, request):
                      for k, n, i in (("w1", "Travail", 2), ("w2", "Jeux", 1))]
             return dict(reply, session=session, revision=revision, active=active, workspaces=cards)
         return once(host_id, request, desktop) if op == "workspace.activate" else desktop()
+    if op in ("hello", "status"):
+        from . import __version__
+        reply["version"] = __version__
     return dict(reply, capabilities=list(PERMISSIONS))
