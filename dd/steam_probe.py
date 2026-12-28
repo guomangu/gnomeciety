@@ -1,0 +1,83 @@
+"""Read-only process indicators for Steam app 49520. Never return process data."""
+import os
+from pathlib import Path
+import stat
+
+_GAME = {"borderlands2", "borderlands2bin", "borderlands2.exe", "borderlands2.ex",
+         "borderlands2.e", "borderlands2binary", "borderlands2.x86", "borderlands2.x86_64"}
+_MARKERS = {b"SteamAppId=49520", b"SteamGameId=49520"}
+_LIMIT = 65536
+
+
+def _session(pid: Path) -> bool | None:
+    try:
+        with (pid / "environ").open("rb") as stream:
+            data = stream.read(_LIMIT)
+    except OSError:
+        return None
+    # Never match a partial value at the read boundary.
+    if any(field in _MARKERS for field in data.split(b"\0")[:-1]):
+        return True
+    return None if len(data) == _LIMIT else False
+
+
+def _names(pid: Path) -> set[str]:
+    names = set()
+    try:
+        with (pid / "comm").open("rb") as stream:
+            names.add(os.fsdecode(stream.read(256)).rstrip("\n").casefold())
+    except OSError:
+        pass
+    try:
+        names.add((pid / "exe").readlink().name.removesuffix(" (deleted)").casefold())
+    except OSError:
+        pass
+    return names
+
+
+def probe(root: Path = Path("/proc")) -> dict[str, bool]:
+    uid = os.getuid()
+    try:
+        entries = list(Path(root).iterdir())
+    except OSError:
+        return {}
+    game = launcher = session = False
+    unknown = unknown_launcher = False
+    observed = False
+    for pid in entries:
+        if not pid.name.isdecimal():
+            continue
+        try:
+            info = pid.lstat()
+            if info.st_uid != uid or not stat.S_ISDIR(info.st_mode):
+                continue
+            try:
+                with (pid / "stat").open("rb") as stream:
+                    state = stream.read(1024).rpartition(b") ")[2][:1]
+                if state in (b"Z", b"X", b"x"):
+                    continue
+            except FileNotFoundError:
+                pass
+        except OSError:
+            continue
+        names = _names(pid)
+        if not names:
+            continue
+        observed = True
+        game |= bool(names & _GAME)
+        is_launcher = "launcher.exe" in names
+        if session and not is_launcher:
+            continue
+        linked = _session(pid)
+        unknown |= linked is None
+        unknown_launcher |= is_launcher and linked is None
+        session |= linked is True
+        launcher |= is_launcher and linked is True
+    if not observed:
+        return {}
+    result = {"game-executable": game}
+    if not unknown or session:
+        result["game-session"] = session
+    if not unknown_launcher or launcher:
+        result["game-launcher"] = launcher
+    return result
