@@ -1,17 +1,46 @@
 import json
 import unittest
 from unittest.mock import patch
-from gi.repository import Gio
+from gi.repository import Gio, GLib
 
-from dd import bridge_doctor as diag, cli
+from dd import __version__, bridge_doctor as diag, cli
 
 
 class BridgeReport(unittest.TestCase):
+    def setUp(self):
+        self.call = self.enterContext(patch.object(diag.backend, "_session_bus")).return_value.call_sync
+        self.call.return_value = GLib.Variant("(sub)", (__version__, 1, True))
+
+    def test_runtime_status(self):
+        for version, state, delegated, expected in [
+                (__version__, 1, True, "ok"), (__version__, 2, False, "ok"),
+                (__version__, 99, False, "ok"), (__version__, 1, False, "tiling_conflict"),
+                ("0.1.0", 1, True, "version_mismatch")]:
+            with self.subTest(state=state, version=version, delegated=delegated):
+                self.call.return_value = GLib.Variant("(sub)", (version, state, delegated))
+                report = diag.runtime()
+                self.assertEqual(report["version"], version)
+                self.assertEqual(report["o_tiling"], diag.STATES[state])
+                self.assertIs(report["delegated"], delegated)
+                self.assertEqual(report["status"], expected)
+                self.assertEqual(self.call.call_args.args[3], "Runtime")
+                self.assertEqual(self.call.call_args.args[6], Gio.DBusCallFlags.NO_AUTO_START)
+                self.assertTrue(0 < self.call.call_args.args[7] <= 3000)
+
+    def test_runtime_legacy_and_unavailable(self):
+        for name, status in (("UnknownMethod", "legacy"), ("NoReply", "unknown")):
+            self.call.side_effect = Gio.DBusError.new_for_dbus_error(
+                "org.freedesktop.DBus.Error." + name, "secret")
+            result = diag.runtime()
+            self.assertEqual(result["status"], status)
+            self.assertNotIn("secret", json.dumps(result))
+
     def test_local(self):
         with patch.object(diag, "extension_state", return_value="active"), patch.object(
                 diag.backend, "_bridge", return_value={"workspaces": [{"name": "secret"}]}) as read:
             result = diag.report()
             self.assertEqual(result["workspace_count"], 1)
+            self.assertEqual(result["runtime"]["status"], "ok")
             self.assertTrue(result["ready"])
             self.assertNotIn("secret", json.dumps(result))
             read.assert_called_once_with({"op": "workspaces.list"})
