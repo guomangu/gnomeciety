@@ -44,6 +44,16 @@ lecture de la même session. Une réponse manquante entraîne une demande
 de statut, sans deuxième activation. L’hôte conserve son propre contrôle
 de permission et de verrouillage.
 
+Après une activation vérifiée, rouvrir **Bureaux** sur le même hôte et
+choisir **Revenir au bureau précédent**. Le menu mémorise uniquement
+en mémoire vive les identités des deux bureaux et de la session. Le retour
+demande un nouvel accord et une relecture des droits et des bureaux.
+Il disparaît si le bureau initial a été supprimé, si un autre bureau
+est actif ou si la session, les droits nécessaires ou le compagnon
+ne correspondent plus. Il ne s’agit pas d’un historique persistant.
+Tester ces cas hors écran avec
+`python3 -B -m unittest discover -s tests -p test_menu.py` depuis la racine.
+
 **Commande locale** donne la version de la CLI trouvée par les préférences
 dans leur propre PATH. Les versions sans option `--version` apparaissent
 comme anciennes. Une commande absente ou une sortie invalide est signalée
