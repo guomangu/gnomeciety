@@ -91,16 +91,20 @@ class _Slot:
 
 
 @contextmanager
-def reserve(host, app):
+def reserve(host, app, restart=False):
     slot = _Slot(host, app)
+    slot.starting = True
+    slot.restart = restart
     with _lock:
-        if _steam(app) and any(s.host == host and _steam(s.app) for s in _slots.values()):
+        if _steam(app) and any(s.host == host and _steam(s.app) and (not restart or s.starting)
+                               for s in _slots.values()):
             raise ValueError("APP_ALREADY_RUNNING")
         _slots[slot.id] = slot
     try:
         yield slot
     finally:
         with _lock:
+            slot.starting = False
             if slot.child is None:
                 _slots.pop(slot.id, None)
 

@@ -1097,3 +1097,39 @@ msgstr "Waypipe fitting active"
 
 msgid "Extension chargée dans GNOME"
 msgstr "Extension loaded in GNOME"
+
+msgid "Steam est déjà ouvert. Pour Borderlands 2, choisissez « Relancer Steam et ouvrir le jeu… » dans le catalogue."
+msgstr "Steam is already running. For Borderlands 2, choose “Restart Steam and open the game…” in the catalog."
+
+msgid "Steam reste ouvert. Vérifiez les jeux en cours sur le poste distant."
+msgstr "Steam is still running. Check for active games on the remote computer."
+
+msgid "Steam n’a pas pu quitter. Fermez-le depuis son menu sur le poste distant."
+msgstr "Steam could not quit. Close it from its menu on the remote computer."
+
+msgid "Mettez à jour le compagnon distant pour relancer Steam."
+msgstr "Update the remote companion to restart Steam."
+
+msgid "Relancer Steam et ouvrir le jeu…"
+msgstr "Restart Steam and open the game…"
+
+msgid "Quitter Steam sur"
+msgstr "Quit Steam on"
+
+msgid "Enregistrez vos parties avant de continuer."
+msgstr "Save your games before continuing."
+
+msgid "Quitter Steam et lancer Borderlands 2"
+msgstr "Quit Steam and launch Borderlands 2"
+
+msgid "Réduire"
+msgstr "Minimize"
+
+msgid "Restaurer"
+msgstr "Restore"
+
+msgid "Agrandir"
+msgstr "Maximize"
+
+msgid "Ajuster à la zone utile"
+msgstr "Fit to work area"

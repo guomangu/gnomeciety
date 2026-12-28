@@ -135,3 +135,5 @@ Dans `ScrollSection`, seul le clavier révèle automatiquement la ligne active. 
 `tiling.js` surveille l’état de l’extension O-Tiling dans GNOME Shell. Le suivi de taille est suspendu dès son activation, y compris pendant les transitions. Aucune préférence tierce n’est modifiée. En son absence, `importedWindows.js` observe les fenêtres Waypipe reconnues par le compagnon ou confirmées manuellement. `windowFit.js` adapte le cadre aux coordonnées logiques de Mutter. Valider les changements d’écran à la souris et au clavier selon [la recette](../docs/AUDIT_UX.md).
 
 `corner.js` complète le coin actif par un survol temporisé sans barrière ni modification des réglages GNOME. Le raccourci respecte le plein écran et les menus. `bridge.js` publie la version du code chargé et l’état de délégation. Aligner `RUNTIME_VERSION` sur la version du compagnon lors de chaque publication. Le diagnostic est visible dans Mon identité.
+
+Dans Écrans, les commandes manuelles ciblent la fenêtre active du moniteur virtuel et revérifient sa géométrie disponible. Le catalogue propose une confirmation distincte avant toute relance de Steam pour Borderlands 2. Annuler invalide le choix.

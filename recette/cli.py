@@ -22,7 +22,7 @@ def attempt(number, record):
     peer = readiness.inspect("acer", connect=True)
     valid = (peer.get("control_ready", peer.get("ready")) is True and peer.get("simulation") is False
              and peer.get("mode") == "lan" and peer.get("peer") == "responded"
-             and peer.get("peer_version") in (__version__, "0.12.1", "0.12.0", "0.11.1", "0.11.0", "0.10.0", "0.9.0", "0.8.0", "0.7.2", "0.7.1", "0.7.0", "0.6.1", "0.6.0", "0.5.4", "0.5.3", "0.5.2")
+             and peer.get("peer_version") in (__version__, "0.12.2", "0.12.1", "0.12.0", "0.11.1", "0.11.0", "0.10.0", "0.9.0", "0.8.0", "0.7.2", "0.7.1", "0.7.0", "0.6.1", "0.6.0", "0.5.4", "0.5.3", "0.5.2")
              and {"workspace.activate", "workspaces.list"} <= set(peer.get("effective", [])))
     preflight = dict(state="READY" if valid else "CHECK_HOST_FAILED", ready=valid)
     if valid:

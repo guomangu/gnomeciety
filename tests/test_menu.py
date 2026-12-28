@@ -151,6 +151,17 @@ check(disconnected, 'signal leak');
 
     def test_launch(self):
         self.run_menu(SCENARIO + LAUNCH)
+        self.run_menu(SCENARIO + LAUNCH.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
+                      .replace("auto,current", "auto,restart-steam")
+                      .replace("const confirm = results.find('Lancer avec Waypipe');", """
+results.find('Relancer Steam et ouvrir le jeu…').activate();
+const stale = results.find('Quitter Steam et lancer Borderlands 2');
+results.find('Annuler').activate();
+stale.activate();
+check(!launches, 'cancelled restart');
+results.find('Calculator').activate();
+results.find('Relancer Steam et ouvrir le jeu…').activate();
+const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
 
     def test_restores_saved_mode(self):
         self.run_menu(SCENARIO.replace("let enabled = false;", "let enabled = true;") + """

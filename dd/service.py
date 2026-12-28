@@ -149,6 +149,8 @@ class Manager:
         if name == "Launch":
             app, profile, target = fields
             req = request("app.prepare", app=app, profile=profile)
+            if target == "restart-steam":
+                req["restart_steam"] = True
         elif name == "ActivateWorkspace":
             session, workspace, revision = fields
             req = request("workspace.activate", session=session, workspace=workspace,

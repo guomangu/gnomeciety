@@ -777,7 +777,7 @@ export default class Computers extends Extension {
                                     results.addMenuItem(cancel);
                                     cancel.grab_key_focus();
                                     let sent = false;
-                                    results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => {
+                                    const launch = target => {
                                         if (sent || !ready())
                                             return;
                                         sent = true;
@@ -789,9 +789,23 @@ export default class Computers extends Extension {
                                             if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
                                                 return label(results, _('Droits ou réseau modifiés'));
                                             label(results, _('Demande envoyée'));
-                                            this.run('Launch', '(sssss)', [id, app, profile, 'current']);
+                                            this.run('Launch', '(sssss)', [id, app, profile, target]);
                                         }, ready);
-                                    }));
+                                    };
+                                    results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
+                                    if (/borderlands\s*2|49520/i.test(app + ' ' + text)) {
+                                        results.addMenuItem(new NavigationItem(_('Relancer Steam et ouvrir le jeu…'), () => {
+                                            if (sent || !ready())
+                                                return;
+                                            label(results, _('Quitter Steam sur') + ' ' + clean(id) + ' ?');
+                                            label(results, _('Enregistrez vos parties avant de continuer.'));
+                                            const back = new NavigationItem(_('Annuler'), () => load(true, cursor));
+                                            results.addMenuItem(back);
+                                            back.grab_key_focus();
+                                            results.addMenuItem(new NavigationItem(_('Quitter Steam et lancer Borderlands 2'),
+                                                () => launch('restart-steam')));
+                                        }));
+                                    }
                                 }));
                             }
                             if (next)

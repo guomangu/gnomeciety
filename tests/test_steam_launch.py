@@ -57,3 +57,41 @@ class SteamShortcut(unittest.TestCase):
         self.assertTrue(steam_launch.borderlands(["xdg-open", "steam://run/49520"]))
         for cmd in (["other", self.argv[1]], self.argv + ["extra"], ["steam", "steam://run/495200"]):
             self.assertFalse(steam_launch.borderlands(cmd))
+
+    @patch("dd.steam_launch.subprocess.Popen")
+    def test_confirmed_restart_only_on_redemption(self, spawn):
+        self.busy.side_effect = [True, True, False, False]
+        spawn.return_value.wait.return_value = 0
+        result = backend._dispatch(dict(self.q, restart_steam=True))
+        self.assertTrue(result["restart_supported"])
+        spawn.assert_not_called()
+        backend.redeem(result["ticket"])
+        self.assertEqual(spawn.call_args.args[0], ["steam", "-shutdown"])
+        self.run.assert_called_once()
+        with self.assertRaisesRegex(ValueError, "DENIED"):
+            backend.redeem(result["ticket"])
+        spawn.assert_called_once()
+
+    @patch("dd.steam_launch.subprocess.Popen")
+    def test_refuse_new_session_and_unrelated_app(self, spawn):
+        ticket = backend._dispatch(dict(self.q, restart_steam=True))["ticket"]
+        self.busy.return_value = True
+        with self.assertRaisesRegex(ValueError, "APP_ALREADY_RUNNING"):
+            backend.redeem(ticket)
+        self.resolve.return_value = (["other"], None)
+        with self.assertRaisesRegex(ValueError, "DENIED"):
+            backend._dispatch(dict(self.q, id="different", restart_steam=True))
+        with self.assertRaises(ValueError):
+            core.validate(dict(self.q, restart_steam="true"))
+        spawn.assert_not_called()
+
+    @patch("dd.steam_launch.subprocess.Popen")
+    def test_timeout_does_not_force_or_launch(self, spawn):
+        self.busy.return_value = True
+        spawn.return_value.wait.side_effect = steam_launch.subprocess.TimeoutExpired("steam", 6)
+        ticket = backend._dispatch(dict(self.q, restart_steam=True))["ticket"]
+        with self.assertRaisesRegex(ValueError, "STEAM_EXIT_TIMEOUT"):
+            backend.redeem(ticket)
+        spawn.return_value.kill.assert_not_called()
+        spawn.return_value.terminate.assert_not_called()
+        self.run.assert_not_called()

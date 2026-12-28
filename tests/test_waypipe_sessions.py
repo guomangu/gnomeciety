@@ -12,6 +12,12 @@ from dd import waypipe_sessions as sessions
 
 
 class WaypipeSessions(unittest.TestCase):
+    def test_restart_cannot_overlap_startup(self):
+        with sessions.reserve("pc", "steam.desktop"):
+            with self.assertRaisesRegex(ValueError, "APP_ALREADY_RUNNING"):
+                with sessions.reserve("pc", "Borderlands 2.desktop", restart=True):
+                    self.fail("parallel startup")
+
     def child(self, script):
         process = subprocess.Popen([sys.executable, "-I", "-c", script],
                                    stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,

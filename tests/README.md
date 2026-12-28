@@ -130,3 +130,5 @@ Depuis la racine, utiliser `python3 -m unittest discover -s tests -p test_scroll
 `test_window_fit.py` vérifie la géométrie. `test_imported_windows.py` simule les signaux Mutter, la suspension des ajustements et leur reprise. `test_menu.py` vérifie les transitions GNOME, la mention O-Tiling et la déconnexion du signal. `test_waypipe_sessions.py` utilise des processus locaux de test isolés. Exécuter depuis la racine avec `make check`.
 
 `test_corner.py` simule la traversée entre moniteurs et le survol. Les tests du pont et `test_prefs_version.py` contrôlent les versions chargées. `test_steam_launch.py` vérifie les commandes locales, le ticket unique et les erreurs sans ouvrir de jeu.
+
+Vérifier la confirmation et son annulation dans test_menu, le ticket et le délai de fermeture dans test_steam_launch, les démarrages concurrents dans test_waypipe_sessions et les actions manuelles du moniteur virtuel dans test_placement. Les tests utilisent des doubles pour Steam et Mutter.

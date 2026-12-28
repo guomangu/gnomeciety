@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.2*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.3*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -113,3 +113,9 @@ Le 28 décembre 2026, contrôle des ressources installées de GNOME Shell 51.2 e
 Le 29 décembre 2026, Dell XPS 13 sous GNOME Shell 51.2. Le RPM et la commande système exposaient 0.12.0. Aucune copie utilisateur détectée. Le RPM 0.12.1 était dans dist, le module tiling.js absent du Shell installé. La délégation n’était donc pas disponible. Les journaux montrent deux demandes Waypipe en H.264 et des avertissements d’allocation, sans preuve d’un lancement du jeu. Le module Layout de V-Shell a signalé un conflit potentiel. Les réglages du coin actif GNOME et du forçage Dash to Panel étaient actifs. Le moniteur externe est le principal dans la disposition enregistrée. La cause du défaut du coin reste incertaine. Références consultées pour le [coin natif](https://github.com/GNOME/gnome-shell/blob/main/js/ui/layout.js) et [Dash to Panel](https://github.com/home-sweet-gnome/dash-to-panel/blob/master/src/panelManager.js).
 
 243 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. Traductions, archive RPM extraite, sommes et ZIP contrôlés. Le bac à sable bloque le bus, l’affichage, le transport vers l’Acer et les droits d’installation. Contrôler le champ runtime, le raccourci du jeu sur l’Acer et le survol physique selon docs/ASSISTANT.md.
+
+## Validation 0.12.3
+
+Le 29 décembre 2026, les rapports locaux bridge-0122 et waypipe-0122 indiquent la délégation à O-Tiling, le raccourci reconnu et Steam actif, sans preuve de fenêtre visible. Le parcours normal refusait une instance déjà active. Relance confirmée couverte hors ligne. Les commandes manuelles utilisent les actions [Meta.Window de Mutter](https://mutter.gnome.org/meta/method.Window.maximize.html) sur la fenêtre active.
+
+250 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. Traductions, RPM extrait, ZIP et sommes vérifiés. Le bus privé et l’affichage sont bloqués dans le bac à sable. Vérifier en session réelle le lancement depuis le catalogue et les boutons natifs avec une fenêtre flottante puis en mosaïque selon docs/ASSISTANT.md.

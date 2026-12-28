@@ -151,15 +151,19 @@ def _dispatch(q, sync=None):
         if op == 'app.prepare':
             argv, _ = _require_app(q['app'])
             shortcut = steam_launch.borderlands(argv)
+            restart = q.get('restart_steam') is True
+            if restart and not shortcut:
+                raise ValueError('DENIED')
             if shortcut:
                 if q.get('allow_xwls') is not True:
                     raise ValueError('GAME_XWAYLAND_MISSING')
-                steam_launch.check_ready()
+                active = steam_launch.check_ready(restart)
+                restart = restart and active
             satellite = (q['app'] not in APPS and q.get('allow_xwls') is True
                          and bool(shutil.which('xwayland-satellite')))
             video = game.is_game(q['app']) and q.get('game_video') is True and game.video_available()
-            return {'ticket': core.prepare(dict(q, use_xwls=satellite, steam_shortcut=shortcut)), 'use_xwls': satellite,
-                    'game_video': video}
+            return {'ticket': core.prepare(dict(q, use_xwls=satellite, steam_shortcut=shortcut, restart_steam=restart)), 'use_xwls': satellite,
+                    'game_video': video, 'restart_supported': shortcut}
         raise ValueError('DENIED')
 
     return core.once(os.environ.get('DD_PEER_ID', ''), q, action)
@@ -361,13 +365,16 @@ def _start_waypipe(args, *, slot=None):
     reader = threading.Thread(target=drain, daemon=True)
     reader.start()
     try:
-        result = wait(timeout=3)
+        result = wait(timeout=22 if getattr(slot, 'restart', False) else 3)
     except sp.TimeoutExpired:
         threading.Thread(target=wait, daemon=True).start()
         return
     else:
         if result:
             reader.join(timeout=0.2)
+            for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED', 'APP_ALREADY_RUNNING'):
+                if error.encode() in prefix:
+                    raise ValueError(error)
             code = ssh_error(prefix)
             raise ValueError('WAYPIPE_START_FAILED' if code == 'HOST_OFFLINE' else code)
     finally:
@@ -443,7 +450,7 @@ def call(host_id, request, *, sync_rdp=False):
         reservation = nullcontext()
         if op == 'app.prepare':
             from . import waypipe_sessions
-            reservation = waypipe_sessions.reserve(host_id, request['app'])
+            reservation = waypipe_sessions.reserve(host_id, request['app'], request.get('restart_steam', False))
         with reservation as slot:
             if sync_rdp and op == 'display.connect':
                 response = asyncio.run(_exchange(ssh, request, (host_id, h)))
@@ -451,6 +458,8 @@ def call(host_id, request, *, sync_rdp=False):
                 response = asyncio.run(_exchange(ssh, request))
             if op != 'app.prepare':
                 return response
+            if request.get('restart_steam') and response.get('restart_supported') is not True:
+                raise ValueError('STEAM_UPDATE_REQUIRED')
             ticket = response.get('ticket')
             if not isinstance(ticket, str) or not re.fullmatch('[0-9a-f]{64}', ticket):
                 raise ValueError('INVALID_MESSAGE')
@@ -488,8 +497,6 @@ def redeem(ticket):
     if app == 'steam.desktop' or shortcut:
         if not os.getenv('DISPLAY'):
             raise ValueError('DISPLAY_BUSY')
-        if steam_launch.running() is not False:
-            raise ValueError('APP_ALREADY_RUNNING')
     env = os.environ.copy()
     if app != 'steam.desktop' and not shortcut:
         if not q.get('use_xwls') or app in APPS:
@@ -502,4 +509,8 @@ def redeem(ticket):
         raise ValueError('GPU_UNAVAILABLE')
     env.update(GPU[q['profile']])
     cmd = game.limit(q, cmd, env)
+    if shortcut and q.get('restart_steam'):
+        steam_launch.request_exit()
+    if (app == 'steam.desktop' or shortcut) and steam_launch.running() is not False:
+        raise ValueError('APP_ALREADY_RUNNING')
     return sp.call(cmd, env=env, cwd=cwd)
