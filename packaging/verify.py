@@ -38,6 +38,17 @@ def cli(binary):
             require(f"{NAME} {action}" in help_text, f"Commande absente : {action}")
 
 
+def extension(root):
+    folder = root / "usr/share/gnome-shell/extensions/distributed-desktops@example.org"
+    for name in ("tiling.js", "importedWindows.js", "bridge.js"):
+        file = folder / name
+        require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
+                f"Module GNOME absent ou invalide ({name}).")
+    bridge = (folder / "bridge.js").read_text(encoding="utf-8")
+    require(f"const RUNTIME_VERSION = '{VERSION}';" in bridge.splitlines(),
+            f"Le pont GNOME ne correspond pas à la version {VERSION}.")
+
+
 def installed():
     selected = shutil.which(NAME)
     version = output(RPM, "-q", "--qf", "%{VERSION}", NAME)
@@ -46,6 +57,7 @@ def installed():
     require(version == VERSION, "Le RPM installé diffère du dépôt. Vérifier la transaction DNF.")
     require(selected and SYSTEM.is_file() and os.path.samefile(selected, SYSTEM),
             "La commande du PATH ne correspond pas à /usr/bin/distributed-desktops.")
+    extension(Path("/"))
     cli(SYSTEM)
     print("Version du RPM et commandes système vérifiées.")
 
@@ -68,6 +80,7 @@ def archive(path):
                        cwd=root, timeout=20, check=True)
         binary = root / "usr/bin" / NAME
         require(binary.resolve().is_relative_to(root), "Lien du paquet hors du dossier extrait.")
+        extension(root)
         cli(binary)
         require((root / "usr/libexec" / NAME / "dd/switch.py").is_file(), "Module switch absent.")
     print("Archive RPM extraite et commandes testées.")
