@@ -95,3 +95,12 @@ class SteamShortcut(unittest.TestCase):
         spawn.return_value.kill.assert_not_called()
         spawn.return_value.terminate.assert_not_called()
         self.run.assert_not_called()
+
+    def test_plain_launch_preserves_rate_and_skips_wrapper(self):
+        result = backend._dispatch(dict(self.q, game_fps=60, restart_steam=True, without_mangohud=True))
+        self.assertTrue(result["plain_supported"])
+        backend.redeem(result["ticket"])
+        self.assertEqual(self.run.call_args.args[0][0], "steam")
+        self.assertEqual(self.run.call_args.kwargs["env"]["DXVK_FRAME_RATE"], "60")
+        with self.assertRaises(ValueError):
+            core.validate(dict(self.q, without_mangohud="yes"))

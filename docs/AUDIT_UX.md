@@ -1,4 +1,4 @@
-# Audit des parcours GNOME · 0.12.4
+# Audit des parcours GNOME · 0.12.5
 
 ## Contrôle avant diffusion
 

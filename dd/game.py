@@ -57,6 +57,8 @@ def limit(request, command, env):
     overrides = [f"{key}.maxFrameRate = {fps}" for key in ("dxgi", "d3d9", "dxvk")]
     env["DXVK_CONFIG"] = "; ".join(filter(None, [env.get("DXVK_CONFIG"), *overrides]))
     # Avoid injecting libraries by hand. The local wrapper handles OpenGL and Vulkan.
+    if request.get("without_mangohud") is True:
+        return command
     wrapper = shutil.which("mangohud")
     if wrapper:
         config = env.get("MANGOHUD_CONFIG", "")

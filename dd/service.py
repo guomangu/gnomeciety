@@ -149,7 +149,9 @@ class Manager:
         if name == "Launch":
             app, profile, target = fields
             req = request("app.prepare", app=app, profile=profile)
-            if target == "restart-steam":
+            if target == "restart-steam-plain":
+                req["without_mangohud"] = True
+            if target in ("restart-steam", "restart-steam-plain"):
                 req["restart_steam"] = True
         elif name == "ActivateWorkspace":
             session, workspace, revision = fields

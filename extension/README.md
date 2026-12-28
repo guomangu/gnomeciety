@@ -139,3 +139,5 @@ Dans `ScrollSection`, seul le clavier révèle automatiquement la ligne active. 
 Dans Écrans, les commandes manuelles ciblent la fenêtre active du moniteur virtuel et revérifient sa géométrie disponible. Le catalogue propose une confirmation distincte avant toute relance de Steam pour Borderlands 2. Annuler invalide le choix.
 
 Dans le catalogue, **Afficher le jeu** réactive une fenêtre identifiée localement par titre ou classe. Une fenêtre de jeu locale peut aussi correspondre. Aucune association automatique au pair. Dans Écrans, le centrage explicite à 80 % respecte la zone utile. Le raccourci flottant est lu sans modifier O-Tiling.
+
+Tester Waypipe distingue le processus du jeu, son lanceur et les processus associés. La relance sans MangoHud demande la même confirmation que la relance ordinaire et vaut pour une seule demande.

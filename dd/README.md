@@ -212,3 +212,5 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 Pour le raccourci 49520, la cible Launch `restart-steam` demande une fermeture normale de Steam si déjà actif. Le compagnon vérifie le droit app.prepare, la commande locale, le ticket unique et les affichages avant de demander la fermeture. La confirmation est côté client. Un client autorisé à lancer des applications peut aussi demander cette action. Aucun arrêt forcé en cas de délai dépassé.
 
 La commande du jeu 49520 demande une fenêtre 1280 × 720 sans écrire de réglages Steam. Dans waypipe-check, borderlands_running est un indice basé sur le nom du processus du compte distant. Il peut manquer un exécutable renommé. Aucune donnée de fenêtre ou ligne de commande distante ne transite.
+
+`steam_probe.py` recherche l’exécutable, Launcher.exe et deux marqueurs Steam exacts dans les processus du compte. `steam_events.py` lit au plus les 128 derniers Kio par chemin du journal gameprocess_log pour les cinq dernières minutes. Seuls des booléens sont transmis. Le mode de comparaison sans MangoHud conserve les variables DXVK et VKD3D.

@@ -14,7 +14,13 @@ def tools():
     from .game import video_available
     from . import steam_launch
     available["borderlands-shortcut"] = steam_launch.shortcut_present()
-    game = steam_launch.game_running()
+    from .steam_probe import probe
+    from .steam_events import recent_events
+    available.update(probe())
+    available.update(recent_events())
+    game = available.get("game-executable")
+    if game is None:
+        game = steam_launch.game_running()
     if game is not None:
         available["borderlands-running"] = game
     active = steam_launch.running()
@@ -71,6 +77,8 @@ def inspect(name):
     report["interactive"] = True
     report["borderlands_shortcut"] = remote.get("borderlands-shortcut")
     report["borderlands_running"] = remote.get("borderlands-running")
+    for key in ("game-launcher", "game-session", "game-recent-add", "game-recent-exit"):
+        report[key.replace("-", "_")] = remote.get(key)
     report["steam_running"] = remote.get("steam-running")
     report["remote_mangohud"] = remote.get("mangohud") is True
     report["remote_video"] = remote.get("video") is True

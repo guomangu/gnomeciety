@@ -152,7 +152,7 @@ def _dispatch(q, sync=None):
             argv, _ = _require_app(q['app'])
             shortcut = steam_launch.borderlands(argv)
             restart = q.get('restart_steam') is True
-            if restart and not shortcut:
+            if (restart or q.get('without_mangohud')) and not shortcut:
                 raise ValueError('DENIED')
             if shortcut:
                 if q.get('allow_xwls') is not True:
@@ -163,7 +163,7 @@ def _dispatch(q, sync=None):
                          and bool(shutil.which('xwayland-satellite')))
             video = game.is_game(q['app']) and q.get('game_video') is True and game.video_available()
             return {'ticket': core.prepare(dict(q, use_xwls=satellite, steam_shortcut=shortcut, restart_steam=restart)), 'use_xwls': satellite,
-                    'game_video': video, 'restart_supported': shortcut}
+                    'game_video': video, 'restart_supported': shortcut, 'plain_supported': shortcut}
         raise ValueError('DENIED')
 
     return core.once(os.environ.get('DD_PEER_ID', ''), q, action)
@@ -458,6 +458,8 @@ def call(host_id, request, *, sync_rdp=False):
                 response = asyncio.run(_exchange(ssh, request))
             if op != 'app.prepare':
                 return response
+            if request.get('without_mangohud') and response.get('plain_supported') is not True:
+                raise ValueError('STEAM_UPDATE_REQUIRED')
             if request.get('restart_steam') and response.get('restart_supported') is not True:
                 raise ValueError('STEAM_UPDATE_REQUIRED')
             ticket = response.get('ticket')

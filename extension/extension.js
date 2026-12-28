@@ -828,6 +828,8 @@ export default class Computers extends Extension {
                                             back.grab_key_focus();
                                             results.addMenuItem(new NavigationItem(_('Quitter Steam et lancer Borderlands 2'),
                                                 () => launch('restart-steam')));
+                                            results.addMenuItem(new NavigationItem(_('Quitter Steam et essayer sans MangoHud'),
+                                                () => launch('restart-steam-plain')));
                                         }));
                                     }
                                 }));

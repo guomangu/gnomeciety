@@ -1151,3 +1151,15 @@ msgstr "O-Tiling · Toggle floating mode"
 
 msgid "Centrer à 80 %"
 msgstr "Center at 80%"
+
+msgid "Quitter Steam et essayer sans MangoHud"
+msgstr "Quit Steam and try without MangoHud"
+
+msgid "Lanceur du jeu actif, exécutable du jeu non détecté."
+msgstr "Game launcher running, game executable not detected."
+
+msgid "Processus associé au jeu, exécutable non détecté."
+msgstr "Related process running, game executable not detected."
+
+msgid "Steam a cessé de suivre au moins un processus du jeu dans les cinq dernières minutes."
+msgstr "Steam stopped tracking at least one game process in the last five minutes."

@@ -190,6 +190,7 @@ def validate(request):
     if op == "pair.request":
         _require(isinstance(request.get("invitation"), str) and len(request["invitation"]) <= 16384)
     if op == "app.prepare":
+        _require(type(request.get("without_mangohud", False)) is bool)
         _require(type(request.get("restart_steam", False)) is bool)
         if "game_fps" in request:
             _require(type(request["game_fps"]) is int and request["game_fps"] in (60, 90, 120))

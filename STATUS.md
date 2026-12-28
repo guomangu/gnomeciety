@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.4*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.5*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -125,3 +125,9 @@ Le 29 décembre 2026, les rapports locaux bridge-0122 et waypipe-0122 indiquent 
 Dell, 29 décembre 2026, RPM installé 0.12.3. Meta-0 ajouté à 00 h 32, Waypipe 60 i/s H.264 à 00 h 34 puis quatre assertions stack_position de Mutter à 00 h 35. Fenêtre concernée inconnue. O-Tiling 2.13.00 peut réappliquer la mosaïque à la restauration. Aucun réglage modifié. Les arguments de [fenêtrage Unreal](https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-commandline-arguments-reference?lang=en-US) sont une demande dont la prise en charge par ce port reste à confirmer. API [Meta.Window](https://mutter.gnome.org/meta/method.Window.activate.html) vérifiée avec la typelib 51 installée.
 
 253 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. RPM extrait, ZIP, traductions et sommes vérifiés. check-session bloqué à la création du socket privé, check-ui sans affichage. Reprendre les essais de docs/ASSISTANT.md sur les deux machines, avec diagnostic pendant le jeu.
+
+## Validation 0.12.5
+
+Le 29 décembre 2026, bridge-0124 confirme O-Tiling actif et la délégation. waypipe-0124 confirme SSH et Steam, sans nom de jeu reconnu. La distinction entre le lanceur et le jeu est motivée par les [retours Proton pour 49520](https://github.com/ValveSoftware/Proton/issues/2791). Le mode de compatibilité de l’Acer reste inconnu. Le format du journal de suivi peut varier et la détection reste indicative.
+
+260 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. Traductions, RPM extrait, sommes et ZIP validés. Session privée interdite et affichage inaccessible. Comparer le diagnostic pendant le défaut puis après l’essai sans le wrapper, selon docs/ASSISTANT.md.

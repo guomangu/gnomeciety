@@ -20,7 +20,9 @@ class Waypipe(unittest.TestCase):
         self.enterContext(patch("dd.game.video_available", return_value=True))
         self.enterContext(patch("dd.steam_launch.running", return_value=False))
         self.enterContext(patch("dd.steam_launch.shortcut_present", return_value=True))
-        self.enterContext(patch("dd.steam_launch.game_running", return_value=True))
+        self.enterContext(patch("dd.steam_probe.probe", return_value={"game-executable": True,
+                                                                    "game-session": True}))
+        self.enterContext(patch("dd.steam_events.recent_events", return_value={"game-recent-add": True}))
         self.run = self.enterContext(patch("subprocess.run"))
         self.run.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(waypipe_check.tools()).encode())
 
@@ -31,6 +33,9 @@ class Waypipe(unittest.TestCase):
         self.assertTrue(report["catalog_launch"])
         self.assertIs(report["borderlands_running"], True)
         self.assertIs(report["steam_running"], False)
+        self.assertIs(report["game_session"], True)
+        self.assertIs(report["game_recent_add"], True)
+        self.assertIsNone(report["game_launcher"])
         self.plan.assert_called_once_with(self.host, interactive=True)
         self.assertEqual(self.run.call_args.args[0], ["ssh", "test@host", "distributed-desktops", "waypipe-tools"])
 
