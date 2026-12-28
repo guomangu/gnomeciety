@@ -1,8 +1,9 @@
+from io import BytesIO
 import json
 import os
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from dd import backend, waypipe_check
 
@@ -35,6 +36,89 @@ class Waypipe(unittest.TestCase):
         self.run.return_value.stdout = b"not public"
         self.assertEqual(waypipe_check.inspect("pc")["error"], "WAYPIPE_SSH_FAILED")
 
+    def test_missing_launch_capability_stops_at_hello(self):
+        process = Mock(returncode=0, communicate=AsyncMock())
+        process.stdin.drain = AsyncMock()
+
+        def hello():
+            message = json.loads(process.stdin.write.call_args.args[0])
+            self.assertEqual(message["op"], "hello")
+            return backend._line(dict(v=1, id=message["id"], ok=True,
+                                      capabilities=["catalog.list", "workspaces.list"]))
+
+        process.stdout.readline = AsyncMock(side_effect=hello)
+        request = dict(v=1, id="request", op="app.prepare",
+                       app="org.gnome.Calculator.desktop", profile="auto")
+        with (patch("asyncio.create_subprocess_exec", return_value=process) as spawn,
+              patch.object(backend, "_start") as start):
+            with self.assertRaisesRegex(ValueError, "^WAYPIPE_INVITATION_REQUIRED$"):
+                backend.call("pc", request)
+            spawn.assert_awaited_once()
+            process.stdin.write.assert_called_once()
+            process.communicate.assert_awaited_once()
+            start.assert_not_called()
+            self.run.assert_not_called()
+
+    def test_prerequisite_failures_do_not_open_interactive_channel(self):
+        failures = [
+            (dict(control_ready=True, missing=["app.prepare"], error="MISSING_PERMISSIONS"),
+             "WAYPIPE_INVITATION_REQUIRED"),
+            (dict(control_ready=True, checks={"waypipe_key": "missing"}, error="PREREQUISITES"),
+             "WAYPIPE_KEY_MISSING"),
+            (dict(control_ready=False, checks={"control_key": "missing"}, error="PREREQUISITES"),
+             "CONTROL_KEY_MISSING"),
+            (dict(control_ready=False, error="SSH_AUTH_DENIED"), "SSH_AUTH_DENIED"),
+        ]
+        for fields, expected in failures:
+            with self.subTest(expected=expected), patch.object(backend, "_start") as start:
+                self.inspect.return_value = dict(ready=False, **fields)
+                report = waypipe_check.inspect("pc")
+                self.assertEqual(report["error"], expected)
+                self.assertEqual(report["control"], fields["control_ready"])
+                self.assertFalse(report["ready"] or report["interactive"] or report["apps"])
+                self.plan.assert_not_called()
+                self.run.assert_not_called()
+                start.assert_not_called()
+
+    def test_interactive_ssh_and_old_companion(self):
+        for status, stderr, expected in [
+            (255, b"private: Permission denied (publickey).", "SSH_AUTH_DENIED"),
+            (2, b"private: error: argument cmd: invalid choice: 'waypipe-tools'",
+             "PEER_UPGRADE_REQUIRED"),
+        ]:
+            with self.subTest(status=status), patch.object(backend, "_start") as start:
+                self.run.reset_mock()
+                self.run.return_value = SimpleNamespace(returncode=status, stdout=b"", stderr=stderr)
+                report = waypipe_check.inspect("pc")
+                self.assertTrue(report["control"])
+                self.assertFalse(report["ready"] or report["interactive"] or report["apps"])
+                self.assertEqual(report["error"], expected)
+                self.assertNotIn("private", json.dumps(report))
+                self.run.assert_called_once()
+                self.assertEqual(self.run.call_args.args[0][-1], "waypipe-tools")
+                start.assert_not_called()
+
+    def test_missing_app_no_ticket(self):
+        request = dict(v=1, id="missing", op="app.prepare", profile="auto", app="steam.desktop")
+        with (patch("dd.core.peer_permissions", return_value=["app.prepare"]),
+              patch("dd.core.once", side_effect=lambda peer, req, action: action()),
+              patch("dd.core.catalog", return_value=[]),
+              patch("dd.core.prepare") as prepare, patch.object(backend, "_start") as start):
+            with self.assertRaisesRegex(ValueError, "^APP_NOT_FOUND$"):
+                backend._dispatch(request)
+            prepare.assert_not_called()
+            start.assert_not_called()
+
+    def test_early_exit_sanitized_no_retry(self):
+        for stderr, expected in [(b"private: Permission denied", "SSH_AUTH_DENIED"),
+                                 (b"private diagnostic", "WAYPIPE_START_FAILED")]:
+            child = Mock(stderr=BytesIO(stderr))
+            child.wait.return_value = 1
+            with self.subTest(code=expected), patch("subprocess.Popen", return_value=child) as spawn:
+                with self.assertRaisesRegex(ValueError, "^" + expected + "$"):
+                    backend._start(["waypipe", "ssh", "test@host"])
+                spawn.assert_called_once()
+
     def test_calculator_and_steam(self):
         with patch("dd.backend._exchange", AsyncMock(return_value={"ticket": "a"*64})), \
                 patch("dd.backend._start") as start:
@@ -61,7 +145,8 @@ class TicketLaunch(unittest.TestCase):
             core.save_config({"schema": 1, "hosts": {}, "peer_permissions": {"pc": ["app.prepare"]}})
             app = "org.gnome.Calculator.desktop"
             request = dict(op="app.prepare", id="one", v=1, app=app, profile="auto")
-            ticket = backend._dispatch(request)["ticket"]
+            with patch.object(core, "catalog", return_value=[dict(id=app)]):
+                ticket = backend._dispatch(request)["ticket"]
             with patch.object(core, "catalog", return_value=[dict(id=app)]), \
                     patch("subprocess.call", return_value=0) as call:
                 self.assertEqual(backend.redeem(ticket), 0)
