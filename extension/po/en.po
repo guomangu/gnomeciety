@@ -701,3 +701,36 @@ msgstr "Check the cable and local interface."
 
 msgid "bureaux"
 msgstr "workspaces"
+
+msgid "Envoyez une invitation avec Waypipe puis acceptez-la sur le poste distant dans « Invitations et accès entrants ». Waypipe donne un accès shell complet."
+msgstr "Send an invitation with Waypipe, then accept it on the remote computer under “Invitations and incoming access”. Waypipe grants full shell access."
+
+msgid "Choisissez la clé privée Waypipe existante dans le profil ou créez une invitation avec Waypipe."
+msgstr "Select the existing private Waypipe key in the profile or create an invitation with Waypipe."
+
+msgid "Ouvrez le profil et sélectionnez la clé privée de contrôle déjà autorisée sur le poste distant."
+msgstr "Open the profile and select the private control key already authorized on the remote computer."
+
+msgid "Ouvrez « Créer une invitation » et activez « Inclure Waypipe ». Vérifiez les droits avant de continuer."
+msgstr "Open “Create an invitation” and select “Include Waypipe”. Review access before continuing."
+
+msgid "Vérifiez que l’application est installée sur le poste distant puis rechargez le catalogue."
+msgstr "Check that the application is installed on the remote computer, then reload the catalog."
+
+msgid "Choisissez une application compatible indiquée par « Tester Waypipe »."
+msgstr "Choose a supported application listed by “Test Waypipe”."
+
+msgid "Vérifiez la session Wayland locale et lancez « Tester Waypipe » avant de réessayer."
+msgstr "Check the local Wayland session and run “Test Waypipe” before retrying."
+
+msgid "Mettez à jour le compagnon sur le poste distant puis relancez le test."
+msgstr "Update the companion on the remote computer, then run the test again."
+
+msgid "Accès refusé. Vérifiez les autorisations du profil local et les accès entrants sur le poste distant."
+msgstr "Access denied. Check the local profile permissions and incoming access on the remote computer."
+
+msgid "Le profil a changé. Actualisez les ordinateurs puis relancez le test."
+msgstr "The profile has changed. Refresh the computer list, then run the test again."
+
+msgid "Vérifiez sur le poste distant Calculatrice GNOME avec dbus-run-session ou Steam avec Xwayland Satellite."
+msgstr "Check the remote computer for GNOME Calculator with dbus-run-session or Steam with Xwayland Satellite."
