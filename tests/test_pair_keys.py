@@ -110,3 +110,14 @@ class PairKeys(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "DENIED"):
             keys.ensure("pc", "control", str(alias))
         self.assertEqual(target.read_text(), "unchanged")
+
+    def test_existing_encrypted_identity(self):
+        path = self.home / "encrypted"
+        subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N",
+                        "ephemeral-test", "-C", "fixture", "-f", path], check=True)
+        key = keys.ensure("pc", "control", str(path))[1]
+        self.assertTrue(Path(str(path) + ".pub").read_text().startswith(key))
+        _, other = keys.ensure("pc", "waypipe")
+        Path(str(path) + ".pub").write_text(other)
+        with self.assertRaisesRegex(ValueError, "INVALID_KEY"):
+            keys.ensure("pc", "control", str(path))

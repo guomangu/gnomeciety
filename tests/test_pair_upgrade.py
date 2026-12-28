@@ -76,3 +76,30 @@ class UpgradeTest(unittest.TestCase):
         self.assertEqual(auth.read_text(), before)
         self.pair(self.server, "revoke", peer="dell")
         self.assertEqual(auth.read_text(), "# unmanaged\n")
+
+
+class ConsentTest(unittest.TestCase):
+    def test_gjs_consent(self):
+        source = (ROOT / "extension/pairing.js").read_text()
+        body = "\n".join(line for line in source.splitlines() if not line.startswith("import "))
+        test = """
+const info = {source: 'private', control_fingerprint: 'control', waypipe_fingerprint: 'apps'};
+for (const [source, control, waypipe, consent, result] of [
+    ['private', 'control', 'apps', true, true],
+    ['private', 'control', 'apps', false, false],
+    ['other', 'control', 'apps', true, false],
+    ['private', 'wrong', 'apps', true, false],
+    ['private', 'control', 'wrong', true, false],
+]) {
+    if (verifyInvitation(info, source, control, waypipe, consent) !== result)
+        throw new Error('Invalid consent');
+}
+info.waypipe_fingerprint = null;
+if (!verifyInvitation(info, 'private', 'control', null, false) ||
+    verifyInvitation(info, 'private', 'control', null, true))
+    throw new Error('Invalid read-only authorization');
+"""
+        with tempfile.TemporaryDirectory() as temp:
+            module = Path(temp) / "confirm.js"
+            module.write_text(body + test)
+            subprocess.run(["gjs", "-m", module], timeout=5, check=True)

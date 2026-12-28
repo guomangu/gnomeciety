@@ -56,10 +56,10 @@ def _ssh(create=True):
     return folder
 
 
-def _keygen(*args):
+def _keygen(*args, pass_fds=()):
     try:
         result = subprocess.run(["/usr/bin/ssh-keygen", *args], stdin=subprocess.DEVNULL,
-                                capture_output=True, timeout=10)
+                                capture_output=True, timeout=10, pass_fds=pass_fds)
     except subprocess.TimeoutExpired:
         raise ValueError("KEY_TIMEOUT") from None
     _require(result.returncode == 0, "INVALID_KEY")
@@ -94,7 +94,14 @@ def ensure(host_id, kind, existing=None):
     _verify(info)
     _require(info.st_size < 4096, "INVALID_KEY")
     key = _public(public.read_text())[0]
-    _require(_public(_keygen("-y", "-P", "", "-f", str(path)))[0] == key, "INVALID_KEY")
+    # OpenSSH stores the public half outside the encrypted private section.
+    # Read only the file header here, then ask ssh-keygen for its fingerprint.
+    with path.open("rb") as stream:
+        _require(stream.readline(64).strip() == b"-----BEGIN OPENSSH PRIVATE KEY-----", "INVALID_KEY")
+        # Avoid ssh-keygen preferentially reading the adjacent .pub file.
+        fd = stream.fileno()
+        info = _keygen("-lf", f"/proc/self/fd/{fd}", "-E", "sha256", pass_fds=(fd,)).split()
+    _require(len(info) >= 3 and info[1] == fingerprint(key) and info[-1] == "(ED25519)", "INVALID_KEY")
     return str(path), key
 
 

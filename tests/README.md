@@ -84,3 +84,9 @@ fichier de clé ou profil réel n’est utilisé.
 HOME et des répertoires XDG temporaires. Il vérifie les empreintes, les
 conflits, les liens symboliques et la révocation sélective sans connexion.
 Exécuter sous un compte non privilégié, car l’appairage refuse root.
+
+`test_pair_upgrade.py` commence avec le script historique, ajoute une
+identité Waypipe et la retire dans deux dossiers personnels temporaires.
+Le contrôle des empreintes et du consentement est aussi exécuté sous GJS
+sans session Shell. `test_pair_keys.py` vérifie notamment la concordance
+de clés OpenSSH chiffrées et de leurs fichiers publics.

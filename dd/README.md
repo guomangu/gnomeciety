@@ -134,8 +134,9 @@ la source et ajoute des droits au pair. `rights` remplace ses permissions.
 
 `pair_keys.py` crée des identités Ed25519 dédiées sans phrase secrète
 dans ~/.ssh uniquement après demande. Il vérifie les permissions et la
-correspondance avec le fichier .pub. Les clés chiffrées ne sont pas
-prises en charge par cette vérification non interactive. Aucun contenu
+correspondance avec le fichier .pub. Pour les clés OpenSSH chiffrées,
+la vérification compare l’empreinte publique intégrée, sans demander
+la phrase secrète. Charger la clé dans l’agent SSH pour l’utilisation. Aucun contenu
 privé ne figure dans les invitations. La clé de contrôle impose la
 commande du pair. La clé Waypipe ouvre un shell complet et autorise le
 transfert de ports depuis la source indiquée. Les droits du compagnon
