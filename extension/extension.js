@@ -77,24 +77,14 @@ export default class Computers extends Extension {
                     else
                         this.refresh();
                 }
-                if (name === 'OperationChanged') {
-                    const [id, state, detail] = args.deepUnpack();
-                    if (!['DONE', 'FAILED'].includes(state))
-                        return;
-                    const host = this.operations.get(id);
-                    if (host && state === 'DONE' && detail) {
-                        this.views.set(host, detail);
-                        this.refresh();
-                    }
-                    this.operations.delete(id);
-                    this.status.text = state === 'DONE' ? _('Terminé') : clean(detail);
-                }
+                if (name === 'OperationChanged')
+                    this.finish(...args.deepUnpack());
             });
         this.watch = Gio.bus_watch_name(Gio.BusType.SESSION, bus, Gio.BusNameWatcherFlags.NONE,
             () => this.refresh(), () => {
                 this.list.removeAll();
                 this.status.text = _('Compagnon indisponible');
-                this.operations.clear();
+                this.resetOperations();
                 this.views.clear();
             });
         this.refresh();
@@ -115,12 +105,59 @@ export default class Computers extends Extension {
             });
     }
 
-    run(method, signature, values, viewHost = null) {
+    resetOperations() {
+        for (const op of this.operations?.values() ?? []) {
+            if (op.timer)
+                GLib.Source.remove(op.timer);
+        }
+        this.operations?.clear();
+    }
+
+    finish(id, state, detail) {
+        const op = this.operations.get(id);
+        if (!op || state === 'PENDING')
+            return;
+        if (op.timer)
+            GLib.Source.remove(op.timer);
+        this.operations.delete(id);
+        const ok = state === 'DONE';
+        if (ok && op.method === 'OpenView' && detail) {
+            this.views.set(op.values[0], detail);
+            this.refresh();
+        }
+        const result = ok ? _('Terminé') : clean(detail || state);
+        this.status.text = result;
+        if (op.method === 'ActivateWorkspace') {
+            const [host, session, target] = op.values;
+            this.call('ListWorkspaces', '(s)', [host], (current, revision, cards) => {
+                const verified = current === session && cards.some(
+                    ([key, , active]) => key === target && active);
+                const message = !ok ? result : verified
+                    ? _('Bureau actif confirmé') : _('Activation non confirmée');
+                this.status.text = message;
+                op.render?.(current, revision, cards);
+                Main.notify(_('Ordinateurs'), host + ' · ' + message);
+            }, () => Main.notify(_('Ordinateurs'), host + ' · ' +
+                (ok ? _('Activation non confirmée') : result)));
+        } else if (!ok) {
+            Main.notify(_('Ordinateurs'), result);
+        }
+    }
+
+    run(method, signature, values, render = null) {
         this.status.text = _('Demande en cours…');
         this.call(method, signature, [...values, GLib.uuid_string_random()], id => {
-            if (viewHost)
-                this.operations.set(id, viewHost);
-        });
+            const op = {method, values, render};
+            this.operations.set(id, op);
+            // Recover a missed signal without repeating the operation.
+            op.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, method === 'Launch' ? 95 : 15, () => {
+                op.timer = 0;
+                this.call('Status', '(s)', [id], (state, detail) =>
+                    this.finish(id, state === 'PENDING' ? 'UNKNOWN_OUTCOME' : state, detail),
+                () => this.finish(id, 'UNKNOWN_OUTCOME', ''));
+                return GLib.SOURCE_REMOVE;
+            });
+        }, () => Main.notify(_('Ordinateurs'), this.status.text));
     }
 
     refresh() {
@@ -156,28 +193,51 @@ export default class Computers extends Extension {
                             if (!items.length)
                                 label(results, _('Aucune application'));
                             for (const [app, text] of items) {
-                                results.addAction(clean(text), () => this.run('Launch',
-                                    '(sssss)', [id, app, this.settings.get_string('profile'), 'current']));
+                                if (permissions.includes('app.prepare'))
+                                    results.addAction(clean(text), () => this.run('Launch',
+                                        '(sssss)', [id, app, this.settings.get_string('profile'), 'current']));
+                                else
+                                    label(results, clean(text));
                             }
                             if (next)
                                 results.addMenuItem(new NavigationItem(_('Page suivante'), () => load(true, next)));
                         }, ready);
                     } else {
-                        this.call('ListWorkspaces', '(s)', [id], (session, revision, cards) => {
+                        const render = (session, revision, cards) => {
                             if (!ready())
                                 return;
+                            const canChange = permissions.includes('workspace.activate');
+                            if (!canChange)
+                                label(results, _('Lecture seule'));
                             for (const [key, text, active, count] of cards) {
                                 const title = `${clean(text)} · ${count} ${_('fenêtre(s)')}`;
-                                if (active)
-                                    label(results, title + ' · ' + _('actif'));
-                                else
-                                    results.addAction(title, () => this.run('ActivateWorkspace',
-                                        '(sssts)', [id, session, key, revision]));
+                                if (active || !canChange) {
+                                    label(results, active ? title + ' · ' + _('actif') : title);
+                                    continue;
+                                }
+                                results.addMenuItem(new NavigationItem(title, () => {
+                                    if (!ready())
+                                        return;
+                                    label(results, clean(id) + ' · ' + clean(text));
+                                    label(results, _('Ce changement peut masquer Remmina.'));
+                                    const cancel = new NavigationItem(_('Annuler'), () => load(false));
+                                    results.addMenuItem(cancel);
+                                    results.addMenuItem(new NavigationItem(_('Activer ce bureau'), () => {
+                                        if (!ready())
+                                            return;
+                                        this.run('ActivateWorkspace', '(sssts)',
+                                            [id, session, key, revision], render);
+                                    }));
+                                    cancel.grab_key_focus();
+                                }));
                             }
-                        }, ready);
+                        };
+                        this.call('ListWorkspaces', '(s)', [id], render, ready);
                     }
                 };
                 for (const [text, apps] of [[_('Applications'), true], [_('Bureaux'), false]]) {
+                    if (!permissions.includes(apps ? 'catalog.list' : 'workspaces.list'))
+                        continue;
                     const item = new NavigationItem(text, () => load(apps));
                     menu.addMenuItem(item);
                 }
@@ -194,13 +254,13 @@ export default class Computers extends Extension {
                                 this.views.delete(id);
                             this.refresh();
                         }));
-                } else {
+                } else if (permissions.includes('view.open')) {
                     for (const [text, mode] of [[_('Jouer · Moonlight'), 'moonlight'],
                         [_('Voir · Remmina'), 'remmina']]) {
                         menu.addAction(text, () => {
                             const source = this.settings.get_string('source').trim();
                             if (source)
-                                this.run('OpenView', '(ssss)', [id, mode, source], id);
+                                this.run('OpenView', '(ssss)', [id, mode, source]);
                             else
                                 this.status.text = _('Vérifiez la source dans les préférences');
                         });
@@ -212,6 +272,7 @@ export default class Computers extends Extension {
 
     disable() {
         this.cancel?.cancel();
+        this.resetOperations();
         if (this.watch)
             Gio.bus_unwatch_name(this.watch);
         if (this.signal)
