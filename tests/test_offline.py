@@ -129,6 +129,22 @@ class Offline(unittest.TestCase):
                 self.assertIn(key, args)
                 self.assertEqual(args[-1], "demo@192.168.250.2")
 
+    @unittest.skipUnless(backend._planner().is_file(), "Compiler avec make native")
+    def test_status_without_launch_privilege(self):
+        self.host["permissions"] = ["catalog.list"]
+        self.host.pop("waypipe_key")
+        core.save_config(self.config)
+        response = dict(ok=True, capabilities=["catalog.list"])
+        with patch("dd.backend._route") as route, patch(
+                "dd.backend._exchange", new=AsyncMock(return_value=response)) as exchange:
+            request = dict(v=1, id="status", op="status")
+            self.assertEqual(backend.call("node", request), response)
+            self.assertIn("/keys/a", exchange.await_args.args[0])
+            route.assert_called_once()
+            with self.assertRaisesRegex(ValueError, "DENIED"):
+                backend.call("node", self.launch)
+            exchange.assert_awaited_once()
+
     def test_changed_host_key(self):
         proc = Mock(returncode=255, communicate=AsyncMock())
         proc.stdin.drain = AsyncMock()

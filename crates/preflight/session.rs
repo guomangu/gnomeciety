@@ -31,7 +31,8 @@ fn probe(path: PathBuf) -> &'static str {
     if worker.is_err() {
         return "unknown";
     }
-    rx.recv_timeout(Duration::from_millis(500)).unwrap_or("unknown")
+    rx.recv_timeout(Duration::from_millis(500))
+        .unwrap_or("unknown")
 }
 
 fn runtime(name: &str) -> PathBuf {
@@ -72,8 +73,15 @@ mod tests {
 
     #[test]
     fn addresses() {
-        assert_eq!(bus_path("unix:path=/run/user/1/bus,guid=test"), Some("/run/user/1/bus"));
-        for value in ["tcp:host=example", "unix:path=a", "unix:path=/a;unix:path=/b"] {
+        assert_eq!(
+            bus_path("unix:path=/run/user/1/bus,guid=test"),
+            Some("/run/user/1/bus")
+        );
+        for value in [
+            "tcp:host=example",
+            "unix:path=a",
+            "unix:path=/a;unix:path=/b",
+        ] {
             assert_eq!(bus_path(value), None);
         }
         assert_eq!(runtime("/wayland-test"), Path::new("/wayland-test"));
@@ -84,6 +92,9 @@ mod tests {
         assert_eq!(classify(ErrorKind::PermissionDenied), "blocked");
         assert_eq!(classify(ErrorKind::ConnectionRefused), "absent");
         assert_eq!(probe("relative".into()), "unknown");
-        assert!(matches!(probe("/dev/null/nonexistent".into()), "unknown" | "blocked" | "absent"));
+        assert!(matches!(
+            probe("/dev/null/nonexistent".into()),
+            "unknown" | "blocked" | "absent"
+        ));
     }
 }

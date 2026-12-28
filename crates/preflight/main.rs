@@ -1,9 +1,10 @@
-//! Local capability checks. Only fixed status strings leave the process.
+//! Read-only diagnostics and local OpenSSH argument planning.
 mod session;
+mod ssh;
 
 use std::env;
 use std::fs::{self, File};
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Read, Write};
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -98,7 +99,48 @@ fn render(dir: &Path) -> Status {
     status
 }
 
+fn ssh_plan(input: impl Read, mut output: impl Write) -> Result<(), &'static str> {
+    const MAX: u64 = 16_384;
+    let mut frame = String::new();
+    let bytes = input
+        .take(MAX + 1)
+        .read_to_string(&mut frame)
+        .map_err(|_| "DENIED")?;
+    if bytes as u64 > MAX {
+        return Err("DENIED");
+    }
+    let fields: Vec<_> = frame
+        .strip_suffix('\0')
+        .ok_or("DENIED")?
+        .split('\0')
+        .map(str::to_owned)
+        .collect();
+    if fields.len() != 9 {
+        return Err("DENIED");
+    }
+    for arg in ssh::plan(&fields)? {
+        output
+            .write_all(arg.as_bytes())
+            .and_then(|_| output.write_all(&[0]))
+            .map_err(|_| "DENIED")?;
+    }
+    Ok(())
+}
+
 fn main() {
+    let mut args = env::args_os().skip(1);
+    if let Some(command) = args.next() {
+        let result = if command == "ssh-plan" && args.next().is_none() {
+            ssh_plan(io::stdin().lock(), io::stdout().lock())
+        } else {
+            Err("DENIED")
+        };
+        if let Err(code) = result {
+            eprintln!("{code}");
+            std::process::exit(2);
+        }
+        return;
+    }
     println!(
         concat!(
             r#"{{"schema":1,"bus":"{}","wayland":"{}","netlink":"{}","render":"{}","#,
@@ -119,8 +161,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn invalid_frames_are_rejected_before_output() {
+        for bad in [vec![0; 8], vec![0; 10], vec![255; 9], vec![65; 16385]] {
+            let mut out = Vec::new();
+            assert_eq!(ssh_plan(bad.as_slice(), &mut out), Err("DENIED"));
+            assert!(out.is_empty());
+        }
+    }
+
+    #[test]
     fn errors_are_anonymous_and_distinct() {
-        assert_eq!(failure(io::Error::new(ErrorKind::PermissionDenied, "private")), "blocked");
+        assert_eq!(
+            failure(io::Error::new(ErrorKind::PermissionDenied, "private")),
+            "blocked"
+        );
         assert_eq!(failure(ErrorKind::NotFound.into()), "absent");
         assert_eq!(failure(ErrorKind::TimedOut.into()), "unknown");
     }
