@@ -20,6 +20,15 @@ def inspect(name):
         return dict(report, error="PAIR_WAYPIPE_FIRST")
     check = readiness.inspect(name, connect=True)
     report["control"] = check.get("control_ready", check["ready"])
+    checks = check.get("checks", {})
+    if "app.prepare" in check.get("missing", []):
+        return dict(report, error="WAYPIPE_INVITATION_REQUIRED")
+    if checks.get("control_key", "available") != "available":
+        return dict(report, error="CONTROL_KEY_MISSING")
+    if check.get("peer") == "failed":
+        return dict(report, error=check["error"])
+    if checks.get("waypipe_key", "available") != "available":
+        return dict(report, error="WAYPIPE_KEY_MISSING")
     if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("waypipe"):
         return dict(report, error="LOCAL_WAYPIPE_MISSING")
     if not check["ready"] or "app.prepare" not in check.get("effective", []):
@@ -31,6 +40,8 @@ def inspect(name):
         result = subprocess.run(["ssh", *args, "distributed-desktops", "waypipe-tools"],
                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=12,
                                 env=dict(os.environ, LC_ALL="C"))
+        if result.returncode == 2:
+            return dict(report, error="PEER_UPGRADE_REQUIRED")
         if result.returncode == 255:
             return dict(report, error=backend.ssh_error(result.stderr))
         if result.returncode or len(result.stdout) > 4096:
@@ -38,7 +49,11 @@ def inspect(name):
         remote = json.loads(result.stdout)
         if not isinstance(remote, dict) or any(type(v) is not bool for v in remote.values()):
             raise ValueError("INVALID_MESSAGE")
-    except (ValueError, OSError, subprocess.TimeoutExpired, RecursionError):
+    except ValueError as error:
+        if str(error) in ("CONTROL_KEY_MISSING", "WAYPIPE_KEY_MISSING", "ROUTE_MISMATCH"):
+            return dict(report, error=str(error))
+        return dict(report, error="WAYPIPE_SSH_FAILED")
+    except (OSError, subprocess.TimeoutExpired, RecursionError):
         return dict(report, error="WAYPIPE_SSH_FAILED")
     report["interactive"] = True
     if not remote.get("waypipe"):

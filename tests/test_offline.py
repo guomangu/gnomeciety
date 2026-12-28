@@ -152,13 +152,13 @@ class Offline(unittest.TestCase):
     @unittest.skipUnless(backend._planner().is_file(), "Compiler avec make native")
     def test_direct_launch_rejects_missing_shared_or_public_identity(self):
         Path(self.waypipe).unlink()
-        with self.assertRaisesRegex(ValueError, "DENIED"):
+        with self.assertRaisesRegex(ValueError, "WAYPIPE_KEY_MISSING"):
             backend._ssh(self.host)
         os.link(self.control, self.waypipe)
-        with self.assertRaisesRegex(ValueError, "DENIED"):
+        with self.assertRaisesRegex(ValueError, "WAYPIPE_KEY_MISSING"):
             backend._ssh(self.host)
         Path(self.control).chmod(0o644)
-        with self.assertRaisesRegex(ValueError, "DENIED"):
+        with self.assertRaisesRegex(ValueError, "CONTROL_KEY_MISSING"):
             backend._ssh(self.host, operation="status")
 
     def test_changed_host_key(self):

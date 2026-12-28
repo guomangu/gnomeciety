@@ -60,10 +60,15 @@ def inspect(host_id, connect=False):
     failed = {key for key, value in checks.items() if value not in ("listed", "available")}
     # Shared credentials invalidate isolation even for a control-only probe.
     if failed - {"waypipe", "waypipe_key"} or checks.get("waypipe_key") == "shared_identity":
-        return dict(result, error="PREREQUISITES")
+        return dict(result, error="CONTROL_KEY_MISSING" if "control_key" in failed else
+                    "WAYPIPE_KEY_MISSING" if checks.get("waypipe_key") == "shared_identity" else
+                    "PREREQUISITES")
     if not connect:
         result["control_ready"] = True
-        return dict(result, error="PREREQUISITES") if failed else dict(result, ready=True)
+        if failed:
+            return dict(result, error="WAYPIPE_KEY_MISSING" if "waypipe_key" in failed else
+                        "LOCAL_WAYPIPE_MISSING")
+        return dict(result, ready=True)
     try:
         response = backend.call(host_id, {"op": "status", "id": secrets.token_hex(12), "v": 1})
         caps = response.get("capabilities")
@@ -80,8 +85,11 @@ def inspect(host_id, connect=False):
     result.update(peer="simulated" if simulated else "responded",
                   effective=sorted(requested.intersection(caps)), missing=missing)
     result["control_ready"] = not set(missing).difference({"app.prepare"})
+    if "app.prepare" in missing:
+        return dict(result, error="WAYPIPE_INVITATION_REQUIRED")
     if missing:
         return dict(result, error="MISSING_PERMISSIONS")
     if failed:
-        return dict(result, error="PREREQUISITES")
+        return dict(result, error="WAYPIPE_KEY_MISSING" if "waypipe_key" in failed else
+                    "LOCAL_WAYPIPE_MISSING")
     return dict(result, ready=True)
