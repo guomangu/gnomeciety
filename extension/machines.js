@@ -1,5 +1,6 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
@@ -11,6 +12,14 @@ function command(args, body = null) {
         child.communicate_utf8_async(body && JSON.stringify(body), null, (proc, result) => {
             try {
                 const [, output, error] = proc.communicate_utf8_finish(result);
+                if (args[0] === '--version') {
+                    if (proc.get_if_exited() && proc.get_exit_status() === 2)
+                        return resolve(_('Ancienne interface sans option de version'));
+                    const match = output.trim().match(/^distributed-desktops ([0-9][A-Za-z0-9.+_-]{0,63})$/);
+                    if (!proc.get_successful() || !match)
+                        throw new Error('CLI_ERROR');
+                    return resolve(match[1]);
+                }
                 if (!proc.get_successful() && !(args[0] === 'check-host' &&
                     proc.get_if_exited() && proc.get_exit_status() === 2))
                     throw new Error(error.trim().match(/^[A-Z_]+$/)?.[0] ?? 'CLI_ERROR');
@@ -20,6 +29,16 @@ function command(args, body = null) {
             }
         });
     });
+}
+
+async function localVersion() {
+    if (!GLib.find_program_in_path('distributed-desktops'))
+        return _('Commande distributed-desktops introuvable');
+    try {
+        return await command(['--version']);
+    } catch {
+        return _('Version locale indisponible');
+    }
 }
 
 function explain(error) {
@@ -157,6 +176,12 @@ function checks(section, id) {
                 .map(([key, value]) => key + ' · ' + value);
             report.subtitle = result.ready ? _('Vérification réussie') :
                 [result.error, ...errors, ...(result.missing ?? [])].join('\n');
+            if (connect && (result.peer === 'responded' || result.peer === 'simulated')) {
+                const version = result.peer_version;
+                const displayed = typeof version === 'string' && /^[0-9][A-Za-z0-9.+_-]{0,63}$/.test(version)
+                    ? version : _('Version non communiquée');
+                report.subtitle += '\n' + _('Compagnon distant') + ' · ' + displayed;
+            }
         } catch (error) {
             report.title = _('Vérification impossible');
             report.subtitle = explain(error);
@@ -175,6 +200,8 @@ export function machines(window) {
     const page = new Adw.PreferencesPage({title: _('Ordinateurs'), icon_name: 'computer-symbolic'});
     window.add(page);
     const top = group(page, _('Mes ordinateurs'));
+    const cli = new Adw.ActionRow({title: _('Commande locale'), use_markup: false});
+    top.add(cli);
     const create = action(top, _('Ajouter un ordinateur'), 'list-add-symbolic',
         () => editor(window, refresh));
     const reload = action(top, _('Actualiser'), 'view-refresh-symbolic', refresh);
@@ -182,7 +209,8 @@ export function machines(window) {
     async function refresh() {
         create.sensitive = reload.sensitive = false;
         groups.splice(0).forEach(item => page.remove(item));
-        top.description = _('Chargement…');
+        top.description = cli.subtitle = _('Chargement…');
+        const version = localVersion();
         try {
             const {hosts} = await command(['profiles']);
             const ids = Object.keys(hosts).sort();
@@ -201,6 +229,7 @@ export function machines(window) {
         } catch (error) {
             top.description = explain(error);
         } finally {
+            cli.subtitle = await version;
             reload.sensitive = true;
         }
     }

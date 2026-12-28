@@ -254,3 +254,21 @@ msgstr "Cancel"
 
 msgid "Activer ce bureau"
 msgstr "Activate this workspace"
+
+msgid "Commande locale"
+msgstr "Local command-line tool"
+
+msgid "Ancienne interface sans option de version"
+msgstr "Older command-line tool without a version option"
+
+msgid "Commande distributed-desktops introuvable"
+msgstr "The distributed-desktops command was not found"
+
+msgid "Version locale indisponible"
+msgstr "Local version unavailable"
+
+msgid "Compagnon distant"
+msgstr "Remote companion"
+
+msgid "Version non communiquée"
+msgstr "Version not reported"
