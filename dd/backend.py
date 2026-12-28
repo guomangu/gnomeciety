@@ -105,6 +105,13 @@ def _bridge(q):
         dict(id=i, name=n, active=a, windows=w) for i, n, a, w in rows]}
 
 
+def _require_app(app):
+    if app not in APPS:
+        raise ValueError('UNSUPPORTED_APP')
+    if not any(row['id'] == app for row in core.catalog()):
+        raise ValueError('APP_NOT_FOUND')
+
+
 def _dispatch(q):
     op = q['op']
     permissions = core.peer_permissions()
@@ -126,7 +133,8 @@ def _dispatch(q):
     def action():
         if op == 'workspace.activate':
             return _bridge(q)
-        if op == 'app.prepare' and q['app'] in APPS:
+        if op == 'app.prepare':
+            _require_app(q['app'])
             return {'ticket': core.prepare(q)}
         raise ValueError('DENIED')
 
@@ -195,20 +203,20 @@ def _planner():
 
 
 def _ssh(h, interactive=False, operation='app.prepare'):
+    control, waypipe = h.get('control_key', ''), h.get('waypipe_key', '')
+    if not control or identity(control) != "available":
+        raise ValueError('CONTROL_KEY_MISSING')
+    if interactive or operation == 'app.prepare':
+        if not waypipe or identity(waypipe) != "available":
+            raise ValueError('WAYPIPE_KEY_MISSING')
+        try:
+            if os.path.samefile(control, waypipe):
+                raise ValueError('WAYPIPE_KEY_MISSING')
+        except OSError:
+            raise ValueError('WAYPIPE_KEY_MISSING') from None
     binary = _planner()
     if not binary.is_file():
         raise ValueError('BACKEND_MISSING')
-    control, waypipe = h.get('control_key', ''), h.get('waypipe_key', '')
-    if not control or identity(control) != "available":
-        raise ValueError('DENIED')
-    if interactive or operation == 'app.prepare':
-        if not waypipe or identity(waypipe) != "available":
-            raise ValueError('DENIED')
-        try:
-            if os.path.samefile(control, waypipe):
-                raise ValueError('DENIED')
-        except OSError:
-            raise ValueError('DENIED') from None
     fields = ['waypipe' if interactive else 'control', h['address'], h['interface'],
               h['user'], 'wan' if h.get('wan_enabled') else 'lan', control, waypipe,
               operation, ','.join(h['permissions'])]
@@ -265,7 +273,12 @@ async def _exchange(args, q):
                     raise ValueError(code if isinstance(code, str) and re.fullmatch('[A-Z_]{2,48}', code)
                                      else 'DENIED')
                 if request is not q and q['op'] not in ('hello', 'status'):
-                    if q['op'] not in reply.get('capabilities', []):
+                    caps = reply.get('capabilities', [])
+                    if not isinstance(caps, list):
+                        raise ValueError('INVALID_MESSAGE')
+                    if q['op'] == 'app.prepare' and 'app.prepare' not in caps:
+                        raise ValueError('WAYPIPE_INVITATION_REQUIRED')
+                    if q['op'] not in caps:
                         raise ValueError('DENIED')
             return reply
     finally:
@@ -278,7 +291,46 @@ async def _exchange(args, q):
         await proc.communicate()
 
 
+def _start_waypipe(args):
+    # Drain continuously so a verbose application cannot block on a full pipe.
+    # Retain only a bounded prefix during startup, never the full messages.
+    try:
+        child = sp.Popen(args, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
+                         stderr=sp.PIPE, bufsize=0, start_new_session=True,
+                         env=dict(os.environ, LC_ALL='C'))
+    except OSError:
+        raise ValueError('WAYPIPE_START_FAILED') from None
+    prefix = bytearray()
+    finished = threading.Event()
+
+    def drain():
+        with child.stderr as stream:
+            while data := stream.read(8192):
+                if not isinstance(data, bytes):
+                    break
+                if not finished.is_set() and len(prefix) < 8192:
+                    prefix.extend(data[:8192 - len(prefix)])
+
+    reader = threading.Thread(target=drain, daemon=True)
+    reader.start()
+    try:
+        result = child.wait(timeout=3)
+    except sp.TimeoutExpired:
+        threading.Thread(target=child.wait, daemon=True).start()
+        return
+    else:
+        if result:
+            reader.join(timeout=0.2)
+            code = ssh_error(prefix)
+            raise ValueError('WAYPIPE_START_FAILED' if code == 'HOST_OFFLINE' else code)
+    finally:
+        finished.set()
+        prefix.clear()
+
+
 def _start(args):
+    if args[0] == 'waypipe':
+        return _start_waypipe(args)
     child = sp.Popen(args, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
                      stderr=sp.DEVNULL, start_new_session=True)
     try:
@@ -317,6 +369,8 @@ def call(host_id, request):
     if op == 'pair.request' and (not h or h.get('wan_enabled') or h.get('simulated')
                                  or not inbox.eligible(h['permissions'])):
         raise ValueError('DENIED')
+    if h and op == 'app.prepare' and op not in h['permissions']:
+        raise ValueError('PAIR_WAYPIPE_FIRST')
     if not h or (op not in ('hello', 'status', 'pair.request') and op not in h['permissions']):
         raise ValueError('DENIED')
     if op == "view.open":
@@ -358,8 +412,7 @@ def redeem(ticket):
         raise ValueError('DENIED')
     q = core.consume(ticket)
     app = q['app']
-    if app not in APPS or not any(row['id'] == app for row in core.catalog()):
-        raise ValueError('DENIED')
+    _require_app(app)
     if not os.getenv('WAYLAND_DISPLAY'):
         raise ValueError('BACKEND_MISSING')
     cmd = APPS[app]
