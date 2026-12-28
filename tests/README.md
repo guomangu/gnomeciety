@@ -17,3 +17,7 @@ ses flux standard, sans exécuter SSH. Lancer `make native` avant la suite Pytho
 Sans binaire dans `target/release`, ces tests sont ignorés.
 
 test_readiness.py couvre le refus avant connexion et la négociation entre deux processus avec des commandes locales temporaires remplaçant ip, ssh-keygen et ssh. test_plan.py fait aussi interpréter les options par ssh -G sans connexion réseau.
+
+`test_profiles.py` exerce les commandes `profiles` et `save-host` avec un HOME
+et des répertoires XDG temporaires. Il contrôle les écritures concurrentes, les
+refus sans modification et la séparation des droits entrants et sortants.
