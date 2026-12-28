@@ -22,3 +22,14 @@ peuvent être lancées. Les autorisations absentes sont refusées.
 - `DD_SIMULATE=1` emploie deux profils fictifs et une base séparée `demo.sqlite`.
   Pour isoler les essais, fournir des répertoires XDG temporaires privés. Vérifier
   depuis la racine avec `python3 -m unittest discover -s tests`.
+
+## Bus de session
+
+`service.py` expose Manager1 et SearchProvider2 sur le même objet. Imprimer
+le contrat avec `python3 -c 'from dd.service import XML; print(XML)'`.
+Les requêtes distantes quittent la boucle GLib via six threads, 64 tâches
+au maximum. Une recherche rend immédiatement le cache en mémoire et
+programme son actualisation après 60 secondes ou en cas de déconnexion.
+Relancer la recherche après le premier chargement. Cancel annule seulement
+les opérations en attente. Un lancement accepté ne prouve pas que la
+fenêtre est apparue. La cible locale reste indicative.

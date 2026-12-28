@@ -1,0 +1,286 @@
+"""Session bus façade. Only the GLib loop mutates caches and operations."""
+import re
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+from gi.repository import Gio, GLib
+
+from . import backend, core
+
+BUS = "org.example.DistributedDesktops1"
+PATH = "/org/example/DistributedDesktops1"
+MANAGER = BUS + ".Manager1"
+SEARCH = "org.gnome.Shell.SearchProvider2"
+METHODS = {
+    MANAGER: {
+        "GetSnapshot": ("t", "t a(sssas)"),
+        "ListApps": ("s s s", "a(ss) s"),
+        "ListWorkspaces": ("s", "s t a(ssbu)"),
+        "Launch": ("s s s s s", "s"),
+        "ActivateWorkspace": ("s s s t s", "s"),
+        "OpenView": ("s s s s", "s"),
+        "Status": ("s", "s s"),
+        "Cancel": ("s", "b"),
+        "CloseView": ("s", "b"),
+        "RevokeHost": ("s", "s"),
+    },
+    SEARCH: {
+        "GetInitialResultSet": ("as", "as"),
+        "GetSubsearchResultSet": ("as as", "as"),
+        "GetResultMetas": ("as", "aa{sv}"),
+        "ActivateResult": ("s as u", ""),
+        "LaunchSearch": ("as u", ""),
+    },
+}
+SIGNALS = dict(HostsChanged="t", CatalogChanged="s", WorkspacesChanged="s",
+               OperationChanged="sss", ViewClosed="s")
+
+
+def introspection():
+    parts = ["<node>"]
+    for name, methods in METHODS.items():
+        parts.append(f'<interface name="{name}">')
+        for method, signatures in methods.items():
+            parts.append(f'<method name="{method}">')
+            for direction, signature in zip(("in", "out"), signatures):
+                for arg in signature.split():
+                    parts.append(f'<arg type="{arg}" direction="{direction}"/>')
+            parts.append("</method>")
+        if name == MANAGER:
+            for signal, signature in SIGNALS.items():
+                parts.append(f'<signal name="{signal}">')
+                parts.extend(f'<arg type="{arg}"/>' for arg in signature)
+                parts.append("</signal>")
+        parts.append("</interface>")
+    return "\n".join(parts + ["</node>"])
+
+
+XML = introspection()
+
+
+def code(exc):
+    if isinstance(exc, ValueError) and re.fullmatch("[A-Z_]{2,64}", str(exc)):
+        return str(exc)
+    return "UNKNOWN_OUTCOME"
+
+
+def remote(host, request):
+    result = backend.call(host, request)
+    if result.get("error") or result.get("ok") is False:
+        raise ValueError(result.get("error", "DENIED"))
+    return result
+
+
+def request(op, **kwargs):
+    return dict(v=1, id=uuid.uuid4().hex, op=op, **kwargs)
+
+
+class Manager:
+    def __init__(self, bus):
+        self.bus = bus
+        self.pool = ThreadPoolExecutor(max_workers=6)
+        self.rev = 1
+        self.states = {}
+        self.catalogs = {}
+        self.operations = {}
+        self.refreshing = set()
+        self.pending = 0
+        self.generation = {}
+
+    def signal(self, name, *args):
+        self.bus.emit_signal(None, PATH, MANAGER, name,
+                             GLib.Variant("(" + SIGNALS[name] + ")", args))
+
+    def submit(self, task, callback):
+        if self.pending >= 64:
+            raise ValueError("BUSY")
+        self.pending += 1
+        future = self.pool.submit(task)
+
+        def complete():
+            self.pending -= 1
+            callback(future)
+
+        future.add_done_callback(lambda _: GLib.idle_add(complete))
+        return future
+
+    def state(self, host, value):
+        if self.states.get(host) != value:
+            self.states[host] = value
+            self.rev += 1
+            self.signal("HostsChanged", self.rev)
+
+    def action(self, name, args):
+        host, *fields, rid = args
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", rid):
+            raise ValueError("INVALID_REQUEST")
+        now = time.monotonic()
+        self.operations = {k: v for k, v in self.operations.items()
+                           if v["expires"] > now or v["state"] == "PENDING"}
+        for key, prior in self.operations.items():
+            if prior["host"] == host and prior["rid"] == rid:
+                if prior["input"] != (name, args):
+                    raise ValueError("DENIED")
+                return key
+        if len(self.operations) >= 4096:
+            raise ValueError("BUSY")
+        if name == "Launch":
+            app, profile, target = fields
+            req = request("app.prepare", app=app, profile=profile)
+        elif name == "ActivateWorkspace":
+            session, workspace, revision = fields
+            req = request("workspace.activate", session=session, workspace=workspace,
+                          revision=revision)
+        else:
+            mode, source = fields
+            req = request("view.open", mode=mode, source=source)
+        req["id"] = rid
+        key = uuid.uuid4().hex
+        entry = dict(host=host, rid=rid, input=(name, args), state="PENDING",
+                     detail="", expires=now + 600)
+
+        def finish(future):
+            try:
+                result = future.result()
+                entry.update(state="DONE", detail=result.get("viewId", ""))
+                if name == "ActivateWorkspace":
+                    self.signal("WorkspacesChanged", host)
+            except Exception as exc:
+                entry.update(state="CANCELLED" if future.cancelled() else "FAILED",
+                             detail="" if future.cancelled() else code(exc))
+            self.signal("OperationChanged", key, entry["state"], entry["detail"])
+
+        entry["future"] = self.submit(lambda: remote(host, req), finish)
+        self.operations[key] = entry
+        return key
+
+    def read(self, host, op, reply=None, fail=None, query="", cursor=""):
+        version = self.generation.get(host, 0)
+        apps = op == "catalog.list"
+        req = request(op)
+
+        def finish(future):
+            self.refreshing.discard(host)
+            try:
+                if version != self.generation.get(host, 0):
+                    raise ValueError("DENIED")
+                value = future.result()
+                if apps:
+                    rows = [(a["id"], a["name"]) for a in value["apps"]]
+                    if self.catalogs.get(host, (None,))[0] != rows:
+                        self.signal("CatalogChanged", host)
+                    self.catalogs[host] = rows, time.monotonic()
+                    filtered = [row for row in rows if query.casefold() in row[1].casefold()]
+                    start = int(cursor or 0)
+                    if start < 0:
+                        raise ValueError("INVALID_REQUEST")
+                    if reply:
+                        reply(filtered[start:start+100],
+                              str(start+100) if start+100 < len(filtered) else "")
+                else:
+                    reply(value["session"], value["revision"],
+                          [(w["id"], w["name"], w["active"], w["windows"])
+                           for w in value["workspaces"]])
+                self.state(host, "online")
+            except Exception as exc:
+                self.state(host, code(exc))
+                if fail:
+                    fail(exc)
+
+        self.submit(lambda: remote(host, req), finish)
+
+    def search(self, name, args, reply):
+        matches = {}
+        for host, config in core.hosts().items():
+            if "catalog.list" not in config["permissions"]:
+                continue
+            rows, updated = self.catalogs.get(host, ([], -100))
+            stale = time.monotonic() - updated > 60 or self.states.get(host) != "online"
+            if stale and host not in self.refreshing and name.endswith("ResultSet"):
+                self.read(host, "catalog.list")
+                self.refreshing.add(host)
+            for app, label in rows:
+                title = f"{label} — {config['name']}" + (" (cache)" if stale else "")
+                matches[host + ":" + app] = title, host, app
+        if name.endswith("ResultSet"):
+            terms = [term.casefold() for term in args[-1]]
+            reply([key for key, (title, _, _) in matches.items()
+                   if all(term in title.casefold() for term in terms)][:30])
+        elif name == "GetResultMetas":
+            reply([{"id": GLib.Variant("s", key),
+                    "name": GLib.Variant("s", matches[key][0]),
+                    "gicon": GLib.Variant("s", "computer-symbolic")}
+                   for key in args[0] if key in matches])
+        else:
+            if name == "ActivateResult" and args[0] in matches:
+                _, host, app = matches[args[0]]
+                self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex))
+            reply()
+
+    def dispatch(self, bus, sender, path, interface, name, params, invocation):
+        args = params.unpack()
+
+        def reply(*values):
+            signature = METHODS[interface][name][1].replace(" ", "")
+            invocation.return_value(GLib.Variant("(" + signature + ")", values))
+
+        def fail(exc):
+            invocation.return_dbus_error(BUS + ".Error." + code(exc), code(exc))
+
+        try:
+            if interface == SEARCH:
+                self.search(name, args, reply)
+            elif name == "GetSnapshot":
+                rows = []
+                for host, config in core.hosts().items():
+                    route = ("simulation" if config.get("simulated") else
+                             "wan" if config.get("wan_enabled") else "lan")
+                    rows.append((host, config["name"], self.states.get(host, "unknown"),
+                                 [*config["permissions"], "route:" + route]))
+                reply(self.rev, rows)
+            elif name == "ListApps":
+                self.read(args[0], "catalog.list", reply, fail, *args[1:])
+            elif name == "ListWorkspaces":
+                self.read(args[0], "workspaces.list", reply, fail)
+            elif name in ("Launch", "ActivateWorkspace", "OpenView"):
+                reply(self.action(name, args))
+            elif name == "Status":
+                entry = self.operations.get(args[0], {})
+                reply(entry.get("state", "UNKNOWN_OUTCOME"), entry.get("detail", ""))
+            elif name == "Cancel":
+                entry = self.operations.get(args[0])
+                reply(bool(entry and entry["future"].cancel()))
+            elif name == "CloseView":
+                closed = backend.close(args[0])
+                if closed:
+                    self.signal("ViewClosed", args[0])
+                reply(bool(closed))
+            elif name == "RevokeHost":
+                host = args[0]
+                core.revoke(host)
+                self.generation[host] = self.generation.get(host, 0) + 1
+                self.catalogs.pop(host, None)
+                for entry in self.operations.values():
+                    if entry["host"] == host:
+                        entry["future"].cancel()
+                self.state(host, "revoked")
+                reply("REMOTE_PENDING")
+        except Exception as exc:
+            fail(exc)
+
+
+def run():
+    loop = GLib.MainLoop()
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    manager = Manager(bus)
+    for interface in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
+        bus.register_object(PATH, interface, manager.dispatch, None, None)
+    owner = Gio.bus_own_name_on_connection(
+        bus, BUS, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, None, lambda *_: loop.quit())
+    try:
+        loop.run()
+    finally:
+        Gio.bus_unown_name(owner)
+        manager.pool.shutdown(wait=False, cancel_futures=True)
+    return 0
