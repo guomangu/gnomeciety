@@ -53,7 +53,7 @@ def check_config(data):
         _require("control_key" in host and ("app.prepare" not in host["permissions"]
                  or "waypipe_key" in host), "INVALID_CONFIG")
         for field, regex in (("interface", r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}"),
-                             ("user", r"[A-Za-z_][A-Za-z0-9_.-]{0,63}")):
+                             ("user", r"[A-Za-z_][A-Za-z0-9_-]{0,63}")):
             _require(isinstance(host.get(field), str) and re.fullmatch(regex, host[field]),
                      "INVALID_CONFIG")
         _require(isinstance(host.get("address"), str), "INVALID_CONFIG")
@@ -63,12 +63,16 @@ def check_config(data):
             raise ValueError("INVALID_CONFIG") from None
         _require(any(address in net for net in NETWORKS) and type(host.get("wan_enabled", False)) is bool
                  and (address not in NETWORKS[-1] or host.get("wan_enabled")), "ROUTE_MISMATCH")
-        _require(not host.get("simulated") and not host.get("allow_fallback"), "INVALID_CONFIG")
+        _require(host.get("allow_fallback", False) is False, "INVALID_CONFIG")
         for key in ("control_key", "waypipe_key"):
             if key in host:
-                _require(_label(host[key]) and os.path.isabs(host[key]), "INVALID_CONFIG")
-        if "control_key" in host:
-            _require(host["control_key"] != host.get("waypipe_key"), "INVALID_CONFIG")
+                value = host[key]
+                _require(_label(value) and os.path.isabs(value) and Path(value).name
+                         and ".." not in Path(value).parts and "%" not in value
+                         and "$" not in value, "INVALID_CONFIG")
+        if "waypipe_key" in host:
+            _require(Path(host["control_key"].lstrip("/")) != Path(host["waypipe_key"].lstrip("/")),
+                     "INVALID_CONFIG")
         if host.get("validated_source") != "" and "validated_source" in host:
             _require(_label(host["validated_source"]), "INVALID_CONFIG")
     return data
@@ -111,6 +115,17 @@ def save_config(data):
     with _edit() as current:
         current.clear()
         current.update(check_config(data))
+
+
+def save_host(host_id, host, replace=False):
+    """Change one outgoing profile, checking existence under the write lock."""
+    _require(os.getenv("DD_SIMULATE") != "1", "DENIED")
+    _require(_id(host_id) and type(replace) is bool, "INVALID_CONFIG")
+    with _edit() as data:
+        exists = host_id in data["hosts"]
+        _require(not exists or replace, "HOST_EXISTS")
+        _require(exists or not replace, "HOST_NOT_CONFIGURED")
+        data["hosts"][host_id] = host
 
 
 def hosts():
