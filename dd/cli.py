@@ -41,6 +41,8 @@ def parser():
     command("demo")
     command("configure", "file").add_argument("--apply", action="store_true")
     command("profiles")
+    command("pair").add_argument("action", choices=(
+        "key", "list", "invite", "inspect", "accept", "rights", "revoke"))
     p = command("workspace-access")
     p.add_argument("direction", choices=("incoming", "outgoing"))
     p.add_argument("identity", metavar="ID")
@@ -100,6 +102,10 @@ def read_profile(stream):
 
 
 def run(a):
+    if a.cmd == "pair":
+        from . import pairing
+        payload = {} if a.action == "list" else read_profile(sys.stdin.buffer)
+        return pairing.run(a.action, payload)
     if a.cmd == "identity":
         from .identity import report
         return report()
@@ -211,7 +217,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("profiles", "save-host", "workspace-access") and not (
+        if a.cmd in ("profiles", "save-host", "workspace-access", "pair") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)
