@@ -106,3 +106,7 @@ vérifient les erreurs renvoyées sans divulgation ni nouvel essai automatique.
 clic, la destruction d’un bouton, la reprise après démarrage, les cartes en
 lecture seule et le rejet des réponses tardives. Les délais et routes LAN
 sont testés sans connexion ni modification des préférences réelles.
+
+`test_waypipe.py` vérifie aussi les refus avant lancement. Sans autorisation
+distante, la négociation s’arrête après `hello`. Les clés manquantes,
+l’authentification refusée et un ancien compagnon sont simulés sans réseau.
