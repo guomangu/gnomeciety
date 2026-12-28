@@ -145,7 +145,7 @@ class Offline(unittest.TestCase):
             self.assertEqual(backend.call("node", request), response)
             self.assertIn(self.control, exchange.await_args.args[0])
             route.assert_called_once()
-            with self.assertRaisesRegex(ValueError, "DENIED"):
+            with self.assertRaisesRegex(ValueError, "^PAIR_WAYPIPE_FIRST$"):
                 backend.call("node", self.launch)
             exchange.assert_awaited_once()
 
