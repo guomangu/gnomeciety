@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T00:23:42+01:00_
+_Dernière mise à jour : 2026-12-29T00:37:57+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - D-Bus et affichage inaccessibles ici. Après installation 0.12.3 sur les deux postes, vérifier le jeu visible après relance et les boutons sur écran virtuel en mosaïque puis en flottant.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Fenêtres virtuelles et visibilité du jeu** (`IN_PROGRESS` — 2026-12-29T00:37:57+01:00)
+  - Corriger les défauts de géométrie et traiter le jeu invisible après lancement Steam.
