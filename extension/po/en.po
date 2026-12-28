@@ -236,3 +236,21 @@ msgstr "Local network"
 
 msgid "Réglages"
 msgstr "Settings"
+
+msgid "Lecture seule"
+msgstr "Read only"
+
+msgid "Bureau actif confirmé"
+msgstr "Active workspace verified"
+
+msgid "Activation non confirmée"
+msgstr "Workspace activation not verified"
+
+msgid "Ce changement peut masquer Remmina."
+msgstr "Switching workspaces may hide Remmina."
+
+msgid "Annuler"
+msgstr "Cancel"
+
+msgid "Activer ce bureau"
+msgstr "Activate this workspace"
