@@ -35,6 +35,10 @@ def parser():
     command("backup", "file")
     command("demo")
     command("configure", "file").add_argument("--apply", action="store_true")
+    command("profiles")
+    p = command("save-host", "host")
+    p.allow_abbrev = False
+    p.add_argument("--replace", action="store_true")
     command("daemon")
     command("peer").add_argument("--stdio", action="store_true", required=True)
     command("redeem", "ticket")
@@ -60,7 +64,35 @@ def parser():
     return root
 
 
+def read_profile(stream):
+    def unique_object(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError("INVALID_CONFIG")
+        return result
+
+    raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError("INVALID_CONFIG")
+    try:
+        host = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
+    except (ValueError, RecursionError):
+        raise ValueError("INVALID_CONFIG") from None
+    if not isinstance(host, dict) or "simulated" in host:
+        raise ValueError("INVALID_CONFIG")
+    return host
+
+
 def run(a):
+    if a.cmd in ("profiles", "save-host"):
+        from . import core
+        if a.cmd == "profiles":
+            return {"hosts": core.config()["hosts"]}
+        if os.getenv("DD_SIMULATE") == "1":
+            raise ValueError("DENIED")
+        host = read_profile(sys.stdin.buffer)
+        core.save_host(a.host, host, replace=a.replace)
+        return {"saved": True}
     if a.cmd == "check-host":
         from .readiness import inspect
         return inspect(a.host, a.connect)
@@ -138,6 +170,10 @@ def main():
         if a.cmd == "check-host" and not result["ready"]:
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
-        print(str(exc), file=sys.stderr)
+        message = str(exc)
+        if a.cmd in ("profiles", "save-host") and not (
+                message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
+            message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
+        print(message, file=sys.stderr)
         return 1
     return 0
