@@ -8,12 +8,87 @@ import shutil
 import subprocess
 
 
-def probe(*args):
+def run(*args):
     try:
-        return subprocess.check_output(args, stderr=subprocess.DEVNULL,
-                                       timeout=2, text=True).strip()
+        return subprocess.run(args, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              timeout=3, text=True, check=False)
     except (OSError, subprocess.SubprocessError, UnicodeError):
-        return ""
+        return None
+
+
+def probe(*args):
+    result = run(*args)
+    return result.stdout.strip() if result and result.returncode == 0 else ""
+
+
+def preflight(binary=None):
+    if binary is None:
+        root = Path(__file__).resolve().parents[1]
+        binary = root / "dd-preflight"
+        if not binary.exists() and (root / "Cargo.toml").is_file():
+            binary = root / "target/release/dd-preflight"
+    raw = probe(binary)
+    try:
+        data = json.loads(raw)
+    except (ValueError, RecursionError):
+        return None
+    checks = ("bus", "wayland", "netlink", "render")
+    tools = ("ip", "ssh", "waypipe")
+    if (not isinstance(data, dict) or type(data.get("schema")) is not int
+            or data["schema"] != 1 or set(data) != {"schema", "tools", *checks}
+            or not isinstance(data["tools"], dict) or set(data["tools"]) != set(tools)):
+        return None
+    states = ("available", "blocked", "absent", "unknown")
+    if all(data[key] in states for key in checks) and all(
+            value in states for value in data["tools"].values()):
+        return data
+    return None
+
+
+def service_state(unit):
+    result = run("systemctl", "--user", "is-active", unit)
+    if result is not None and result.returncode in (0, 3, 4):
+        value = result.stdout.strip()
+        if value in ("active", "reloading", "inactive", "failed", "activating",
+                     "deactivating", "maintenance", "refreshing", "unknown"):
+            return value
+    return "unavailable"
+
+
+def private_count():
+    result = run("ip", "-o", "-4", "addr", "show", "scope", "global")
+    if result is None or result.returncode:
+        return None
+    addresses = re.findall(r"\binet ([0-9.]+)/", result.stdout)
+    if len(addresses) != len(result.stdout.strip().splitlines()):
+        return None
+    try:
+        return sum(ipaddress.IPv4Address(a).is_private for a in addresses)
+    except ValueError:
+        return None
+
+
+def graphics():
+    vendors = {"0x8086": "Intel", "0x10de": "NVIDIA", "0x1002": "AMD"}
+    try:
+        cards = []
+        for card in Path("/sys/class/drm").iterdir():
+            if re.fullmatch(r"card[0-9]+", card.name):
+                try:
+                    vendor = (card / "device/vendor").read_text().strip()
+                except (OSError, UnicodeError):
+                    vendor = None
+                cards.append(vendors.get(vendor, "other"))
+    except OSError:
+        cards = None
+    try:
+        nodes = sum(bool(re.fullmatch(r"renderD[0-9]+", p.name))
+                    for p in Path("/dev/dri").iterdir())
+    except FileNotFoundError:
+        nodes = 0
+    except OSError:
+        nodes = None
+    return cards, nodes
 
 
 def route(address, interface):
@@ -38,17 +113,18 @@ def report():
             versions[package] = version
     tools = ("ssh waypipe xwayland-satellite xdpyinfo moonlight sunshine remmina "
              "nvidia-smi vainfo tailscale wg ip flatpak gjs").split()
-    services = {}
-    for unit in ("sunshine", "gnome-remote-desktop", "distributed-desktops"):
-        state = probe("systemctl", "--user", "is-active", unit)
-        services[unit] = "active" if state == "active" else "inactive-or-unavailable"
-    cards = [p.read_text().strip() for p in Path("/sys/class/drm").glob("card[0-9]*/device/vendor")
-             if os.access(p, os.R_OK)]
-    moonlight = probe("flatpak", "info", "--show-ref", "com.moonlight_stream.Moonlight")
-    return {"schema": 1, "session": session if session in ("wayland", "x11") else "unknown",
-            "moonlight_flatpak": bool(moonlight), "versions": versions, "commands": {t: bool(shutil.which(t)) for t in tools},
-            "services": services, "render_nodes": len(list(Path("/dev/dri").glob("renderD*"))),
-            "gpu": [{"0x8086": "Intel", "0x10de": "NVIDIA", "0x1002": "AMD"}.get(v, "other")
-                    for v in cards],
-            "private_ipv4_count": sum(ipaddress.ip_address(a).is_private for a in
-                re.findall(r"inet ([0-9.]+)/", probe("ip", "-o", "-4", "addr", "show", "scope", "global")))}
+    units = ("sunshine", "gnome-remote-desktop", "distributed-desktops")
+    cards, nodes = graphics()
+    moonlight = run("flatpak", "info", "--show-ref", "com.moonlight_stream.Moonlight")
+    return {
+        "schema": 1,
+        "session": session if session in ("wayland", "x11") else "unknown",
+        "moonlight_flatpak": None if moonlight is None else moonlight.returncode == 0,
+        "versions": versions,
+        "commands": {t: bool(shutil.which(t)) for t in tools},
+        "services": {unit: service_state(unit) for unit in units},
+        "render_nodes": nodes,
+        "gpu": cards,
+        "private_ipv4_count": private_count(),
+        "preflight": preflight(),
+    }

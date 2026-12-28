@@ -37,3 +37,10 @@ fenêtre est apparue. La cible locale reste indicative.
 Les lectures de catalogue en échec HOST_OFFLINE réessaient avec dispersion de 1 à 30 secondes pendant cinq minutes. Réouvrir Applications après suspension. La révocation annule la minuterie. Les actions ne sont jamais réessayées automatiquement.
 
 Le lanceur appelle cli.py. doctor.py ne conserve que les indicateurs et versions des sondes. Tester sans bus avec `./distributed-desktops demo` et `./distributed-desktops doctor --json`.
+
+Le diagnostic appelle `dd-preflight` à côté du lanceur installé ou dans
+`target/release` après `cargo build --release --locked --offline`. Il rejette
+tout schéma ou état natif inattendu. Une sonde indisponible rend `null`
+pour le prévol et les comptages non observables. Une sortie vide réussie
+de `ip` vaut zéro. Pour les unités utilisateur, `unavailable` indique que
+l’état n’a pas pu être lu et `inactive` une réponse explicite de systemd.
