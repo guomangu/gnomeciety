@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -101,3 +101,9 @@ Le saut au survol a été reproduit dans le scénario GJS sur une ligne partiell
 Le fond résiduel a disparu spontanément avant l’installation. Le journal du Dell sous 0.11.1 signale une erreur de texture dans la préparation d’une animation de redimensionnement GNOME. Aucun lien causal établi avec Steam.
 
 Le 28 décembre 2026, vérification des signaux Shell et Mutter 51 installés et des contrats [get_pid](https://mutter.gnome.org/meta/method.Window.get_pid.html), [get_work_area_for_monitor](https://mutter.gnome.org/meta/method.Window.get_work_area_for_monitor.html) et [move_resize_frame](https://mutter.gnome.org/meta/method.Window.move_resize_frame.html). Les 228 tests Python, 5 contrôles complémentaires et 9 tests Rust de make package passent. RPM extrait, ZIP et sommes vérifiés. Les tests sur fenêtres simulées couvrent le glissement, les écrans décalés, la restauration, les fenêtres exclues et les réponses tardives. La session graphique manque à check-ui et la création du socket D-Bus de check-session est interdite. Reprendre sur le Dell selon docs/AUDIT_UX.md.
+
+## Validation 0.12.1
+
+Le 28 décembre 2026, contrôle des ressources installées de GNOME Shell 51.2 et de l’UUID d’O-Tiling 2.13.00 (32). Le [gestionnaire des extensions GNOME](https://github.com/GNOME/gnome-shell/blob/main/js/ui/extensionSystem.js) annonce les transitions. La délégation commence avant l’observation initiale des fenêtres et prend fin après désactivation. Le clignotement s’était arrêté avant la livraison. La fermeture de Steam seule n’avait pas suffi et la disposition avait changé. Le conflit de placement reste une hypothèse.
+
+232 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. Vérification des traductions, de l’archive RPM extraite, du ZIP et des sommes SHA256. Le bac à sable empêche la recette visuelle et le bus de test. Voir docs/AUDIT_UX.md.

@@ -1,10 +1,11 @@
-# Audit des parcours GNOME · 0.12.0
+# Audit des parcours GNOME · 0.12.1
 
 ## Contrôle avant diffusion
 
 | Parcours | Changement | À vérifier en session GNOME 51 |
 |---|---|---|
-| Fenêtres Waypipe | Ajustement à la zone utile sans intervention pendant le glissement | Ouvrir Steam en mode fenêtré. Le déplacer par la souris puis au clavier entre deux écrans de tailles et échelles différentes. Vérifier les quatre bords, le retour à la taille précédente, le redimensionnement manuel et le plein écran. Garder une fenêtre locale comme témoin. |
+| O-Tiling | Priorité dès l’activation et jusqu’à la fin de la désactivation | Avec une fenêtre de test, vérifier la mention dans Fenêtres Waypipe avant et après bascule. Contrôler le placement sans lancer de jeu ni modifier la topologie. Interrompre l’essai en cas de clignotement. |
+| Fenêtres Waypipe sans O-Tiling | Ajustement à la zone utile sans intervention pendant le glissement | Ouvrir Steam en mode fenêtré. Le déplacer par la souris puis au clavier entre deux écrans de tailles et échelles différentes. Vérifier les quatre bords, le retour à la taille précédente, le redimensionnement manuel et le plein écran. Garder une fenêtre locale comme témoin. |
 | Installation seule | Détection du compagnon absent dans les préférences et accès à l’ajout depuis le menu vide | Profil vierge, libellés français et anglais |
 | Reconnexion | Accord par poste, profil unique et trousseau, refus expliqué | Redémarrer, renouveler le mot de passe du partage, connecter, révoquer, vérifier le refus |
 | Placement | Apprentissage après stabilisation et restauration unique | Écran à gauche, échelles différentes, déconnexion et nouveau numéro Meta |

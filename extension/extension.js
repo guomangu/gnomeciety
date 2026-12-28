@@ -1,5 +1,6 @@
 import {gameOptions, measureLink} from './performance.js';
 import {DisplayLink} from './displayLink.js';
+import {watchTiling} from './tiling.js';
 import {ImportedWindows} from './importedWindows.js';
 import {Screens} from './screens.js';
 import {Activities} from './activities.js';
@@ -195,6 +196,17 @@ export default class Computers extends Extension {
                     }
                     done(owned);
                 });
+        });
+        this.stopTilingWatch = watchTiling(Main.extensionManager, delegated => {
+            const resume = this.fitter.delegated && !delegated;
+            this.fitter.setDelegated(delegated);
+            if (resume) {
+                const open = this.windows();
+                for (const win of this.hybrid.links.keys()) {
+                    if (open.includes(win))
+                        this.fitter.track(win);
+                }
+            }
         });
         this.fitter.start();
         this.views = new Map();
@@ -595,6 +607,8 @@ export default class Computers extends Extension {
             results.removeAll();
             const windows = this.windows();
             this.hybrid.prune(windows, this.hostIds);
+            if (this.fitter.delegated)
+                label(results, _('Placement et taille gérés par O-Tiling'));
             label(results, _('Fenêtres locales associées manuellement'));
             for (const [window, owner] of this.hybrid.links) {
                 if (owner !== host)
@@ -935,6 +949,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.stopTilingWatch?.();
+        this.stopTilingWatch = null;
         this.fitter?.destroy();
         this.fitter = null;
         this.stopImports();

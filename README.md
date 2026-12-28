@@ -1,11 +1,11 @@
-# Ordinateurs pour GNOME 51 · 0.12.0 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.1 expérimentale
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.0](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.1](README.fr.md)
 
-[Fenêtres Waypipe sur plusieurs écrans](docs/ASSISTANT.md#fenêtres-waypipe-sur-plusieurs-écrans) · [Audit des parcours et recette visuelle](docs/AUDIT_UX.md)
+[Fenêtres Waypipe sur plusieurs écrans et priorité à O-Tiling](docs/ASSISTANT.md#fenêtres-waypipe-sur-plusieurs-écrans) · [Audit des parcours et recette visuelle](docs/AUDIT_UX.md)
 
 **Accès rapide** — Installer le compagnon sur les deux ordinateurs et ouvrir le menu **Ordinateurs → Étendre sur…**. Sur le poste écran, accepter le premier accès. Le menu **Écrans** permet de [synchroniser le mot de passe du partage](docs/ASSISTANT.md#reconnexion-automatique), de retenir la disposition et de révoquer l’accès.
 

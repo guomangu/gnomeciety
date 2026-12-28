@@ -132,4 +132,4 @@ Le panneau s’appuie sur `screens.js` pour les actions Écrans, sur `topology.j
 
 Dans `ScrollSection`, seul le clavier révèle automatiquement la ligne active. Le focus peut aussi provenir du survol. `displayLink.js` confie le premier affichage à `fullscreen.js` pendant 15 secondes au plus, puis libère le suivi. L’activation GNOME ferme Activités et la demande de plein écran reste ponctuelle.
 
-`importedWindows.js` observe les fenêtres Waypipe reconnues par le compagnon ou confirmées manuellement. `windowFit.js` adapte le cadre aux coordonnées logiques de Mutter. Valider les changements d’écran à la souris et au clavier selon [la recette](../docs/AUDIT_UX.md).
+`tiling.js` surveille l’état de l’extension O-Tiling dans GNOME Shell. Le suivi de taille est suspendu dès son activation, y compris pendant les transitions. Aucune préférence tierce n’est modifiée. En son absence, `importedWindows.js` observe les fenêtres Waypipe reconnues par le compagnon ou confirmées manuellement. `windowFit.js` adapte le cadre aux coordonnées logiques de Mutter. Valider les changements d’écran à la souris et au clavier selon [la recette](../docs/AUDIT_UX.md).

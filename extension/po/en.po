@@ -1058,3 +1058,6 @@ msgstr "This computer will have access to your desktop. Click again to confirm."
 
 msgid "Vérifiez la connexion et le plein écran dans Remmina."
 msgstr "Check the connection and fullscreen mode in Remmina."
+
+msgid "Placement et taille gérés par O-Tiling"
+msgstr "Placement and size managed by O-Tiling"

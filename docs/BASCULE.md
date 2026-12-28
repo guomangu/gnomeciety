@@ -4,7 +4,7 @@ Le Dell a confirmé un aller-retour sur l’Acer avec trois bureaux disponibles.
 
 ## Revenir au bureau précédent depuis le menu GNOME
 
-Installer la version 0.12.0 sur le Dell puis rouvrir sa session GNOME.
+Installer la version 0.12.1 sur le Dell puis rouvrir sa session GNOME.
 Le compagnon Acer 0.5.2 peut rester en place. Dans **Ordinateurs → Acer → Bureaux**,
 repérer le bureau actif, choisir un autre bureau et confirmer. Attendre la
 confirmation du bureau actif. Rouvrir **Bureaux** puis choisir **Revenir au bureau
@@ -26,7 +26,7 @@ servent au diagnostic ou à la configuration initiale.
 
 ## Aperçu immédiat sur le Dell
 
-Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.12.0, inspecter la cible sans changer de bureau ni de droit.
+Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.12.1, inspecter la cible sans changer de bureau ni de droit.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
@@ -57,7 +57,7 @@ Conserver les clés et les configurations. Ne pas relancer l’assistant d’app
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 (cd dist && sha256sum -c SHA256SUMS)
-rpmfile=distributed-desktops-0.12.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.1-1.um45.x86_64.rpm
 sha256sum "dist/$rpmfile"
 scp -F /dev/null -o IdentitiesOnly=yes -o BindInterface=enp0s13f0u1 \
   -o StrictHostKeyChecking=yes -o ForwardAgent=no "dist/$rpmfile" guom@192.168.250.2:
@@ -68,7 +68,7 @@ Sur l’Acer, vérifier que le condensat est identique avant l’installation du
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.1-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

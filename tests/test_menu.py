@@ -115,6 +115,37 @@ vanish();
 check(!shell.returnLabel.visible && !shell.shortcuts.items.length, 'stale shortcut');
 """)
 
+    def test_tiling_priority(self):
+        self.run_menu(SCENARIO.replace("shell.enable();", """
+let changed, disconnected = false;
+const uuid = 'o-tiling@oliwebd.github.com';
+Main.extensionManager = {
+    lookup(id) {check(id === uuid, 'wrong tiler'); return {uuid, state: 1};},
+    connect(signal, fn) {check(signal === 'extension-state-changed', signal); changed = fn; return 9;},
+    disconnect(id) {disconnected = id === 9;},
+};
+shell.windows = () => [];
+shell.enable();
+check(shell.fitter.delegated, 'already enabled');
+""") + """
+rights.push('app.prepare');
+shell.refresh();
+menu = shell.list.items[0].menu;
+results = menu.items.find(row => row instanceof Menu);
+menu.find('Fenêtres Waypipe').activate();
+check(results.find('O-Tiling'), 'missing status');
+changed(null, {uuid: 'other', state: 2});
+check(shell.fitter.delegated, 'unrelated change');
+for (const state of [7, 2, 8, 1, 3, 2]) {
+    changed(null, {uuid, state});
+    check(shell.fitter.delegated === [7, 8, 1].includes(state), 'state ' + state);
+}
+menu.find('Fenêtres Waypipe').activate();
+check(!results.find('O-Tiling'), 'stale status');
+shell.stopTilingWatch();
+check(disconnected, 'signal leak');
+""")
+
     def test_hybrid(self):
         self.run_menu(SCENARIO + HYBRID)
 
@@ -155,7 +186,9 @@ check(enabled && sent === 1, 'unexpected activation on startup');
         with tempfile.TemporaryDirectory() as directory:
             module = Path(directory) / "menu.js"
             hybrid = (source.parent / "hybrid.js").read_text()
-            module.write_text(STUBS + hybrid + (source.parent / "errors.js").read_text() + code + DRAIN + scenario)
+            tiling = "\n".join(line for line in (source.parent / "tiling.js").read_text().splitlines()
+                                if not line.startswith("import "))
+            module.write_text(STUBS + tiling + hybrid + (source.parent / "errors.js").read_text() + code + DRAIN + scenario)
             result = subprocess.run(["gjs", "-m", module], capture_output=True,
                                     timeout=5, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -168,11 +201,12 @@ const GObject = {registerClass: klass => klass};
 const notifications = [];
 function gameOptions() {}
 function measureLink() {}
-class ImportedWindows {clear(){} start(){} destroy(){} track(){} forget(){}}
+const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATING:8};
+class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}
-const Main = {notify: (_title, message) => notifications.push(message)};
+const Main = {extensionManager: {connect(){return 1;}, lookup(){return null;}, disconnect(){}}, notify: (_title, message) => notifications.push(message)};
 class Extension {}
 class WorkspaceBridge {}
 let vanish;
