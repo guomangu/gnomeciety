@@ -8,13 +8,15 @@ from . import backend, core, readiness
 
 
 def tools():
-    return {name: bool(shutil.which(name)) for name in
+    available = {name: bool(shutil.which(name)) for name in
             ("waypipe", "distributed-desktops", "dbus-run-session", "gnome-calculator",
              "steam", "xwayland-satellite")}
+    available["catalog-launch"] = available["dbus-run-session"]
+    return available
 
 
 def inspect(name):
-    report = dict(schema=1, ready=False, control=False, interactive=False, apps=[])
+    report = dict(schema=1, ready=False, control=False, interactive=False, apps=[], catalog_launch=False)
     host = core.hosts().get(name)
     if not host or host.get("simulated") or "app.prepare" not in host["permissions"]:
         return dict(report, error="PAIR_WAYPIPE_FIRST")
@@ -62,6 +64,7 @@ def inspect(name):
         report["apps"].append("org.gnome.Calculator.desktop")
     if remote.get("steam") and remote.get("xwayland-satellite"):
         report["apps"].append("steam.desktop")
-    if not report["apps"]:
+    report["catalog_launch"] = remote.get("catalog-launch", False) and remote.get("dbus-run-session", False)
+    if not report["apps"] and not report["catalog_launch"]:
         return dict(report, error="NO_SUPPORTED_APP")
     return dict(report, ready=True)
