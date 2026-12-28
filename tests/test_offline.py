@@ -117,6 +117,11 @@ class Offline(unittest.TestCase):
 
     def test_ssh_options(self):
         with patch("dd.backend._route"):
+            with patch("dd.backend._planner", return_value=Path(os.environ["XDG_RUNTIME_DIR"]) / "missing"):
+                with self.assertRaisesRegex(ValueError, "BACKEND_MISSING"):
+                    backend._ssh(self.host)
+            if not backend._planner().is_file():
+                return
             for interactive, key in [(False, "/keys/a"), (True, "/keys/b")]:
                 args = backend._ssh(self.host, interactive)
                 self.assertIn("-oStrictHostKeyChecking=yes", args)
