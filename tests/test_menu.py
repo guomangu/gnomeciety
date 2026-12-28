@@ -7,12 +7,24 @@ import unittest
 
 class MenuTests(unittest.TestCase):
     def test_workspace_consent(self):
+        self.run_menu(SCENARIO)
+
+    def test_confirm_return(self):
+        self.run_menu(SCENARIO + RETURN + SUCCESS)
+
+    def test_revision_changes_during_confirmation(self):
+        self.run_menu(SCENARIO + RETURN + REVISION_CHANGED)
+
+    def test_invalidate_return(self):
+        self.run_menu(SCENARIO + RETURN + INVALIDATE)
+
+    def run_menu(self, scenario):
         source = Path(__file__).resolve().parents[1] / "extension/extension.js"
         code = "\n".join(line for line in source.read_text().splitlines()
                          if not line.startswith("import "))
         with tempfile.TemporaryDirectory() as directory:
             module = Path(directory) / "menu.js"
-            module.write_text(STUBS + code + SCENARIO)
+            module.write_text(STUBS + code + scenario)
             result = subprocess.run(["gjs", "-m", module], capture_output=True,
                                     timeout=5, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -25,12 +37,24 @@ const GObject = {registerClass: klass => klass};
 const notifications = [];
 const Main = {notify: (_title, message) => notifications.push(message)};
 class Extension {}
+class WorkspaceBridge {}
+let vanish;
+Main.panel = {addToStatusArea() {}};
+const PanelMenu = {Button: class {menu = new Menu(); add_child() {}}};
+const St = {Icon: class {}};
+const Gio = {
+    Cancellable: class {cancel() {} is_cancelled() {return false;}},
+    DBus: {session: {signal_subscribe() {}}},
+    DBusSignalFlags: {}, BusType: {}, BusNameWatcherFlags: {},
+    bus_watch_name(type, name, flags, appeared, lost) { vanish = lost; },
+};
 class Item {
     constructor(...args) { this._init(...args); }
     _init(text) { this.label = {text}; }
     grab_key_focus() {}
 }
 class Menu {
+    connect() {}
     items = [];
     addMenuItem(item) { this.items.push(item); }
     addAction(text, action) { this.items.push({action, label: {text}}); }
@@ -38,6 +62,7 @@ class Menu {
     find(text) { return this.items.find(item => item.label?.text.includes(text)); }
 }
 const PopupMenu = {
+    PopupSeparatorMenuItem: Item,
     PopupMenuItem: Item,
     PopupSubMenuMenuItem: class extends Item {menu = new Menu();},
     PopupMenuSection: Menu,
@@ -48,27 +73,35 @@ const PopupMenu = {
 SCENARIO = """
 function check(value, msg) { if (!value) throw new Error(msg); }
 const shell = new Computers();
-Object.assign(shell, {list: new Menu(), views: new Map(), status: {}, operations: new Map()});
-const rights = ['workspaces.list', 'catalog.list'];
+shell.getSettings = () => ({});
+const rights = ['workspaces.list', 'catalog.list', 'route:lan'];
+let session = 'session';
+let active = 'w1';
+let ids = ['w1', 'w2'];
+let host = 'acer';
 let sent = 0;
+let revision = 12;
 let listed = 0;
 shell.call = (method, signature, args, reply) => {
     if (method === 'GetSnapshot')
-        reply(1, [['acer', 'Acer', 'online', rights]]);
+        reply(1, [[host, 'Acer', 'online', rights]]);
     else if (method === 'ListWorkspaces') {
         listed++;
-        reply('session', 12 + sent, [['w1', 'Alpha', !sent, 2], ['w2', 'Beta', !!sent, 1]]);
+        reply(session, revision, ids.map(id =>
+            [id, id === 'w1' ? 'Alpha' : 'Beta', active === id, 1]));
     } else if (method === 'ListApps')
         reply([['calculator.desktop', 'Calculatrice']], '');
     else if (method === 'ActivateWorkspace') {
-        check(args.slice(0, 4).join() === 'acer,session,w2,12', 'stale target');
+        check(args.slice(0, 4).join() === (sent ? 'acer,session,w1,14' : 'acer,session,w2,12'), 'stale target');
+        active = args[2];
         sent++;
+        revision++;
         reply('op');
     } else {
         throw new Error(method);
     }
 };
-shell.refresh();
+shell.enable();
 let menu = shell.list.items[0].menu;
 let results = menu.items.find(row => row instanceof Menu);
 check(!menu.find('Moonlight') && !menu.find('Remmina'), 'view permission');
@@ -94,4 +127,64 @@ shell.finish('op', 'DONE', '');
 check(listed === before + 1 && sent === 1 && results.find('Beta').label.text.includes('actif'),
       'completion should refresh once');
 check(notifications.length === 1 && notifications[0].includes('confirmé'), 'unconfirmed');
+"""
+
+RETURN = """
+function reopen() {
+    shell.refresh();
+    menu = shell.list.items[0].menu;
+    results = menu.items.find(row => row instanceof Menu);
+    menu.find('Bureaux').activate();
+    return results.find('Revenir au bureau précédent');
+}
+check(reopen()?.action, 'return missing after reopening');
+"""
+
+SUCCESS = """
+reopen().activate();
+check(results.find('Remmina'), 'return warning');
+results.find('Annuler').activate();
+check(sent === 1, 'cancelled return sent');
+ids.reverse();
+revision++;
+reopen().activate();
+const count = listed;
+results.find('Activer ce bureau').activate();
+check(sent === 2 && listed > count, 'return must reread before sending');
+shell.finish('op', 'DONE', '');
+shell.finish('op', 'DONE', '');
+check(sent === 2 && active === 'w1', 'return repeated or wrong target');
+"""
+
+INVALIDATE = """
+const saved = shell.returns.get('acer');
+for (const mutate of [
+    () => { session = 'another'; },
+    () => { active = 'w1'; },
+    () => { ids = ['w2']; },
+    () => { rights.splice(rights.indexOf('workspace.activate'), 1); },
+    () => { host = 'other'; },
+    () => { vanish(); },
+]) {
+    shell.returns.set('acer', saved);
+    mutate();
+    check(!reopen(), 'invalid return offered: ' + mutate);
+    session = 'session';
+    active = 'w2';
+    ids = ['w1', 'w2'];
+    host = 'acer';
+    if (!rights.includes('workspace.activate')) rights.push('workspace.activate');
+}
+shell.returns.set('acer', saved);
+reopen().activate();
+session = 'new-session';
+results.find('Activer ce bureau').activate();
+check(sent === 1, 'stale return sent');
+"""
+
+REVISION_CHANGED = """
+reopen().activate();
+revision++;
+results.find('Activer ce bureau').activate();
+check(sent === 1, 'return sent after revision changed during confirmation');
 """
