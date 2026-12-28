@@ -46,6 +46,12 @@ async function localVersion() {
 function explain(error) {
     const code = error.message;
     const messages = {
+        SSH_AUTH_DENIED: _('Authentification SSH refusée. Vérifiez le compte et la clé autorisée sur l’autre poste.'),
+        SSH_REFUSED: _('Connexion refusée. Vérifiez que le service SSH écoute sur l’autre poste.'),
+        HOST_OFFLINE: _('Poste injoignable. Vérifiez son alimentation, le câble et la route privée.'),
+        HOST_KEY_CHANGED: _('Identité SSH modifiée. Comparez les empreintes avant de réessayer.'),
+        PREREQUISITES: _('Vérifiez les prérequis indiqués ci-dessous.'),
+        MISSING_PERMISSIONS: _('Vérifiez les droits sur le poste distant.'),
         INVALID_CONFIG: _('Le compagnon a refusé la configuration. Vérifiez les profils enregistrés.'),
         ROUTE_MISMATCH: _('Vérifiez le réseau privé et son interface.'),
         HOST_EXISTS: _('Cet identifiant existe déjà.'),
@@ -142,8 +148,36 @@ function editor(window, refresh, id = '', host = {}) {
     network.add(wan);
     const keys = group(page, _('Identités SSH'),
         _('Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu. Toute nouvelle clé de contrôle sera créée sans phrase secrète.'));
-    field(keys, 'control_key', _('Clé de contrôle'));
-    if (!id) {
+    function keyField(key, title) {
+        const input = field(keys, key, title);
+        const choose = new Gtk.Button({label: _('Choisir un fichier existant') + ' · ' +
+            (key === 'control_key' ? _('Clé de contrôle') : _('Clé Waypipe'))});
+        keys.add(choose);
+        choose.connect('clicked', () => {
+            if (input.text.trim()) {
+                dialog.add_toast(new Adw.Toast({title: _('Effacez le champ pour choisir une autre clé.')}));
+                return;
+            }
+            const picker = new Gtk.FileDialog({title});
+            picker.set_initial_folder(Gio.File.new_for_path(GLib.get_home_dir() + '/.ssh'));
+            picker.open(dialog.get_root(), null, (fileDialog, result) => {
+                try {
+                    const path = fileDialog.open_finish(result).get_path();
+                    if (!path || /\.pub$/i.test(path)) {
+                        dialog.add_toast(new Adw.Toast({title: _('Choisissez la clé privée, sans extension .pub.')}));
+                        return;
+                    }
+                    if (!input.text.trim())
+                        input.text = path;
+                } catch (error) {
+                    if (!error.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED))
+                        dialog.add_toast(new Adw.Toast({title: _('Impossible de sélectionner ce fichier.')}));
+                }
+            });
+        });
+    }
+    keyField('control_key', _('Clé de contrôle'));
+    if (!host.control_key) {
         const generate = new Gtk.Button({label: _('Créer ou réutiliser une clé de contrôle dédiée')});
         keys.add(generate);
         generate.connect('clicked', async () => {
@@ -167,7 +201,7 @@ function editor(window, refresh, id = '', host = {}) {
             }
         });
     }
-    field(keys, 'waypipe_key', _('Clé Waypipe (facultative sauf pour lancer des applications)'));
+    keyField('waypipe_key', _('Clé Waypipe (facultative sauf pour lancer des applications)'));
     const grants = group(page, _('Autorisations demandées'),
         _('L’hôte doit également accorder chaque droit.'));
     const switches = new Map();
@@ -241,8 +275,16 @@ function checks(section, id) {
             const errors = Object.entries(result.checks ?? {})
                 .filter(([, value]) => !['available', 'listed'].includes(value))
                 .map(([key, value]) => key + ' · ' + value);
+            const details = [];
+            if (result.control_ready && !result.ready) {
+                details.push(connect ? _('Contrôle SSH disponible') : _('Contrôle prêt pour un test SSH'));
+                if (result.missing?.includes('app.prepare') || errors.some(error => error.startsWith('waypipe')))
+                    details.push(_('Pour lancer des applications, vérifiez Waypipe et ses droits séparément.'));
+            }
+            if (result.error)
+                details.push(explain(new Error(result.error)));
             report.subtitle = result.ready ? _('Vérification réussie') :
-                [result.error, ...errors, ...(result.missing ?? [])].join('\n');
+                [...details, ...errors, ...(result.missing ?? [])].join('\n');
             if (connect && (result.peer === 'responded' || result.peer === 'simulated')) {
                 const version = result.peer_version;
                 const displayed = typeof version === 'string' && /^[0-9][A-Za-z0-9.+_-]{0,63}$/.test(version)
@@ -274,7 +316,7 @@ function checks(section, id) {
                 WAYPIPE_SSH_FAILED: _('Vérifiez la clé Waypipe et la version du compagnon distant.'),
                 NO_SUPPORTED_APP: _('Aucune application compatible détectée.'),
                 MISSING_PERMISSIONS: _('Vérifiez les droits sur le poste distant.'),
-            })[result.error] ?? result.error;
+            })[result.error] ?? explain(new Error(result.error));
         } catch (error) {
             report.title = _('Vérification impossible');
             report.subtitle = explain(error);
@@ -342,10 +384,10 @@ export function machines(window) {
     top.add(cli);
     const create = action(top, _('Ajouter un ordinateur'), 'list-add-symbolic',
         () => editor(window, refresh));
-    async function openPairing(host = null) {
+    async function openPairing(host = null, device = null) {
         try {
             const {pairing} = await import('./pairing.js');
-            pairing(window, refresh, command, host);
+            pairing(window, refresh, command, host, device, explain);
         } catch {
             window.add_toast(new Adw.Toast({title: _('Assistant indisponible')}));
         }
@@ -371,7 +413,7 @@ export function machines(window) {
                 const route = host.wan_enabled ? _('Réseau privé distant') : _('Réseau local');
                 action(section, host.name, 'document-edit-symbolic',
                     () => editor(window, refresh, id, host), route + ' · ' + host.address);
-                action(section, _('Créer une invitation'), 'mail-send-symbolic', () => openPairing(id));
+                action(section, _('Créer une invitation'), 'mail-send-symbolic', () => openPairing(id, host.interface));
                 checks(section, id);
             }
             create.sensitive = true;

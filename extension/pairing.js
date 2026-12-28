@@ -9,7 +9,16 @@ export function verifyInvitation(info, source, control, waypipe, allowShell) {
             : !waypipe && !allowShell));
 }
 
-export function pairing(window, refresh, command, host = null) {
+export function uniqueSource(identity, device) {
+    if (!device || !Array.isArray(identity?.addresses))
+        return '';
+    const addresses = new Set(identity.addresses
+        .filter(item => item.interface === device && item.address)
+        .map(item => item.address));
+    return addresses.size === 1 ? [...addresses][0] : '';
+}
+
+export function pairing(window, refresh, command, host = null, device = null, explain = null) {
     const dialog = new Adw.PreferencesDialog({
         title: host ? _('Créer une invitation') : _('Invitations et accès entrants'),
         content_width: 610, content_height: 690, search_enabled: false,
@@ -48,7 +57,7 @@ export function pairing(window, refresh, command, host = null) {
         try {
             await task();
         } catch (error) {
-            toast(/^[A-Z_]+$/.test(error.message) ? error.message : _('Assistant indisponible'));
+            toast(explain ? explain(error) : _('Assistant indisponible'));
         } finally {
             page.sensitive = dialog.can_close = true;
         }
@@ -101,6 +110,17 @@ export function pairing(window, refresh, command, host = null) {
             _('Indiquez son adresse privée sur la liaison choisie. Les clés existantes seront réutilisées. Toute nouvelle clé de contrôle ou Waypipe sera créée sans phrase secrète.'));
         row(section, Adw.ActionRow, _('Destination'), {subtitle: host, use_markup: false});
         const source = entry(section, _('Adresse IPv4 locale de départ'));
+        if (device) {
+            let edited = false;
+            source.connect('changed', () => { edited = true; });
+            command(['identity']).then(identity => {
+                const address = uniqueSource(identity, device);
+                if (address && !edited && !source.text && section.sensitive)
+                    source.text = address;
+            }).catch(() => {
+                // Manual entry remains available on older installations.
+            });
+        }
         const shell = row(section, Adw.SwitchRow, _('Inclure Waypipe et activer le lancement sortant'),
             {subtitle: warning});
         button(section, _('Préparer les clés et l’invitation'), async () => {
