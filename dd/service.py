@@ -89,6 +89,21 @@ class Manager:
         self.retries = {}
         self.pending = 0
         self.generation = {}
+        self.profiles = None
+
+    def current_hosts(self):
+        hosts = core.hosts()
+        previous, self.profiles = self.profiles, hosts
+        if previous is not None and previous != hosts:
+            for host in previous.keys() | hosts.keys():
+                if previous.get(host) != hosts.get(host):
+                    self.clear_retry(host)
+                    self.catalogs.pop(host, None)
+                    self.states.pop(host, None)
+                    self.generation[host] = self.generation.get(host, 0) + 1
+            self.rev += 1
+            self.signal("HostsChanged", self.rev)
+        return hosts
 
     def signal(self, name, *args):
         self.bus.emit_signal(None, PATH, MANAGER, name,
@@ -181,6 +196,7 @@ class Manager:
             GLib.source_remove(timer)
 
     def read(self, host, op, reply=None, fail=None, query="", cursor=""):
+        self.current_hosts()
         version = self.generation.get(host, 0)
         apps = op == "catalog.list"
         req = request(op)
@@ -226,7 +242,7 @@ class Manager:
 
     def search(self, name, args, reply):
         matches = {}
-        for host, config in core.hosts().items():
+        for host, config in self.current_hosts().items():
             if "catalog.list" not in config["permissions"]:
                 continue
             rows, updated = self.catalogs.get(host, ([], -100))
@@ -266,7 +282,7 @@ class Manager:
                 self.search(name, args, reply)
             elif name == "GetSnapshot":
                 rows = []
-                for host, config in core.hosts().items():
+                for host, config in self.current_hosts().items():
                     route = ("simulation" if config.get("simulated") else
                              "wan" if config.get("wan_enabled") else "lan")
                     rows.append((host, config["name"], self.states.get(host, "unknown"),

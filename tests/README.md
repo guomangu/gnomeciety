@@ -21,3 +21,10 @@ test_readiness.py couvre le refus avant connexion et la négociation entre deux 
 `test_profiles.py` exerce les commandes `profiles` et `save-host` avec un HOME
 et des répertoires XDG temporaires. Il contrôle les écritures concurrentes, les
 refus sans modification et la séparation des droits entrants et sortants.
+
+`prefs-smoke.js` charge les ressources GNOME Shell de la distribution,
+le module empaqueté et son schéma. Avec `--import-only`, aucune fenêtre
+n’est créée. La cible `make check-ui` demande une session graphique et
+attend que la liste des hôtes temporaires soit disponible. Le backend
+GSettings reste en mémoire. Le scénario ne lance aucun test SSH.
+`test_recovery.py` vérifie aussi qu’une édition conserve les autres catalogues.

@@ -66,9 +66,6 @@ msgstr "Share workspace list"
 msgid "Profil graphique Waypipe"
 msgstr "Waypipe graphics profile"
 
-msgid "Préférences"
-msgstr "Preferences"
-
 msgid "Réessayer"
 msgstr "Retry"
 
@@ -92,3 +89,150 @@ msgstr "active"
 
 msgid "fenêtre(s)"
 msgstr "window(s)"
+
+msgid "Gérer les ordinateurs"
+msgstr "Manage computers"
+
+msgid "Vérifiez les champs et les chemins absolus des deux clés distinctes."
+msgstr "Check the fields and absolute paths to two distinct keys."
+
+msgid "Vérifiez le réseau privé et son interface."
+msgstr "Check the private network and its interface."
+
+msgid "Cet identifiant existe déjà."
+msgstr "This ID already exists."
+
+msgid "Rechargez la liste des ordinateurs."
+msgstr "Reload the computer list."
+
+msgid "Impossible de joindre le compagnon. Vérifiez son installation."
+msgstr "Cannot reach the companion. Check its installation."
+
+msgid "Ajouter un ordinateur"
+msgstr "Add a computer"
+
+msgid "Connexion"
+msgstr "Connection"
+
+msgid "Seule la configuration locale sera modifiée."
+msgstr "Only the local configuration will change."
+
+msgid "Identifiant unique"
+msgstr "Unique ID"
+
+msgid "Nom affiché"
+msgstr "Display name"
+
+msgid "Adresse IPv4 privée"
+msgstr "Private IPv4 address"
+
+msgid "Interface réseau locale"
+msgstr "Local network interface"
+
+msgid "Compte SSH distant"
+msgstr "Remote SSH account"
+
+msgid "Réseau privé distant"
+msgstr "Remote private network"
+
+msgid "Aucune bascule automatique"
+msgstr "No automatic fallback"
+
+msgid "Identités SSH"
+msgstr "SSH identities"
+
+msgid "Indiquez les chemins absolus de clés existantes. Ne copiez jamais leur contenu."
+msgstr "Enter absolute paths to existing keys. Never copy their contents."
+
+msgid "Clé de contrôle"
+msgstr "Control key"
+
+msgid "Clé Waypipe distincte pour les applications"
+msgstr "Separate Waypipe key for applications"
+
+msgid "Autorisations demandées"
+msgstr "Requested permissions"
+
+msgid "L’hôte doit également accorder chaque droit."
+msgstr "The host must also grant each permission."
+
+msgid "Consulter le catalogue"
+msgstr "Browse the catalogue"
+
+msgid "Lancer des applications"
+msgstr "Launch applications"
+
+msgid "Lister les bureaux"
+msgstr "List workspaces"
+
+msgid "Changer de bureau"
+msgstr "Switch workspaces"
+
+msgid "Ouvrir le client de diffusion"
+msgstr "Open the streaming client"
+
+msgid "Source isolée vérifiée (facultatif)"
+msgstr "Verified isolated source (optional)"
+
+msgid "Enregistrer"
+msgstr "Save"
+
+msgid "Utilisez un identifiant simple sans espace, par exemple acer."
+msgstr "Use a simple ID without spaces, such as acer."
+
+msgid "Complétez les paramètres de connexion."
+msgstr "Complete the connection settings."
+
+msgid "Profil enregistré"
+msgstr "Profile saved"
+
+msgid "Aucune vérification effectuée"
+msgstr "No checks performed"
+
+msgid "Vérification en cours…"
+msgstr "Checking…"
+
+msgid "Simulation"
+msgstr "Simulation"
+
+msgid "Diagnostic SSH"
+msgstr "SSH diagnostics"
+
+msgid "Diagnostic local"
+msgstr "Local diagnostics"
+
+msgid "Vérification réussie"
+msgstr "Check passed"
+
+msgid "Vérification impossible"
+msgstr "Could not perform the check"
+
+msgid "Vérifier sur ce poste"
+msgstr "Check on this computer"
+
+msgid "Sans connexion à l’hôte"
+msgstr "Without connecting to the host"
+
+msgid "Tester la connexion SSH"
+msgstr "Test SSH connection"
+
+msgid "Contacter l’hôte et vérifier les droits"
+msgstr "Contact the host and check permissions"
+
+msgid "Mes ordinateurs"
+msgstr "My computers"
+
+msgid "Actualiser"
+msgstr "Refresh"
+
+msgid "Choisissez un profil à modifier ou à vérifier."
+msgstr "Choose a profile to edit or check."
+
+msgid "Ajoutez votre premier hôte pour accéder à ses applications et bureaux."
+msgstr "Add your first host to access its applications and workspaces."
+
+msgid "Réseau local"
+msgstr "Local network"
+
+msgid "Réglages"
+msgstr "Settings"

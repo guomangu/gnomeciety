@@ -8,6 +8,20 @@ class RecoveryTest(unittest.TestCase):
         self.manager = Manager(None)
         self.addCleanup(self.manager.pool.shutdown)
 
+    @patch("dd.service.core.hosts")
+    def test_profile_edit_only_invalidates_affected_catalog(self, hosts):
+        hosts.side_effect = [{"a": {"user": "alice"}, "b": {}},
+                             {"a": {"user": "bob"}, "b": {}}]
+        self.manager.current_hosts()
+        self.manager.catalogs = {"a": ([], 1), "b": ([], 2)}
+        self.manager.retries["a"] = (0, 0, None)
+        with patch.object(self.manager, "signal") as signal:
+            self.manager.current_hosts()
+            signal.assert_called_once_with("HostsChanged", 2)
+        self.assertEqual(self.manager.catalogs, {"b": ([], 2)})
+        self.assertEqual(self.manager.generation, {"a": 1})
+        self.assertNotIn("a", self.manager.retries)
+
     @patch("dd.service.GLib.timeout_add", return_value=18)
     @patch("dd.service.random.uniform", return_value=1)
     def test_backoff(self, jitter, timer):

@@ -52,6 +52,8 @@ export default class Computers extends Extension {
         menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
         Main.panel.addToStatusArea(this.uuid, this.button);
         menu.connect('open-state-changed', (_menu, open) => {
+            if (open)
+                this.refresh();
             if (!open && this.dirty && this.cancel && !this.cancel.is_cancelled()) {
                 this.dirty = false;
                 this.refresh();

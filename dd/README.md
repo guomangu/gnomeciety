@@ -58,3 +58,16 @@ identité Waypipe distincte. Le service ne crée aucune clé et n’approuve
 aucune empreinte.
 
 readiness.py prépare check-host. Le contrôle passif appelle le constructeur d’arguments et vérifie la route sans démarrer SSH. --connect négocie les capacités du canal de contrôle. Les métadonnées des identités sont aussi vérifiées dans backend.py lors des appels directs. Un refus de préparation produit un rapport sans adresse ni chemin.
+
+## Édition ciblée
+
+`distributed-desktops profiles` lit les profils sortants locaux, sans afficher
+les droits entrants. Sa sortie contient les identifiants, adresses et chemins
+de clés et ne doit pas être jointe à un diagnostic. `save-host ID` attend
+sur stdin le profil complet en JSON UTF-8 (64 Kio maximum). Le mode
+`--replace` exige que le profil existe déjà. La création refuse les doublons.
+La modification prend le verrou avant lecture et remplace atomiquement le
+fichier validé. La dernière édition du même profil l’emporte. Les autres
+profils et les droits entrants sont préservés. Le service écarte le cache du
+profil modifié à la prochaine lecture de la configuration. Aucun test SSH
+ne résulte de la commande d’enregistrement.

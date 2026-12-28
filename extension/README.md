@@ -5,3 +5,17 @@
 `bridge.js` exporte sur org.gnome.Shell le pont Bridge1 pour la session utilisateur déverrouillée. Le partage et le changement de bureau nécessitent chacun un accord local. Les applications du même utilisateur sur le bus peuvent appeler ce pont. L’index ne sert qu’à nommer le bureau. La session, la révision et les identifiants changent pour empêcher une activation périmée.
 
 Vérifier chaque module avec `node --check`, puis compiler [les réglages](schemas/README.md) et [les traductions](po/README.md) dans la copie destinée au paquet. En session GNOME 51 de test, vérifier le clavier, les refus par défaut, la suppression d’un bureau, le verrouillage et vingt cycles de désactivation.
+
+Dans le menu, ouvrir **Gérer les ordinateurs**. La première page appelle
+`profiles` et présente les profils locaux. Utiliser **Ajouter un ordinateur**
+ou choisir son nom pour modifier la configuration avec `save-host`. Les
+permissions de lancement demandent une seconde identité SSH. Aucune clé
+n’est créée. Dans chaque groupe, la vérification locale examine les
+prérequis sans connexion distante. Seul le bouton de test SSH appelle
+`check-host --connect`. Après l’enregistrement, rouvrir le menu pour
+actualiser la liste.
+
+`machines.js` contient les formulaires et appels asynchrones à la CLI.
+`prefs.js` conserve les réglages de partage, de source et de GPU sur la
+seconde page. Dans une session graphique de test, `make check-ui` ouvre
+les préférences empaquetées avec une configuration temporaire.
