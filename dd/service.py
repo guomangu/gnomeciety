@@ -279,8 +279,6 @@ class Manager:
             if stale and host not in self.refreshing and host not in self.retries and name.endswith("ResultSet"):
                 self.read(host, "catalog.list")
             for app, label in rows:
-                if app not in backend.APPS:
-                    continue
                 route = "simulation" if config.get("simulated") else "WAN" if config.get("wan_enabled") else "LAN"
                 title = f"{label} — {config['name']} · Waypipe · {route}" + (" (cache)" if stale else "")
                 matches[host + ":" + app] = title, host, app

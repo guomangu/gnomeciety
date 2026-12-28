@@ -106,10 +106,12 @@ def _bridge(q):
 
 
 def _require_app(app):
-    if app not in APPS:
-        raise ValueError('UNSUPPORTED_APP')
     if not any(row['id'] == app for row in core.catalog()):
         raise ValueError('APP_NOT_FOUND')
+    if app in APPS:
+        return APPS[app], None
+    from .catalog_launch import resolve
+    return resolve(app)
 
 
 def _dispatch(q):
@@ -378,8 +380,6 @@ def call(host_id, request):
             raise ValueError("CAPTURE_LOOP")
         if request.get("mode") not in ("moonlight", "remmina"):
             raise ValueError("DENIED")
-    if op == 'app.prepare' and request['app'] not in APPS:
-        raise ValueError('UNSUPPORTED_APP')
     if h.get('simulated'):
         if op == 'view.open':
             return {'ok': True, 'viewId': 'sim-' + request['id'], 'simulated': True}
@@ -412,10 +412,9 @@ def redeem(ticket):
         raise ValueError('DENIED')
     q = core.consume(ticket)
     app = q['app']
-    _require_app(app)
+    cmd, cwd = _require_app(app)
     if not os.getenv('WAYLAND_DISPLAY'):
         raise ValueError('BACKEND_MISSING')
-    cmd = APPS[app]
     if app == 'steam.desktop':
         if not os.getenv('DISPLAY'):
             raise ValueError('DISPLAY_BUSY')
@@ -423,11 +422,13 @@ def redeem(ticket):
                   stdout=sp.DEVNULL, timeout=3).returncode != 1:
             raise ValueError('APP_ALREADY_RUNNING')
     env = os.environ.copy()
-    if app == 'org.gnome.Calculator.desktop':
+    if app != 'steam.desktop':
         env.pop('DISPLAY', None)
-        env['GDK_BACKEND'] = 'wayland'
+        env.pop('DBUS_SESSION_BUS_ADDRESS', None)
+        if app == 'org.gnome.Calculator.desktop':
+            env['GDK_BACKEND'] = 'wayland'
         cmd = ['dbus-run-session', '--', *cmd]
     if q['profile'] == 'nvidia-prime' and not os.path.exists('/dev/nvidiactl'):
         raise ValueError('GPU_UNAVAILABLE')
     env.update(GPU[q['profile']])
-    return sp.call(cmd, env=env)
+    return sp.call(cmd, env=env, cwd=cwd)

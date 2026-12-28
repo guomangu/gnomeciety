@@ -24,8 +24,27 @@ class Waypipe(unittest.TestCase):
         report = waypipe_check.inspect("pc")
         self.assertTrue(report["ready"] and report["interactive"] and report["control"])
         self.assertCountEqual(report["apps"], backend.APPS)
+        self.assertTrue(report["catalog_launch"])
         self.plan.assert_called_once_with(self.host, interactive=True)
         self.assertEqual(self.run.call_args.args[0], ["ssh", "test@host", "distributed-desktops", "waypipe-tools"])
+
+    def test_legacy_and_generic_catalog(self):
+        self.run.return_value.stdout = b'{"waypipe":true,"dbus-run-session":true}'
+        self.assertFalse(waypipe_check.inspect("pc")["catalog_launch"])
+        self.run.return_value.stdout = b'{"waypipe":true,"dbus-run-session":true,"catalog-launch":true}'
+        self.assertTrue(waypipe_check.inspect("pc")["ready"])
+
+    def test_search_catalog(self):
+        import time
+        from dd.service import Manager
+        self.host.update(name="Test", permissions=["catalog.list", "app.prepare"])
+        manager = Manager(None)
+        self.addCleanup(manager.pool.shutdown)
+        manager.states["pc"] = "online"
+        manager.catalogs["pc"] = ([("example.desktop", "Example")], time.monotonic())
+        reply = Mock()
+        manager.search("GetInitialResultSet", (["example"],), reply)
+        reply.assert_called_once_with(["pc:example.desktop"])
 
     def test_denied_control(self):
         self.inspect.return_value = {"ready": False}

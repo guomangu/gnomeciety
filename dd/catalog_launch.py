@@ -93,7 +93,7 @@ def _arguments(entry):
 
 def resolve(app_id: str) -> tuple[list[str], str | None]:
     if (not isinstance(app_id, str) or len(app_id) > 256
-            or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.+@-]*\.desktop", app_id)):
+            or not app_id.isprintable() or "/" in app_id or not app_id.endswith(".desktop")):
         raise ValueError("APP_NOT_FOUND")
     try:
         entry = Gio.DesktopAppInfo.new(app_id)
