@@ -128,3 +128,5 @@ Depuis la racine, utiliser `python3 -m unittest discover -s tests -p test_scroll
 `test_scroll.py` simule le survol des lignes partiellement visibles. `test_fullscreen.py` couvre le lancement local et les fenêtres Remmina simulées, y compris les cas ambigus et le délai maximal.
 
 `test_window_fit.py` vérifie la géométrie. `test_imported_windows.py` simule les signaux Mutter, la suspension des ajustements et leur reprise. `test_menu.py` vérifie les transitions GNOME, la mention O-Tiling et la déconnexion du signal. `test_waypipe_sessions.py` utilise des processus locaux de test isolés. Exécuter depuis la racine avec `make check`.
+
+`test_corner.py` simule la traversée entre moniteurs et le survol. Les tests du pont et `test_prefs_version.py` contrôlent les versions chargées. `test_steam_launch.py` vérifie les commandes locales, le ticket unique et les erreurs sans ouvrir de jeu.

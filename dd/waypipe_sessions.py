@@ -14,7 +14,8 @@ _GRACE = 0.4
 
 
 def _steam(app):
-    return app.lower() in {"steam.desktop", "com.valvesoftware.steam.desktop"}
+    return app.lower() in {"steam.desktop", "com.valvesoftware.steam.desktop",
+                           "borderlands 2.desktop", "steam_app_49520.desktop"}
 
 
 class _Slot:

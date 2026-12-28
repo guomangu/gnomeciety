@@ -23,7 +23,7 @@ export function command(args, body = null) {
                 }
                 if (args[0] === 'identity' && proc.get_if_exited() && proc.get_exit_status() === 2)
                     return resolve(null);
-                if (!proc.get_successful() && !(['check-host', 'waypipe-check'].includes(args[0]) &&
+                if (!proc.get_successful() && !(['check-host', 'waypipe-check', 'doctor'].includes(args[0]) &&
                     proc.get_if_exited() && proc.get_exit_status() === 2))
                     throw new Error(error.trim().match(/^[A-Z_]+$/)?.[0] ?? 'CLI_ERROR');
                 resolve(JSON.parse(output));
@@ -345,6 +345,10 @@ function checks(section, id, host) {
                     [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
                         .filter(Boolean).join('\n');
                 if (result.ready) {
+                    if (result.borderlands_shortcut)
+                        report.subtitle += '\n' + _('Raccourci Steam de Borderlands 2 reconnu');
+                    if (result.steam_running)
+                        report.subtitle += '\n' + _('Steam est déjà ouvert sur le poste distant.');
                     report.subtitle += '\n' + (result.remote_video ? _('Waypipe vidéo disponible sur le pair') :
                         _('Vidéo indisponible sur le pair'));
                     report.subtitle += '\n' + (result.remote_mangohud ? _('MangoHud disponible') :
@@ -419,6 +423,17 @@ function identitySection(page, window) {
     };
 }
 
+function runtimeSummary(runtime) {
+    if (runtime?.status === 'version_mismatch' || runtime?.status === 'legacy')
+        return _('Mettez à jour le compagnon et rouvrez la session GNOME.');
+    if (runtime?.status === 'tiling_conflict')
+        return _('O-Tiling et le placement Waypipe ne sont pas synchronisés. Rouvrez la session GNOME.');
+    if (runtime?.status !== 'ok')
+        return _('État de l’extension indisponible');
+    return runtime.version + ' · ' + (runtime.delegated ?
+        _('Placement et taille gérés par O-Tiling') : _('Ajustement Waypipe actif'));
+}
+
 export function machines(window) {
     const page = new Adw.PreferencesPage({title: _('Ordinateurs'), icon_name: 'computer-symbolic'});
     window.add(page);
@@ -432,7 +447,10 @@ export function machines(window) {
     const refreshIdentity = identitySection(identityPage, window);
     const top = group(page, _('Mes ordinateurs'));
     const cli = new Adw.ActionRow({title: _('Commande locale'), use_markup: false});
-    group(identityPage, _('Version locale')).add(cli);
+    const versions = group(identityPage, _('Version locale'));
+    versions.add(cli);
+    const shell = new Adw.ActionRow({title: _('Extension chargée dans GNOME'), use_markup: false});
+    versions.add(shell);
     const create = action(top, _('Ajouter un ordinateur'), 'list-add-symbolic',
         () => editor(window, refresh));
     async function openPairing(host = null, device = null) {
@@ -452,6 +470,11 @@ export function machines(window) {
         create.sensitive = reload.sensitive = false;
         groups.splice(0).forEach(item => page.remove(item));
         top.description = cli.subtitle = _('Chargement…');
+        shell.subtitle = _('Chargement…');
+        command(['doctor', '--bridge']).catch(() => null).then(result => {
+            if (request === generation)
+                shell.subtitle = runtimeSummary(result?.runtime);
+        });
         const version = localVersion();
         const identity = refreshIdentity();
         try {

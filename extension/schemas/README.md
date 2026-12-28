@@ -10,3 +10,5 @@ autorisés. Ce réglage client n’accorde aucun droit sur l’hôte.
 `game-fps` est un entier non signé, 60 par défaut. Le compagnon valide 60, 90 ou 120. `game-video` autorise la négociation H.264. Les deux paramètres sont lus au prochain lancement.
 
 `remember-layout` active la mémorisation de la géométrie `saved-layout`. Les listes `rdp-send` et `rdp-receive` sont vides au départ et ne contiennent que les références des postes autorisés.
+
+`corner-assist` active le survol de secours. Le réglage système `enable-hot-corners` garde la priorité.

@@ -1,3 +1,4 @@
+import {Corner} from "./corner.js";
 import {gameOptions, measureLink} from './performance.js';
 import {DisplayLink} from './displayLink.js';
 import {watchTiling} from './tiling.js';
@@ -209,6 +210,7 @@ export default class Computers extends Extension {
             }
         });
         this.fitter.start();
+        this.bridge.windowStatus = () => this.fitter.delegated;
         this.views = new Map();
         this.operations = new Map();
         this.button = new PanelMenu.Button(0, _('Ordinateurs'));
@@ -233,6 +235,8 @@ export default class Computers extends Extension {
         const options = new PopupMenu.PopupSubMenuMenuItem(_('Options'), true);
         options.icon.icon_name = 'preferences-system-symbolic';
         options.menu.addMenuItem(this.overviewToggle);
+        this.corner = new Corner();
+        this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
         this.overviewToggle.connect('toggled', (_item, enabled) => {
             this.settings.set_boolean('overview-cards', enabled);
@@ -949,6 +953,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.corner?.destroy();
+        this.corner = null;
         this.stopTilingWatch?.();
         this.stopTilingWatch = null;
         this.fitter?.destroy();

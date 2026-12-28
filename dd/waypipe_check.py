@@ -12,6 +12,11 @@ def tools():
             ("waypipe", "distributed-desktops", "dbus-run-session", "gnome-calculator",
              "steam", "xwayland-satellite")}
     from .game import video_available
+    from . import steam_launch
+    available["borderlands-shortcut"] = steam_launch.shortcut_present()
+    active = steam_launch.running()
+    if active is not None:
+        available["steam-running"] = active
     available["mangohud"] = bool(shutil.which("mangohud"))
     available["video"] = video_available()
     available["catalog-launch"] = available["dbus-run-session"]
@@ -61,6 +66,8 @@ def inspect(name):
     except (OSError, subprocess.TimeoutExpired, RecursionError):
         return dict(report, error="WAYPIPE_SSH_FAILED")
     report["interactive"] = True
+    report["borderlands_shortcut"] = remote.get("borderlands-shortcut")
+    report["steam_running"] = remote.get("steam-running")
     report["remote_mangohud"] = remote.get("mangohud") is True
     report["remote_video"] = remote.get("video") is True
     if not remote.get("waypipe"):

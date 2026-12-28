@@ -36,3 +36,16 @@ class PreferencesVersion(unittest.TestCase):
                         env=dict(os.environ, PATH=temporary, HOME=temporary,
                                  DBUS_SESSION_BUS_ADDRESS="disabled:"))
                     self.assertEqual(output.strip(), expected)
+
+    def test_runtime_summary(self):
+        path = Path(__file__).resolve().parents[1] / "extension/machines.js"
+        code = path.read_text().split("function runtimeSummary", 1)[1].split("export function machines", 1)[0]
+        script = "const _ = x=>x; function runtimeSummary" + code + """
+for (const [status, expected] of [['ok','1.2.3'], ['legacy','jour'],
+    ['version_mismatch','jour'], ['tiling_conflict','synchronisés'], ['unknown','indisponible']]) {
+    const text = runtimeSummary({version:'1.2.3', delegated:true, status});
+    if (!text.includes(expected) || (status === 'ok' && !text.includes('O-Tiling')))
+        throw Error(status);
+}
+"""
+        subprocess.run(["gjs", "-c", script], timeout=4, check=True)

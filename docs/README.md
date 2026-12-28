@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Version active, coin supérieur gauche et lancement de Borderlands 2](ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
+
 [Redimensionnement des fenêtres Waypipe](ASSISTANT.md#fenêtres-waypipe-sur-plusieurs-écrans)
 
 [Reconnexion RDP et disposition](ASSISTANT.md#reconnexion-automatique) · [Recette du menu](AUDIT_UX.md)

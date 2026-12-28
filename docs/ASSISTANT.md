@@ -1,8 +1,28 @@
-# Dell et Acer · passer à la version 0.12.1
+# Dell et Acer · passer à la version 0.12.2
+
+## Vérifier le Shell et lancer Borderlands 2
+
+[Installer le même RPM sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes) puis rouvrir les sessions. Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
+
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.2. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
+3. Dans **Gérer les ordinateurs → Acer → Tester Waypipe**, vérifier la détection du raccourci. Si Steam est ouvert, utiliser **Jouer** dans sa fenêtre ou **Steam → Quitter** avant de relancer directement depuis le catalogue. Fermer la fenêtre ne quitte pas toujours Steam.
+4. Depuis **Acer → Applications**, lancer Borderlands 2. La prise en charge dédiée concerne les raccourcis Steam natifs reconnus pour [le jeu 49520](https://store.steampowered.com/app/49520/Borderlands_2/). Les autres entrées suivent le parcours générique. Une demande transmise ne garantit pas que le jeu a affiché une fenêtre.
+
+Pour conserver un diagnostic sur le Dell après reconnexion depuis le dossier du projet, utiliser les commandes suivantes.
+
+```sh
+mkdir -p build
+make check-rpm
+distributed-desktops doctor --bridge | tee build/bridge-0122.json
+distributed-desktops waypipe-check acer | tee build/waypipe-0122.json
+```
+
+Dans `runtime`, attendre `status=ok`, `o_tiling=active` et `delegated=true` si O-Tiling est actif. Le champ général `ready` vérifie la lecture des bureaux, indépendamment de la délégation. Un champ `borderlands_shortcut` nul indique un diagnostic distant trop ancien.
 
 ## Fenêtres Waypipe sur plusieurs écrans
 
-Pour cette correction, mettre à jour le poste qui affiche les fenêtres (Dell) et rouvrir sa session GNOME. Le poste de lancement (Acer) peut conserver sa version pour ce correctif. Enregistrer le travail et quitter les applications importées avant la mise à jour.
+Le placement est géré sur le poste qui affiche les fenêtres (Dell). Enregistrer le travail et quitter les applications importées avant la mise à jour.
 
 **Avec O-Tiling** — Ouvrir **Ordinateurs → Acer → Fenêtres Waypipe**. La mention **Placement et taille gérés par O-Tiling** signale que le réglage automatique de notre extension est suspendu. La priorité s’applique tant que l’extension O-Tiling est active, même en mode flottant. L’activation annule aussi les ajustements en attente. Les commandes manuelles restent disponibles et la configuration des moniteurs reste indépendante.
 
@@ -124,7 +144,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.12.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.2-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -139,7 +159,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.2-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

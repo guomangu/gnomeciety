@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.1
+Version: 0.12.2
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -13,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.2-1
+- Diagnostic du Shell, coin actif multi-écran et démarrage Steam
+
 * Mon Dec 28 2026 Projet local <codex@localhost> - 0.12.1-1
 - Déléguer le placement automatique des fenêtres Waypipe à O-Tiling actif
 

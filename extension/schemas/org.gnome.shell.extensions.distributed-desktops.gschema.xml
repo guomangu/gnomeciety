@@ -13,5 +13,6 @@
     <key name="saved-layout" type="s"><default>''</default></key>
     <key name="rdp-send" type="as"><default>[]</default></key>
     <key name="rdp-receive" type="as"><default>[]</default></key>
+    <key name="corner-assist" type="b"><default>true</default></key>
   </schema>
 </schemalist>

@@ -14,7 +14,7 @@ import sys
 import threading
 
 from gi.repository import Gio, GLib
-from . import core, inbox, game
+from . import core, inbox, game, steam_launch
 
 LIMIT = 1024 * 1024
 APPS = {
@@ -149,11 +149,16 @@ def _dispatch(q, sync=None):
         if op == 'workspace.activate':
             return _bridge(q)
         if op == 'app.prepare':
-            _require_app(q['app'])
+            argv, _ = _require_app(q['app'])
+            shortcut = steam_launch.borderlands(argv)
+            if shortcut:
+                if q.get('allow_xwls') is not True:
+                    raise ValueError('GAME_XWAYLAND_MISSING')
+                steam_launch.check_ready()
             satellite = (q['app'] not in APPS and q.get('allow_xwls') is True
                          and bool(shutil.which('xwayland-satellite')))
             video = game.is_game(q['app']) and q.get('game_video') is True and game.video_available()
-            return {'ticket': core.prepare(dict(q, use_xwls=satellite)), 'use_xwls': satellite,
+            return {'ticket': core.prepare(dict(q, use_xwls=satellite, steam_shortcut=shortcut)), 'use_xwls': satellite,
                     'game_video': video}
         raise ValueError('DENIED')
 
@@ -475,14 +480,18 @@ def redeem(ticket):
     cmd, cwd = _require_app(app)
     if not os.getenv('WAYLAND_DISPLAY'):
         raise ValueError('BACKEND_MISSING')
-    if app == 'steam.desktop':
+    shortcut = steam_launch.borderlands(cmd)
+    if bool(q.get('steam_shortcut')) != shortcut:
+        raise ValueError('PROFILE_CHANGED')
+    if shortcut:
+        cmd = steam_launch.command()
+    if app == 'steam.desktop' or shortcut:
         if not os.getenv('DISPLAY'):
             raise ValueError('DISPLAY_BUSY')
-        if sp.run(['pgrep', '-u', str(os.getuid()), '-x', 'steam'],
-                  stdout=sp.DEVNULL, timeout=3).returncode != 1:
+        if steam_launch.running() is not False:
             raise ValueError('APP_ALREADY_RUNNING')
     env = os.environ.copy()
-    if app != 'steam.desktop':
+    if app != 'steam.desktop' and not shortcut:
         if not q.get('use_xwls') or app in APPS:
             env.pop('DISPLAY', None)
         env.pop('DBUS_SESSION_BUS_ADDRESS', None)

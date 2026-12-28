@@ -1061,3 +1061,39 @@ msgstr "Check the connection and fullscreen mode in Remmina."
 
 msgid "Placement et taille gérés par O-Tiling"
 msgstr "Placement and size managed by O-Tiling"
+
+msgid "Aperçu au coin supérieur gauche"
+msgstr "Top-left overview shortcut"
+
+msgid "Steam est déjà ouvert. Utilisez Jouer dans Steam ou choisissez Steam → Quitter avant de relancer depuis le catalogue."
+msgstr "Steam is already running. Select Play in Steam or use Steam → Exit before launching from the catalog."
+
+msgid "Le raccourci nécessite Steam natif sur le poste distant."
+msgstr "This shortcut requires native Steam on the remote computer."
+
+msgid "Impossible de vérifier si Steam est ouvert sur le poste distant."
+msgstr "Could not check whether Steam is running on the remote computer."
+
+msgid "Vérifiez la présence de xwayland-satellite sur les deux ordinateurs."
+msgstr "Check that xwayland-satellite is installed on both computers."
+
+msgid "Raccourci Steam de Borderlands 2 reconnu"
+msgstr "Borderlands 2 Steam shortcut detected"
+
+msgid "Steam est déjà ouvert sur le poste distant."
+msgstr "Steam is already running on the remote computer."
+
+msgid "Mettez à jour le compagnon et rouvrez la session GNOME."
+msgstr "Update the companion and sign back into GNOME."
+
+msgid "O-Tiling et le placement Waypipe ne sont pas synchronisés. Rouvrez la session GNOME."
+msgstr "O-Tiling and Waypipe placement are out of sync. Sign back into GNOME."
+
+msgid "État de l’extension indisponible"
+msgstr "Extension status unavailable"
+
+msgid "Ajustement Waypipe actif"
+msgstr "Waypipe fitting active"
+
+msgid "Extension chargée dans GNOME"
+msgstr "Extension loaded in GNOME"

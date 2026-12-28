@@ -206,3 +206,5 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 `screen-client` renvoie le nom du profil à l’extension locale pour reconnaître la fenêtre Remmina. La réponse SSH de `display.connect` reste limitée à l’état de la demande.
 
 `waypipe_sessions.py` suit les groupes locaux démarrés par le compagnon. `IsWaypipeClient` vérifie que le processus Wayland local appartient à une session suivie et exécute le même binaire. La méthode renvoie un booléen, sans associer la fenêtre à un profil distant. Voir [le contrat](../docs/bus.xml).
+
+`bridge_doctor.py` rapporte la version chargée et la délégation indépendamment du partage de bureaux. `steam_launch.py` reconnaît les raccourcis natifs locaux pour le jeu 49520, vérifie Steam et Xwayland Satellite et reconstruit une commande fixe. `waypipe-check` expose la détection et l’état de Steam sans transmettre les chemins ou les commandes.
