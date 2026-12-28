@@ -108,3 +108,19 @@ class RoundTrip(unittest.TestCase):
         self.assertFalse(self.attempt())
         self.assertEqual(self.targets, ["private-destination"])
         self.assertNotIn("return", self.reports)
+
+    def test_decline_return(self):
+        self.ask = lambda *_: not self.targets
+        self.check_return_refused()
+        self.assertEqual(self.reports["return"]["state"], "CANCELLED")
+
+    def test_changed_target_during_return_prompt(self):
+        def confirm(*args):
+            if self.targets:
+                self.ids.reverse()
+                self.revision += 1
+            return True
+
+        self.ask = confirm
+        self.check_return_refused()
+        self.assertEqual(self.reports["return"]["state"], "STALE_WORKSPACE")
