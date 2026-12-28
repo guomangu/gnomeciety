@@ -27,6 +27,8 @@ with tempfile.TemporaryDirectory() as home:
         report = json.loads(run(binary, "doctor", "--json"))
         assert report["schema"] == 1 and home not in json.dumps(report)
         assert report["preflight"]["schema"] == 1
+        check = json.loads(run(binary, "check-host", "acer", "--connect"))
+        assert check["ready"] and check["peer"] == "simulated"
         demo = json.loads(run(binary, "demo"))
         assert demo["before"] == "w1" and demo["after"] == "w2"
         hello = run(binary, "peer", "--stdio", input='{"v":1,"op":"hello","id":"test"}\n')

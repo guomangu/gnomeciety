@@ -22,9 +22,13 @@ class Offline(unittest.TestCase):
                          DD_SIMULATE="0")
         env.start()
         self.addCleanup(env.stop)
+        self.control = str(Path(tmp.name) / "control")
+        self.waypipe = str(Path(tmp.name) / "waypipe")
+        for path in (self.control, self.waypipe):
+            Path(path).touch(mode=0o600)
         self.host = dict(name="Machine", address="192.168.250.2", interface="eth0",
-                         user="demo", permissions=["app.prepare"], control_key="/keys/a",
-                         waypipe_key="/keys/b")
+                         user="demo", permissions=["app.prepare"], control_key=self.control,
+                         waypipe_key=self.waypipe)
         self.config = dict(schema=1, hosts={"node": self.host},
                            peer_permissions={"controller": ["app.prepare"]})
         core.save_config(self.config)
@@ -32,7 +36,7 @@ class Offline(unittest.TestCase):
 
     def test_config_rollback(self):
         for invalid in [dict(password="invalid"), dict(allow_fallback=True), dict(address="100.64.0.1"),
-                        dict(address="203.0.113.1"), dict(waypipe_key="/keys/a")]:
+                        dict(address="203.0.113.1"), dict(waypipe_key=self.control)]:
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 core.save_config(dict(self.config, hosts={"node": dict(self.host, **invalid)}))
             self.assertEqual(core.config(), self.config)
@@ -122,7 +126,7 @@ class Offline(unittest.TestCase):
                     backend._ssh(self.host)
             if not backend._planner().is_file():
                 return
-            for interactive, key in [(False, "/keys/a"), (True, "/keys/b")]:
+            for interactive, key in [(False, self.control), (True, self.waypipe)]:
                 args = backend._ssh(self.host, interactive)
                 self.assertIn("-oStrictHostKeyChecking=yes", args)
                 self.assertIn("-a", args)
@@ -139,11 +143,23 @@ class Offline(unittest.TestCase):
                 "dd.backend._exchange", new=AsyncMock(return_value=response)) as exchange:
             request = dict(v=1, id="status", op="status")
             self.assertEqual(backend.call("node", request), response)
-            self.assertIn("/keys/a", exchange.await_args.args[0])
+            self.assertIn(self.control, exchange.await_args.args[0])
             route.assert_called_once()
             with self.assertRaisesRegex(ValueError, "DENIED"):
                 backend.call("node", self.launch)
             exchange.assert_awaited_once()
+
+    @unittest.skipUnless(backend._planner().is_file(), "Compiler avec make native")
+    def test_direct_launch_rejects_missing_shared_or_public_identity(self):
+        Path(self.waypipe).unlink()
+        with self.assertRaisesRegex(ValueError, "DENIED"):
+            backend._ssh(self.host)
+        os.link(self.control, self.waypipe)
+        with self.assertRaisesRegex(ValueError, "DENIED"):
+            backend._ssh(self.host)
+        Path(self.control).chmod(0o644)
+        with self.assertRaisesRegex(ValueError, "DENIED"):
+            backend._ssh(self.host, operation="status")
 
     def test_changed_host_key(self):
         proc = Mock(returncode=255, communicate=AsyncMock())

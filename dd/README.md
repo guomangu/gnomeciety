@@ -56,3 +56,5 @@ le transport SSH est indisponible. La simulation reste autonome. Renseigner
 une identité de contrôle absolue et, pour `app.prepare`, une seconde
 identité Waypipe distincte. Le service ne crée aucune clé et n’approuve
 aucune empreinte.
+
+readiness.py prépare check-host. Le contrôle passif appelle le constructeur d’arguments et vérifie la route sans démarrer SSH. --connect négocie les capacités du canal de contrôle. Les métadonnées des identités sont aussi vérifiées dans backend.py lors des appels directs. Un refus de préparation produit un rapport sans adresse ni chemin.

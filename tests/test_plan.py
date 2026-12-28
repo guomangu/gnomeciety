@@ -86,3 +86,16 @@ class SSHPlanTests(unittest.TestCase):
                      encode(mode="unknown"), encode(user="-bad"), encode(interface="eth\x000")]:
             with self.subTest(data=data):
                 self.reject(data)
+
+    def test_openssh_effective_options(self):
+        # -G resolves options locally and exits before connecting.
+        args = self.plan(control_key="/dev/null")
+        result = subprocess.run(["ssh", "-G", *args], check=True, text=True,
+                                capture_output=True, timeout=3)
+        options = dict(line.split(" ", 1) for line in result.stdout.splitlines() if " " in line)
+        for name in ("batchmode", "identitiesonly", "stricthostkeychecking"):
+            self.assertIn(options[name], ("yes", "true"))
+        for name in ("forwardagent", "updatehostkeys"):
+            self.assertIn(options[name], ("no", "false"))
+        self.assertEqual(options["bindinterface"], "eth0")
+        self.assertEqual(options["hostname"], "192.168.250.2")

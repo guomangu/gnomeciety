@@ -1,6 +1,6 @@
-# Ordinateurs pour GNOME 51 · 0.2.0 expérimentale
+# Ordinateurs pour GNOME 51 · 0.3.0 expérimentale
 
-Ouvrir une application sur un autre poste personnel et piloter ses bureaux depuis le menu GNOME. **Tests hors ligne uniquement.** Le compagnon utilise Python et Gio avec une sonde Rust. Les deux seuls adaptateurs de lancement sont Calculatrice GNOME et Steam natif. La connexion et la fermeture de Remmina ou Moonlight restent manuelles. Aucune garantie de capture isolée, de son ou de performances. Garder la capture désactivée tant que la source reste incertaine.
+Ouvrir une application sur un autre poste personnel et piloter ses bureaux depuis le menu GNOME. **Bus privé validé sur le Dell avec des hôtes simulés. Essai sur deux postes en attente.** Le compagnon utilise Python et Gio avec une sonde et une politique de transport SSH en Rust. Les deux seuls adaptateurs de lancement sont Calculatrice GNOME et Steam natif. La connexion et la fermeture de Remmina ou Moonlight restent manuelles. Aucune garantie de capture isolée, de son ou de performances. Garder la capture désactivée tant que la source reste incertaine.
 
 Depuis la racine, compiler la sonde puis lancer le diagnostic sans installation ni machine distante
 
@@ -8,6 +8,7 @@ Depuis la racine, compiler la sonde puis lancer le diagnostic sans installation 
 make native
 ./distributed-desktops doctor --json
 ./distributed-desktops demo
+DD_SIMULATE=1 ./distributed-desktops check-host acer --connect
 make check
 make package
 ```

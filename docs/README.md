@@ -1,6 +1,7 @@
 # Guide des postes et dépannage
 
 ## Premier essai
+Après configuration, utiliser le [contrôle de préparation](../README.fr.md#vérifier-un-pair-configuré) avant une première activation.
 
 1. Sur chaque poste, exécuter `distributed-desktops doctor --json`. Vérifier la route avec `distributed-desktops doctor --route IP_PRIVÉE INTERFACE` en remplaçant les paramètres pour chaque sens. Attendre interface_matches et direct vrais. Aucun changement de disposition, pare-feu, VPN ou pilote.
 2. Comparer sur l’Acer `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` à l’empreinte présentée au Dell pour la même clé. Utiliser uniquement une identité déjà vérifiée dans known_hosts. Le compagnon ignore ~/.ssh/config. Les clés privées de contrôle et Waypipe restent sur le Dell. Déverrouiller les clés dans l’agent local si nécessaire.

@@ -10,6 +10,8 @@ build: native
 
 check: build
 	cargo test --frozen
+	cargo fmt --check
+	cargo clippy --frozen --all-targets -- -D warnings
 	for file in extension/*.js; do node --check "$$file" || exit 1; done
 	msgfmt --check -o /dev/null extension/po/en.po
 	desktop-file-validate data/*.desktop
@@ -23,8 +25,8 @@ package: check
 	mkdir -p dist
 	cp build/distributed-desktops@example.org.shell-extension.zip dist/
 	rpmbuild -bb --define "_tmppath $(CURDIR)/build" --define "_topdir $(CURDIR)/build/rpm" --define "stage $(CURDIR)/build/usr" packaging/distributed-desktops.spec
-	cp build/rpm/RPMS/$$(uname -m)/distributed-desktops-0.2.0-1*.$$(uname -m).rpm dist/
-	cd dist && sha256sum distributed-desktops-0.2.0-1*.$$(uname -m).rpm distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
+	cp build/rpm/RPMS/$$(uname -m)/distributed-desktops-0.3.0-1*.$$(uname -m).rpm dist/
+	cd dist && sha256sum distributed-desktops-0.3.0-1*.$$(uname -m).rpm distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
 
 dry-run: native
 	python3 packaging/user.py preview

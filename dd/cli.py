@@ -30,6 +30,8 @@ def parser():
     p.add_argument("--json", action="store_true")
     p.add_argument("--route", nargs=2, metavar=("IP", "INTERFACE"))
     command("diagnostics").add_argument("action", choices=["export"])
+    command("check-host", "host").add_argument("--connect", action="store_true",
+        help="Tester explicitement le protocole de contrôle SSH, sans lancement")
     command("backup", "file")
     command("demo")
     command("configure", "file").add_argument("--apply", action="store_true")
@@ -59,6 +61,9 @@ def parser():
 
 
 def run(a):
+    if a.cmd == "check-host":
+        from .readiness import inspect
+        return inspect(a.host, a.connect)
     if a.cmd in ("doctor", "diagnostics"):
         from .doctor import report, route
         data = report()
@@ -128,7 +133,10 @@ def main():
         if a.cmd in ("peer", "redeem"):
             from . import backend
             return backend.peer() if a.cmd == "peer" else backend.redeem(a.ticket)
-        print(json.dumps(run(a), ensure_ascii=False, indent=2))
+        result = run(a)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if a.cmd == "check-host" and not result["ready"]:
+            return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         print(str(exc), file=sys.stderr)
         return 1

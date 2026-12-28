@@ -15,3 +15,5 @@ Les tests de liaison simulent sysfs et une route illisible indépendamment.
 `test_plan.py` vérifie les arguments SSH et les refus du planificateur Rust par
 ses flux standard, sans exécuter SSH. Lancer `make native` avant la suite Python.
 Sans binaire dans `target/release`, ces tests sont ignorés.
+
+test_readiness.py couvre le refus avant connexion et la négociation entre deux processus avec des commandes locales temporaires remplaçant ip, ssh-keygen et ssh. test_plan.py fait aussi interpréter les options par ssh -G sans connexion réseau.

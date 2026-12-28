@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import shutil
 import subprocess as sp
 import sys
@@ -121,6 +122,16 @@ def _route(h):
         raise ValueError('ROUTE_MISMATCH')
 
 
+def identity(path):
+    try:
+        info = Path(path).stat()
+    except OSError:
+        return "missing"
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        return "unsafe"
+    return "available" if os.access(path, os.R_OK) else "unreadable"
+
+
 def _planner():
     root = Path(__file__).resolve().parents[1]
     binary = root / 'dd-preflight'
@@ -134,9 +145,16 @@ def _ssh(h, interactive=False, operation='app.prepare'):
     if not binary.is_file():
         raise ValueError('BACKEND_MISSING')
     control, waypipe = h.get('control_key', ''), h.get('waypipe_key', '')
-    if not control or ((interactive or operation == 'app.prepare') and
-                       (not waypipe or os.path.realpath(control) == os.path.realpath(waypipe))):
+    if not control or identity(control) != "available":
         raise ValueError('DENIED')
+    if interactive or operation == 'app.prepare':
+        if not waypipe or identity(waypipe) != "available":
+            raise ValueError('DENIED')
+        try:
+            if os.path.samefile(control, waypipe):
+                raise ValueError('DENIED')
+        except OSError:
+            raise ValueError('DENIED') from None
     fields = ['waypipe' if interactive else 'control', h['address'], h['interface'],
               h['user'], 'wan' if h.get('wan_enabled') else 'lan', control, waypipe,
               operation, ','.join(h['permissions'])]

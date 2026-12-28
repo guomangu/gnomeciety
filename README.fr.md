@@ -8,7 +8,7 @@ sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell i
 # Machine hôte Acer
 sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-server-Xwayland
 # Pour construire, tester et empaqueter depuis les sources
-sudo dnf install make gettext rpm-build nodejs desktop-file-utils rust cargo gcc
+sudo dnf install make gettext rpm-build nodejs desktop-file-utils rust cargo gcc rustfmt clippy
 # Sondes X11 et VA-API facultatives
 sudo dnf install xdpyinfo libva-utils
 # Si un client RDP est nécessaire
@@ -23,8 +23,8 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.2.0-1*.rpm
-sudo dnf install ./dist/distributed-desktops-0.2.0-1.um45.x86_64.rpm
+rpm -qpl dist/distributed-desktops-0.3.0-1*.rpm
+sudo dnf install ./dist/distributed-desktops-0.3.0-1.um45.x86_64.rpm
 ```
 
 Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.
@@ -56,3 +56,9 @@ make check-session
 ```
 
 Adapter l’adresse et l’interface si le câblage change. Le fichier local ignoré par Git ne contient ni adresse ni nom d’interface. Les champs carrier et speed_mbps indiquent le lien physique. Une route indisponible reste indéterminée. Le test isolé lance deux hôtes simulés et un bus temporaire, sans toucher au Shell. Il ne teste ni le serveur SSH Acer ni les flux vidéo.
+
+## Vérifier un pair configuré
+
+Depuis le dépôt construit, exécuter `./distributed-desktops check-host acer`. Le contrôle local ne contacte pas le pair. Il vérifie les outils, les métadonnées des identités, la présence d’une entrée dans le known_hosts personnel, la politique native et la route. Les fichiers d’identité attendus appartiennent au compte courant avec droits privés. Le résultat listed indique une entrée existante, sans certifier son authenticité.
+
+Après vérification indépendante de l’empreinte, installation du compagnon et configuration des deux postes suivant le [guide](docs/README.md), `./distributed-desktops check-host acer --connect` envoie uniquement hello et status sur le canal SSH de contrôle. Il compare les capacités déclarées aux droits demandés. Le code 2 indique un prérequis manquant ou un refus. Aucune clé créée, aucune application lancée. Une réponse positive ne valide ni la seconde clé Waypipe ni la capture. DD_SIMULATE=1 est réservé aux essais fictifs.

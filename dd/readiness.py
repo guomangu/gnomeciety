@@ -1,0 +1,75 @@
+"""Read-only host checks. The default never opens a connection to a peer."""
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+
+from . import backend, core, doctor
+
+REMOTE = {"catalog.list", "workspaces.list", "workspace.activate", "app.prepare"}
+ERRORS = {"HOST_OFFLINE", "HOST_KEY_CHANGED", "ROUTE_MISMATCH", "BACKEND_MISSING",
+          "DENIED", "INVALID_MESSAGE", "UNKNOWN_OUTCOME", "SESSION_LOCKED"}
+
+
+def known_host(address):
+    file = Path.home() / ".ssh/known_hosts"
+    if not file.is_file():
+        return "missing"
+    result = doctor.run("ssh-keygen", "-F", address, "-f", str(file))
+    if result is None or result.returncode not in (0, 1):
+        return "unknown"
+    return "listed" if result.returncode == 0 else "missing"
+
+
+def inspect(host_id, connect=False):
+    result = {"schema": 1, "peer": "not_contacted", "checks": {}, "ready": False}
+    try:
+        host = core.hosts().get(host_id)
+    except (ValueError, OSError):
+        return dict(result, error="INVALID_CONFIG")
+    if not host:
+        return dict(result, error="HOST_NOT_CONFIGURED")
+    simulated = host.get("simulated", False)
+    result["simulation"] = simulated
+    result["mode"] = "simulation" if simulated else "private_wan" if host.get("wan_enabled") else "lan"
+    requested = REMOTE.intersection(host["permissions"])
+    result["requested"] = sorted(requested)
+    checks = result["checks"]
+    if not simulated:
+        checks["ssh"] = "available" if shutil.which("ssh") else "missing"
+        checks["control_key"] = backend.identity(host["control_key"])
+        checks["known_hosts"] = known_host(host["address"])
+        if "app.prepare" in requested:
+            checks["waypipe"] = "available" if shutil.which("waypipe") else "missing"
+            checks["waypipe_key"] = backend.identity(host["waypipe_key"])
+            if checks["control_key"] == checks["waypipe_key"] == "available":
+                try:
+                    if os.path.samefile(host["control_key"], host["waypipe_key"]):
+                        checks["waypipe_key"] = "shared_identity"
+                except OSError:
+                    checks["waypipe_key"] = "unknown"
+        try:
+            backend._ssh(host, operation="status")
+            checks["transport"] = "available"
+        except (ValueError, OSError, subprocess.SubprocessError, TimeoutError, KeyError, TypeError, IndexError):
+            checks["transport"] = "unavailable"
+    if not all(value in ("listed", "available") for value in checks.values()):
+        return dict(result, error="PREREQUISITES")
+    if not connect:
+        return dict(result, ready=True)
+    try:
+        response = backend.call(host_id, {"op": "status", "id": secrets.token_hex(12), "v": 1})
+        caps = response.get("capabilities")
+        if (response.get("ok") is not True or not isinstance(caps, list)
+                or not all(isinstance(cap, str) for cap in caps)):
+            raise ValueError("INVALID_MESSAGE")
+    except (ValueError, OSError, subprocess.SubprocessError, TimeoutError) as exc:
+        code = str(exc)
+        return dict(result, peer="failed", error=code if code in ERRORS else "UNKNOWN_OUTCOME")
+    missing = sorted(requested.difference(caps))
+    result.update(peer="simulated" if simulated else "responded",
+                  effective=sorted(requested.intersection(caps)), missing=missing)
+    if missing:
+        return dict(result, error="MISSING_PERMISSIONS")
+    return dict(result, ready=True)
