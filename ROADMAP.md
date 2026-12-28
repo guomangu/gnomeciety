@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T00:07:33+01:00_
+_Dernière mise à jour : 2026-12-29T00:17:33+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Le Dell exposait la 0.12.0. Session graphique, transport et privilèges indisponibles ici. Reprendre après installation 0.12.2 sur les deux postes avec doctor --bridge, waypipe-check acer, survol du moniteur externe et lancement depuis le catalogue selon docs/ASSISTANT.md.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Commandes des fenêtres et Steam déjà ouvert** (`IN_PROGRESS` — 2026-12-29T00:17:33+01:00)
+  - Vérifier la gestion du moniteur virtuel et traiter le lancement du jeu depuis le catalogue quand Steam tourne.
