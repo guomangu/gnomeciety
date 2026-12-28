@@ -26,6 +26,8 @@ with tempfile.TemporaryDirectory() as home:
         assert native.is_file() and os.access(native, os.X_OK)
         report = json.loads(run(binary, "doctor", "--json"))
         assert report["schema"] == 1 and home not in json.dumps(report)
+        assert report["installation"] == "user"
+        assert run(binary, "--version").strip() == "distributed-desktops " + report["version"]
         assert report["preflight"]["schema"] == 1
         check = json.loads(run(binary, "check-host", "acer", "--connect"))
         assert check["ready"] and check["peer"] == "simulated"

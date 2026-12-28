@@ -10,7 +10,7 @@ sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell i
 # Machine hôte Acer
 sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-server-Xwayland
 # Pour construire, tester et empaqueter depuis les sources
-sudo dnf install make gettext rpm-build nodejs desktop-file-utils rust cargo gcc rustfmt clippy
+sudo dnf install make gettext rpm-build cpio nodejs desktop-file-utils rust cargo gcc rustfmt clippy
 # Sondes X11 et VA-API facultatives
 sudo dnf install xdpyinfo libva-utils
 # Si un client RDP est nécessaire
@@ -25,9 +25,11 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.5.0-1*.rpm
-sudo dnf install ./dist/distributed-desktops-0.5.0-1.um45.x86_64.rpm
+rpm -qpl dist/distributed-desktops-0.5.1-1*.rpm
+make install-rpm && make check-rpm
 ```
+
+make install-rpm utilise le RPM déjà construit pour cette version et cette architecture, vérifie son empreinte puis invoque sudo dnf install et contrôle la version réellement exécutée. make check-rpm est en lecture seule. En cas d’erreur, voir [le contrôle des versions](docs/BASCULE.md#contrôle-des-versions). Après mise à jour d’un service actif, le redémarrer dans la session utilisateur.
 
 Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.
 
@@ -35,7 +37,7 @@ Fermer et rouvrir la session de test après installation. Sur chaque poste
 
 ```sh
 systemctl --user daemon-reload
-systemctl --user start distributed-desktops.service
+systemctl --user restart distributed-desktops.service
 gnome-extensions enable distributed-desktops@example.org
 distributed-desktops hosts list
 ```

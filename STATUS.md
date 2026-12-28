@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 71 tests Python et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 78 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Mise à niveau 0.5.0 et bascule réelle à valider.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Mise à niveau des postes et bascule réelle à valider.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -35,8 +35,10 @@ Les résultats locaux build/connexion-reelle.json et build/applications-acer.jso
 
 Après réouverture de la session graphique Acer, build/test-bureaux-acer.log contient une liste réelle de révision 1. Le bureau 1 est actif avec deux fenêtres, le bureau 2 inactif et vide. L’objet du pont répond. Ne pas conserver ni réutiliser les identifiants de ce relevé. La lecture locale du profil Dell indique read vrai et activate faux. Aucun droit réel modifié.
 
-## Bascule 0.5.0
+## Bascule et installation 0.5.1
 
-Le nouvel aperçu a été exercé hors ligne sur les données du relevé, sans appel distant. La suite exécute la confirmation et le retour via le service sur tubes Gio, le menu dans GJS avec acteurs simulés et les droits dans des profils temporaires. Le RPM extrait passe le test d’appairage local. make check-session et make check-ui exigent un terminal autorisant les sockets et l’affichage. La version 0.5.0 n’a pas été déployée sur les deux postes. Prochaine preuve attendue selon [la recette](docs/BASCULE.md), accord de l’hôte, aller-retour observé et vérification de Remmina. Revue des README locaux et des index effectuée.
+Le fichier build/apercu-acer.json confirme la prévisualisation du bureau 2 depuis le bureau 1 avec local_permission false. build/bascule-acer.json est vide. La CLI a rejeté les deux commandes avant exécution. Le RPM Dell et /usr/bin/distributed-desktops correspondent à 0.4.0 alors que le dépôt et le RPM extrait 0.5.0 comportent les commandes. Le journal DNF accessible confirme 0.4.0 sans expliquer l’absence de mise à niveau. Version Acer à contrôler indépendamment. Aucun droit ni service réel modifié.
 
-Le service reste en Python/Gio avec politique SSH native Rust. Registre local insuffisant pour zbus et tracing, notamment async-trait et tracing-attributes.
+make check-rpm signale l’écart sur le Dell. make package teste désormais l’exécutable du RPM extrait, la version et les commandes workspace-access et switch. Le programme de mise à jour est testé avec une transaction simulée, jamais avec sudo réel. Les empreintes du RPM et du ZIP sont vérifiées. Revue des README des modules, des tests et des guides effectuée. Pour la reprise, voir [le guide](docs/BASCULE.md). En 0.5.1 comme en 0.5.0, la bascule avec confirmation a été testée par Gio sur hôtes simulés. Le rendu réel du menu et le changement de bureau sur Acer restent à valider.
+
+Le service utilise Python/Gio avec une politique SSH native Rust. Registre local incomplet pour zbus et tracing.

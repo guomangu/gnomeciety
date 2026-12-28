@@ -1,8 +1,10 @@
-# Ordinateurs pour GNOME 51 · 0.5.0 expérimentale
+# Ordinateurs pour GNOME 51 · 0.5.1 expérimentale
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.5.0](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.5.1](README.fr.md)
 
 Ouvrir une application sur un autre poste personnel et piloter ses bureaux depuis le menu GNOME. **SSH, catalogue et lecture des bureaux validés entre Dell et Acer. La bascule réelle reste à tester.** Le compagnon utilise Python et Gio avec une sonde et une politique de transport SSH en Rust. Les deux seuls adaptateurs de lancement sont Calculatrice GNOME et Steam natif. La connexion et la fermeture de Remmina ou Moonlight restent manuelles. Aucune garantie de capture isolée, de son ou de performances. Garder la capture désactivée tant que la source reste incertaine.
+
+Pour comparer le RPM installé et la commande système à ce dépôt, lancer `make check-rpm`. Une compilation ne remplace pas le paquet installé.
 
 Depuis la racine, compiler la sonde puis lancer le diagnostic sans installation ni machine distante
 

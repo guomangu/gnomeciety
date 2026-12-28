@@ -1,4 +1,6 @@
-.PHONY: check-ui native build check check-session package install-user uninstall-user dry-run
+.PHONY: check-rpm install-rpm check-ui native build check check-session package install-user uninstall-user dry-run
+VERSION := $(shell python3 -c 'from dd import __version__; print(__version__)')
+RPMFILE = distributed-desktops-$(VERSION)-1$(shell rpm --eval '%{?dist}').$(shell uname -m).rpm
 export CARGO_TARGET_DIR := $(CURDIR)/target
 native:
 	cargo build --release --frozen --bin dd-preflight
@@ -18,6 +20,7 @@ check: build
 	$(PREFS_TEST) --import-only
 	python3 -m unittest discover -s tests -v
 	python3 packaging/smoke.py
+	python3 packaging/check_verify.py
 	python3 packaging/pair_smoke.py
 
 check-session: build
@@ -27,8 +30,15 @@ package: check
 	mkdir -p dist
 	cp build/distributed-desktops@example.org.shell-extension.zip dist/
 	rpmbuild -bb --define "_tmppath $(CURDIR)/build" --define "_topdir $(CURDIR)/build/rpm" --define "stage $(CURDIR)/build/usr" packaging/distributed-desktops.spec
-	cp build/rpm/RPMS/$$(uname -m)/distributed-desktops-0.5.0-1*.$$(uname -m).rpm dist/
-	cd dist && sha256sum distributed-desktops-0.5.0-1*.$$(uname -m).rpm distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
+	cp build/rpm/RPMS/$$(uname -m)/$(RPMFILE) dist/
+	python3 packaging/verify.py archive dist/$(RPMFILE)
+	cd dist && sha256sum $(RPMFILE) distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
+
+check-rpm:
+	python3 packaging/verify.py installed
+
+install-rpm:
+	python3 packaging/verify.py install dist/$(RPMFILE)
 
 dry-run: native
 	python3 packaging/user.py preview

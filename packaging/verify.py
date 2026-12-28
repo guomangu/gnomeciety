@@ -1,0 +1,98 @@
+"""Verify the actual RPM payload and the command selected by PATH independently."""
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from dd import __version__ as VERSION
+
+NAME = "distributed-desktops"
+SYSTEM = Path("/usr/bin") / NAME
+RPM = "/usr/bin/rpm"
+
+
+def output(*args, **kwargs):
+    result = subprocess.run(args, capture_output=True, text=True, timeout=15, **kwargs)
+    return result.stdout.strip() if not result.returncode else ""
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def cli(binary):
+    with tempfile.TemporaryDirectory() as home:
+        env = dict(HOME=home, XDG_CONFIG_HOME=home, XDG_RUNTIME_DIR=home,
+                   PATH="/usr/bin:/bin", LC_ALL="C.UTF-8")
+        require(output(binary, "--version", env=env) == f"{NAME} {VERSION}",
+                f"Version CLI incorrecte pour {binary}")
+        for action in ("workspace-access", "switch"):
+            help_text = output(binary, action, "--help", env=env)
+            require(f"{NAME} {action}" in help_text, f"Commande absente : {action}")
+
+
+def installed():
+    selected = shutil.which(NAME)
+    version = output(RPM, "-q", "--qf", "%{VERSION}", NAME)
+    print(f"Version attendue {VERSION} · RPM {version or 'absent'} · commande {selected or 'absente'}",
+          flush=True)
+    require(version == VERSION, "Le RPM installé diffère du dépôt. Vérifier la transaction DNF.")
+    require(selected and SYSTEM.is_file() and os.path.samefile(selected, SYSTEM),
+            "La commande du PATH ne correspond pas à /usr/bin/distributed-desktops.")
+    cli(SYSTEM)
+    print("Version du RPM et commandes système vérifiées.")
+
+
+def validate(path):
+    require(path.is_file() and not path.is_symlink(), "RPM local absent. Utiliser make package.")
+    meta = output(RPM, "-qp", "--qf", "%{NAME} %{VERSION} %{ARCH}", path)
+    require(meta == f"{NAME} {VERSION} {os.uname().machine}", "Nom, version ou architecture incorrects.")
+    with (ROOT / "Cargo.toml").open("rb") as src:
+        require(tomllib.load(src)["package"]["version"] == VERSION, "Versions Cargo et CLI différentes.")
+
+
+def archive(path):
+    # Only called for the RPM just built in this checkout.
+    validate(path)
+    with tempfile.TemporaryDirectory() as home:
+        root = Path(home)
+        payload = subprocess.check_output(["rpm2cpio", path], timeout=20)
+        subprocess.run(["cpio", "-id", "--quiet", "--no-absolute-filenames"], input=payload,
+                       cwd=root, timeout=20, check=True)
+        binary = root / "usr/bin" / NAME
+        require(binary.resolve().is_relative_to(root), "Lien du paquet hors du dossier extrait.")
+        cli(binary)
+        require((root / "usr/libexec" / NAME / "dd/switch.py").is_file(), "Module switch absent.")
+    print("Archive RPM extraite et commandes testées.")
+
+
+def install(path):
+    manifest = path.parent / "SHA256SUMS"
+    require(manifest.is_file() and path.is_file(), "Archive ou manifeste absent. Utiliser make package.")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    require(f"{digest}  {path.name}" in manifest.read_text().splitlines(),
+            "Empreinte du RPM incorrecte. Installation interrompue.")
+    validate(path)
+    print(f"Installation du RPM local non signé {path.name} ({digest})", flush=True)
+    subprocess.run(["sudo", "dnf", "install", str(path)], check=True)
+    installed()
+
+
+if __name__ == "__main__":
+    try:
+        if sys.argv[1:] == ["installed"]:
+            installed()
+        elif len(sys.argv) == 3 and sys.argv[1] in ("archive", "install"):
+            path = Path(sys.argv[2]).absolute()
+            (archive if sys.argv[1] == "archive" else install)(path)
+        else:
+            raise SystemExit("Utiliser make package, make check-rpm ou make install-rpm.")
+    except (OSError, subprocess.SubprocessError) as error:
+        raise SystemExit(f"Contrôle interrompu : {error}") from None
