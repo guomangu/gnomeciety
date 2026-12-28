@@ -1,4 +1,4 @@
-# Première connexion du Dell à l’Acer · 0.5.2
+# Première connexion du Dell à l’Acer · 0.5.3
 
 Cette recette vise deux sessions GNOME 51 du même propriétaire, Ultramarine 45 x86_64 et le câble existant. Seuls les paquets s’installent avec sudo. Garder les sessions déverrouillées. Aucun accès WAN, lancement distant ou changement de bureau n’est nécessaire. Les commandes supposent que l’accès SSH habituel à l’Acer fonctionne déjà.
 
@@ -15,6 +15,15 @@ connexion. Elle est distincte de celle de la clé de contrôle du Dell.
 Les droits entrants et l’option **Réglages → Autoriser le changement de bureau**
 restent à gérer sur l’Acer. Pour un profil déjà opérationnel, conserver
 les clés et suivre [la mise à jour](BASCULE.md).
+
+## Modifier un profil existant
+
+Dans Ordinateurs, ouvrir la ligne du profil existant. Sur le Dell, le champ
+de contrôle désigne la clé privée locale, par exemple `~/.ssh/dd-control`.
+Laisser Waypipe vide pour les bureaux et le catalogue, avec le lancement
+d’applications désactivé. Le compte SSH contient seulement le nom du compte
+distant. Saisir le nom de l’interface locale seule, sans adresse ni annotation.
+Le profil inverse sur l’Acer nécessiterait son propre appairage.
 
 ## 1. Acer · vérifier le serveur existant
 
@@ -52,8 +61,8 @@ distributed-desktops-pair client --id acer --name Acer --user guom \
   --address 192.168.250.2 --interface enp0s13f0u1 --key ~/.ssh/dd-control
 scp -F /dev/null -o BindInterface=enp0s13f0u1 -o StrictHostKeyChecking=yes \
   -o HostKeyAlgorithms=ssh-ed25519 -o ForwardAgent=no \
-  dist/distributed-desktops-0.5.2-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
-sha256sum dist/distributed-desktops-0.5.2-1.um45.x86_64.rpm
+  dist/distributed-desktops-0.5.3-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
+sha256sum dist/distributed-desktops-0.5.3-1.um45.x86_64.rpm
 ssh-keygen -E sha256 -lf ~/.ssh/dd-control.pub
 ```
 
@@ -63,13 +72,13 @@ Le transfert utilise l’accès personnel SSH existant et dépose deux fichiers 
 
 ```sh
 cd ~
-sha256sum distributed-desktops-0.5.2-1.um45.x86_64.rpm
+sha256sum distributed-desktops-0.5.3-1.um45.x86_64.rpm
 ```
 
 Comparer le condensat au Dell avant de continuer.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.5.2-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
+sudo dnf install ./distributed-desktops-0.5.3-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
 unset DD_SIMULATE
 distributed-desktops-pair host --id dell --source 192.168.250.1 --public-key ~/dd-control.pub
 ```

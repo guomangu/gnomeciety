@@ -64,7 +64,8 @@ readiness.py prépare check-host. Le contrôle passif appelle le constructeur d�
 `distributed-desktops profiles` lit les profils sortants locaux, sans afficher
 les droits entrants. Sa sortie contient les identifiants, adresses et chemins
 de clés et ne doit pas être jointe à un diagnostic. `save-host ID` attend
-sur stdin le profil complet en JSON UTF-8 (64 Kio maximum). Le mode
+sur stdin le profil complet en JSON UTF-8 (64 Kio maximum). Une valeur vide de `waypipe_key` est traitée comme une absence de clé.
+Le lancement d’applications exige toujours une clé distincte. Le mode
 `--replace` exige que le profil existe déjà. La création refuse les doublons.
 La modification prend le verrou avant lecture et remplace atomiquement le
 fichier validé. La dernière édition du même profil l’emporte. Les autres

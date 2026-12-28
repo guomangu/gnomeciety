@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.5.2
+Version: 0.5.3
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -13,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Mon Dec 28 2026 Projet local <codex@localhost> - 0.5.3-1
+- Validation des profils SSH dans les préférences GNOME.
+
 * Mon Dec 28 2026 Projet local <codex@localhost> - 0.5.2-1
 - Identité locale dans les préférences GNOME et la commande identity.
 

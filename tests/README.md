@@ -20,7 +20,7 @@ test_readiness.py couvre le refus avant connexion et la négociation entre deux 
 
 `test_profiles.py` exerce les commandes `profiles` et `save-host` avec un HOME
 et des répertoires XDG temporaires. Il contrôle les écritures concurrentes, les
-refus sans modification et la séparation des droits entrants et sortants.
+refus sans modification, le champ Waypipe vide avec ou sans lancement et la séparation des droits entrants et sortants.
 
 `prefs-smoke.js` charge les ressources GNOME Shell de la distribution,
 le module empaqueté et son schéma. Avec `--import-only`, aucune fenêtre

@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 100 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 105 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.2*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Bascule réelle à valider.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.3*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Bascule réelle à valider.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -51,3 +51,14 @@ l’aller-retour via `make essai-acer` dans la session du Dell.
 Le service utilise Python/Gio avec une politique SSH native Rust. Registre local incomplet pour zbus et tracing.
 
 La copie est simulée. Dans Codex, make check-ui demande une session graphique et make check-session échoue à la création du socket privé. Relancer les deux dans le terminal du Dell. Les README des modules et les guides de connexion et de mise à jour ont été revus.
+
+## Enregistrement GNOME 0.5.3
+
+La CLI 0.5.2 accepte la copie isolée du profil Acer avec la clé de contrôle seule.
+Un compte, une interface ou un champ Waypipe vide transmis explicitement pouvaient
+tous produire INVALID_CONFIG. La saisie ayant déclenché le message reste inconnue.
+En 0.5.3, création et édition sont testées avec widgets simulés GJS.
+Un essai GJS vers la CLI avec copie temporaire du profil et Waypipe vide
+préserve toutes les valeurs. Le RPM extrait et les empreintes sont vérifiés.
+Les README de l’extension, du compagnon, des tests et de la recette sont à jour.
+Vérifier à l’écran après mise à jour locale. L’essai accepte un pair 0.5.2.

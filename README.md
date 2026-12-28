@@ -1,7 +1,7 @@
-# Ordinateurs pour GNOME 51 · 0.5.2 expérimentale
+# Ordinateurs pour GNOME 51 · 0.5.3 expérimentale
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.5.2](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.5.3](README.fr.md)
 
 Ouvrir une application sur un autre poste personnel et piloter ses bureaux depuis le menu GNOME. **SSH, catalogue et lecture des bureaux validés entre Dell et Acer. La bascule réelle reste à tester.** Le compagnon utilise Python et Gio avec une sonde et une politique de transport SSH en Rust. Les deux seuls adaptateurs de lancement sont Calculatrice GNOME et Steam natif. La connexion et la fermeture de Remmina ou Moonlight restent manuelles. Aucune garantie de capture isolée, de son ou de performances. Garder la capture désactivée tant que la source reste incertaine.
 

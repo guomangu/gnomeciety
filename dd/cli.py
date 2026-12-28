@@ -116,6 +116,9 @@ def run(a):
         if os.getenv("DD_SIMULATE") == "1":
             raise ValueError("DENIED")
         host = read_profile(sys.stdin.buffer)
+        # A blank optional entry from an editor means no Waypipe identity.
+        if isinstance(host.get("waypipe_key"), str) and not host["waypipe_key"].strip():
+            del host["waypipe_key"]
         core.save_host(a.host, host, replace=a.replace)
         return {"saved": True}
     if a.cmd == "check-host":

@@ -25,7 +25,7 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.5.2-1*.rpm
+rpm -qpl dist/distributed-desktops-0.5.3-1*.rpm
 make install-rpm && make check-rpm
 ```
 

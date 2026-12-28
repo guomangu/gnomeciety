@@ -21,7 +21,7 @@ Depuis la racine, lancer les tests simulés sans contact réseau avec
 
 Depuis le terminal GNOME du Dell à la racine du projet, exécuter
 `unset DD_SIMULATE` puis `make essai-acer`. Le prévol vérifie le RPM
-du Dell, la version du compagnon Acer et ses droits sur le LAN.
+du Dell, la version du compagnon Acer et ses droits sur le LAN. Le Dell 0.5.3 accepte aussi un Acer 0.5.2 pour cet essai.
 Le test propose le bureau 1 ou le 2 si le premier est actif.
 Avec un seul bureau, il s’arrête sans action. Pour imposer une cible,
 utiliser `python3 -m recette.cli --target 1`.

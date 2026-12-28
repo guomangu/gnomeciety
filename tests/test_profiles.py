@@ -49,6 +49,16 @@ class Profiles(unittest.TestCase):
             self.assertEqual(self.success("profiles"), {"hosts": expected})
             self.assertEqual(core.config(), dict(self.initial, hosts=expected))
 
+    def test_blank_waypipe_entry(self):
+        for blank in ("", "  "):
+            host = dict(self.host, waypipe_key=blank)
+            self.success("save-host", "existing", "--replace", data=json.dumps(host))
+            self.assertEqual(core.config(), self.initial)
+            host["permissions"] = ["app.prepare"]
+            failure = self.cli("save-host", "existing", "--replace", data=json.dumps(host))
+            self.assertNotEqual(failure.returncode, 0)
+            self.assertEqual(core.config(), self.initial)
+
     def test_rejections_leave_configuration_intact(self):
         host = json.dumps(self.host)
         for args, data, error in [
