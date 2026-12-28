@@ -7,7 +7,7 @@ import secrets
 import sqlite3
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 
@@ -92,13 +92,16 @@ def config():
 
 
 @contextmanager
-def _edit():
+def _edit(*, skip_unchanged=False):
     path = _file()
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with path.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         data = config()
+        before = json.dumps(data) if skip_unchanged else None
         yield data
+        if skip_unchanged and json.dumps(data) == before:
+            return
         payload = json.dumps(check_config(data), ensure_ascii=False, indent=2)
         fd, name = tempfile.mkstemp(dir=path.parent)
         try:
@@ -126,6 +129,31 @@ def save_host(host_id, host, replace=False):
         _require(not exists or replace, "HOST_EXISTS")
         _require(exists or not replace, "HOST_NOT_CONFIGURED")
         data["hosts"][host_id] = host
+
+
+def workspace_access(direction, identity, action):
+    """Inspect or change only workspace activation for an existing identity."""
+    _require(os.getenv("DD_SIMULATE") != "1", "DENIED")
+    _require(direction in ("incoming", "outgoing") and _id(identity)
+             and action in ("show", "allow", "deny"))
+    with (nullcontext(config()) if action == "show" else _edit(skip_unchanged=True)) as data:
+        if direction == "incoming":
+            grants = data.get("peer_permissions", {}).get(identity)
+        else:
+            grants = data["hosts"].get(identity, {}).get("permissions")
+        _require(grants is not None, "HOST_NOT_CONFIGURED")
+        read = "workspaces.list" in grants
+        permission = "workspace.activate"
+        previous = permission in grants
+        if action == "allow":
+            _require(read, "DENIED")
+            if not previous:
+                grants.append(permission)
+        elif action == "deny":
+            grants[:] = [grant for grant in grants if grant != permission]
+        active = permission in grants
+        return dict(direction=direction, identity=identity, read=read,
+                    activate=active, changed=active != previous)
 
 
 def hosts():
