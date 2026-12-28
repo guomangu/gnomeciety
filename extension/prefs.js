@@ -1,3 +1,4 @@
+import {machines} from './machines.js';
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
@@ -6,7 +7,8 @@ import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Ex
 export default class Preferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
-        const page = new Adw.PreferencesPage();
+        machines(window);
+        const page = new Adw.PreferencesPage({title: _('Réglages'), icon_name: 'preferences-system-symbolic'});
         window.add(page);
         const local = new Adw.PreferencesGroup({
             title: _('Sur cet ordinateur'),
