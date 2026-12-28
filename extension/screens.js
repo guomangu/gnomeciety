@@ -113,6 +113,61 @@ export function matchMonitor(output, monitors) {
         m.width === output.width && m.height === output.height);
 }
 
+// Explicit, one-shot controls for the focused virtual-display window only.
+// No grab, focus change, window tracking or attempt to override a tiler.
+function addWindowActions(menu, outputs) {
+    const display = global.display;
+    const win = display.get_focus_window();
+    const normal = () => win && win.get_window_type() === Meta.WindowType.NORMAL &&
+        !win.minimized && !win.is_skip_taskbar() && !win.is_fullscreen() && !win.get_transient_for();
+    if (!normal())
+        return;
+
+    const source = win.get_monitor();
+    const monitors = Main.layoutManager.monitors;
+    const output = outputs.find(o => o.virtual && o.names.length === 1 &&
+        matchMonitor(o, monitors)?.index === source);
+    if (!output)
+        return;
+    const target = matchMonitor(output, monitors);
+    const maximized = win.is_maximized();
+    const availableArea = () => {
+        const area = win.get_work_area_for_monitor(source);
+        return area && [area.x, area.y, area.width, area.height].every(Number.isSafeInteger) &&
+            area.width > 0 && area.height > 0 && area.x >= output.x && area.y >= output.y &&
+            area.x + area.width <= output.x + output.width &&
+            area.y + area.height <= output.y + output.height ? area : null;
+    };
+    const add = (title, icon, allowed, apply) => {
+        if (!allowed())
+            return;
+        menu.addAction(title, () => {
+            const workspace = global.workspace_manager.get_active_workspace();
+            const live = display.get_tab_list(Meta.TabList.NORMAL, workspace);
+            if (!live.includes(win) || display.get_focus_window() !== win || !normal() ||
+                win.get_monitor() !== source || win.is_maximized() !== maximized ||
+                matchMonitor(output, Main.layoutManager.monitors) !== target) {
+                Main.notify(_('Écrans'), _('Les écrans ont changé. Réessayez.'));
+                return;
+            }
+            const current = allowed();
+            if (current)
+                apply(current);
+            else
+                Main.notify(_('Écrans'), _('Action indisponible sur ce poste'));
+        }, icon);
+    };
+    add(_('Réduire'), 'window-minimize-symbolic', () => win.can_minimize(), () => win.minimize());
+    if (maximized) {
+        add(_('Restaurer'), 'window-restore-symbolic', () => win.can_maximize(), () => win.unmaximize());
+    } else {
+        add(_('Agrandir'), 'window-maximize-symbolic', () => win.can_maximize(), () => win.maximize());
+        add(_('Ajuster à la zone utile'), 'view-fullscreen-symbolic',
+            () => win.allows_move() && win.allows_resize() && availableArea(),
+            area => win.move_resize_frame(false, area.x, area.y, area.width, area.height));
+    }
+}
+
 function addMoves(menu, outputs) {
     const display = global.display;
     const win = display.get_focus_window();
@@ -316,6 +371,7 @@ export class Screens {
             diagram(menu, outputs);
         else
             note(menu, _('Disposition indisponible'));
+        addWindowActions(menu, outputs);
         addMoves(menu, outputs);
         if (remote.length) {
             let canMove = false;
