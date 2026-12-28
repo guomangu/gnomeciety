@@ -22,9 +22,12 @@ def attempt(number, record):
     peer = readiness.inspect("acer", connect=True)
     valid = (peer.get("ready") is True and peer.get("simulation") is False
              and peer.get("mode") == "lan" and peer.get("peer") == "responded"
-             and peer.get("peer_version") in (__version__, "0.5.2")
+             and peer.get("peer_version") in (__version__, "0.5.3", "0.5.2")
              and {"workspace.activate", "workspaces.list"} <= set(peer.get("effective", [])))
-    record("preflight", dict(state="READY" if valid else "CHECK_HOST_FAILED", ready=valid))
+    preflight = dict(state="READY" if valid else "CHECK_HOST_FAILED", ready=valid)
+    if valid:
+        preflight["peer_version"] = peer["peer_version"]
+    record("preflight", preflight)
     if not valid:
         print("Vérifier distributed-desktops check-host acer --connect")
         return False

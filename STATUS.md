@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 105 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 108 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.3*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Bascule réelle à valider.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.4*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -17,7 +17,7 @@
 | T04 | Réservation interrompue et consommateur unique simulés. |
 | T05–T07 | Non exécutés. Tester collision X11, GPU, trois écrans et échelle avec accord. |
 | T08 | Révision périmée refusée en simulation. Tester déplacement réel. |
-| T09 | Aller-retour en simulation. Essai physique à réaliser. Client externe à contrôler manuellement. |
+| T09 | Deux changements réels en CLI. Tester trois cartes dans le menu, un seul client actif et le retour Dell accessible. |
 | T10–T11 | Refus de source ambiguë simulé. Surveillance et suspension des flux externes indisponibles. |
 | T12 | Clé modifiée, expiration et révocation simulées. |
 | T13–T15 | Route incorrecte refusée et hôtes séparés en simulation. Tester coupure physique, noms identiques et VPN. |
@@ -35,30 +35,19 @@ Les résultats locaux build/connexion-reelle.json et build/applications-acer.jso
 
 Après réouverture de la session graphique Acer, build/test-bureaux-acer.log contient une liste réelle de révision 1. Le bureau 1 est actif avec deux fenêtres, le bureau 2 inactif et vide. L’objet du pont répond. Ne pas conserver ni réutiliser les identifiants de ce relevé. La lecture locale du profil Dell indique read vrai et activate faux. Aucun droit réel modifié.
 
-## Bascule et installation 0.5.1
+## Bascule sur le LAN Dell–Acer
 
-`make check-rpm` valide la commande système du Dell. Après reconnexion,
-`build/diagnostic-extension-dell.json` confirme le pont actif et quatre
-bureaux locaux. Dans `build/connexion-051.json`, l’Acer répond en 0.5.1
-sur le LAN avec le catalogue, la lecture et l’activation autorisés.
-L’essai 0.5.1 a trouvé le bureau 2 actif sur trois. ALREADY_ACTIVE précède toute demande de bascule.
+Le rapport local `build/aller-retour-acer-i3xc9gw7.json` confirme trois
+bureaux sur l’Acer. Le Dell 0.5.3 a demandé puis observé les passages
+1 → 2 et 2 → 1. Les deux étapes valent VERIFIED. La sortie associée de
+`check-host acer --connect` indique un pair 0.5.2, sans simulation, avec
+les trois droits effectifs. Le contrôle du RPM Dell 0.5.3 a réussi.
+Ce résultat valide le [parcours CLI](recette/README.md).
 
-En 0.5.2, `make package` valide l’identité et le choix d’un bureau différent dans le [parcours guidé](recette/README.md).
-Les empreintes RPM et ZIP sont valides. Le bus GNOME réel est inaccessible
-depuis la session de développement isolée. Vérifier le menu sur écran et
-l’aller-retour via `make essai-acer` dans la session du Dell.
+## Menu GNOME 0.5.4
 
-Le service utilise Python/Gio avec une politique SSH native Rust. Registre local incomplet pour zbus et tracing.
-
-La copie est simulée. Dans Codex, make check-ui demande une session graphique et make check-session échoue à la création du socket privé. Relancer les deux dans le terminal du Dell. Les README des modules et les guides de connexion et de mise à jour ont été revus.
-
-## Enregistrement GNOME 0.5.3
-
-La CLI 0.5.2 accepte la copie isolée du profil Acer avec la clé de contrôle seule.
-Un compte, une interface ou un champ Waypipe vide transmis explicitement pouvaient
-tous produire INVALID_CONFIG. La saisie ayant déclenché le message reste inconnue.
-En 0.5.3, création et édition sont testées avec widgets simulés GJS.
-Un essai GJS vers la CLI avec copie temporaire du profil et Waypipe vide
-préserve toutes les valeurs. Le RPM extrait et les empreintes sont vérifiés.
-Les README de l’extension, du compagnon, des tests et de la recette sont à jour.
-Vérifier à l’écran après mise à jour locale. L’essai accepte un pair 0.5.2.
+La vérification graphique de [Revenir au bureau précédent](docs/BASCULE.md)
+reste à effectuer sur le Dell. Les tests GJS utilisent des menus simulés.
+Le formulaire et la copie des informations d’identité restent à vérifier
+à l’écran. Le bac à sable ne fournit pas la session GNOME et interdit la
+création du socket du bus privé. Les README et guides concernés ont été revus.

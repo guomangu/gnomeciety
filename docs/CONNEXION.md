@@ -1,4 +1,4 @@
-# Première connexion du Dell à l’Acer · 0.5.3
+# Première connexion du Dell à l’Acer · 0.5.4
 
 Cette recette vise deux sessions GNOME 51 du même propriétaire, Ultramarine 45 x86_64 et le câble existant. Seuls les paquets s’installent avec sudo. Garder les sessions déverrouillées. Aucun accès WAN, lancement distant ou changement de bureau n’est nécessaire. Les commandes supposent que l’accès SSH habituel à l’Acer fonctionne déjà.
 
@@ -61,8 +61,8 @@ distributed-desktops-pair client --id acer --name Acer --user guom \
   --address 192.168.250.2 --interface enp0s13f0u1 --key ~/.ssh/dd-control
 scp -F /dev/null -o BindInterface=enp0s13f0u1 -o StrictHostKeyChecking=yes \
   -o HostKeyAlgorithms=ssh-ed25519 -o ForwardAgent=no \
-  dist/distributed-desktops-0.5.3-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
-sha256sum dist/distributed-desktops-0.5.3-1.um45.x86_64.rpm
+  dist/distributed-desktops-0.5.4-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
+sha256sum dist/distributed-desktops-0.5.4-1.um45.x86_64.rpm
 ssh-keygen -E sha256 -lf ~/.ssh/dd-control.pub
 ```
 
@@ -72,13 +72,13 @@ Le transfert utilise l’accès personnel SSH existant et dépose deux fichiers 
 
 ```sh
 cd ~
-sha256sum distributed-desktops-0.5.3-1.um45.x86_64.rpm
+sha256sum distributed-desktops-0.5.4-1.um45.x86_64.rpm
 ```
 
 Comparer le condensat au Dell avant de continuer.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.5.3-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
+sudo dnf install ./distributed-desktops-0.5.4-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
 unset DD_SIMULATE
 distributed-desktops-pair host --id dell --source 192.168.250.1 --public-key ~/dd-control.pub
 ```

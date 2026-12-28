@@ -68,7 +68,7 @@ vérifie les refus sur changement de session, de bureau actif ou de route, la
 suppression du bureau initial et l’absence de nouvelle tentative après une
 réponse incertaine. Aucune commande distante n’est envoyée.
 
-`test_recette_cli.py` vérifie le prévol LAN, le terminal interactif,
+`test_recette_cli.py` vérifie les versions compatibles du pair, le prévol LAN, le terminal interactif,
 le refus de la simulation et le rapport privé après interruption.
 
 `test_identity.py` remplace le nom de machine, le compte, les interfaces et

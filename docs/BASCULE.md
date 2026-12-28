@@ -1,6 +1,20 @@
 # Premier changement de bureau sur l’Acer
 
-Le Dell sait déjà lire les deux bureaux. La bascule change le bureau actif de la session Acer. Elle ne diffuse aucune image et peut masquer Remmina sur le troisième écran. Prévoir un accès physique au clavier de l’Acer. Ne pas capturer sa dalle en retour. Les bureaux dynamiques peuvent être renumérotés ou disparaître.
+Le Dell a confirmé un aller-retour sur l’Acer avec trois bureaux disponibles. La bascule change le bureau actif de la session Acer. Elle ne diffuse aucune image et peut masquer Remmina sur le troisième écran. Prévoir un accès physique au clavier de l’Acer. Ne pas capturer sa dalle en retour. Les bureaux dynamiques peuvent être renumérotés ou disparaître.
+
+## Revenir au bureau précédent depuis le menu GNOME
+
+Installer la version 0.5.4 sur le Dell puis rouvrir sa session GNOME.
+Le compagnon Acer 0.5.2 peut rester en place. Dans **Ordinateurs → Acer → Bureaux**,
+repérer le bureau actif, choisir un autre bureau et confirmer. Attendre la
+confirmation du bureau actif. Rouvrir **Bureaux** puis choisir **Revenir au bureau
+précédent**. Vérifier la cible et confirmer à nouveau. Tester aussi **Annuler**,
+qui doit laisser le bureau actif inchangé.
+
+La proposition dépend d’une bascule effectuée dans ce menu. Une bascule
+au terminal ne crée pas de raccourci. Si le bureau d’origine a disparu ou
+si une autre personne a changé de bureau, relire la liste avant de choisir
+une nouvelle destination. Garder un accès physique à l’Acer.
 
 ## Essai aller-retour avec les deux compagnons déjà autorisés
 
@@ -12,7 +26,7 @@ servent au diagnostic ou à la configuration initiale.
 
 ## Aperçu immédiat sur le Dell
 
-Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.5.3, inspecter la cible sans changer de bureau ni de droit.
+Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.5.4, inspecter la cible sans changer de bureau ni de droit.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
@@ -43,7 +57,7 @@ Conserver les clés et les configurations. Ne pas relancer l’assistant d’app
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 (cd dist && sha256sum -c SHA256SUMS)
-rpmfile=distributed-desktops-0.5.3-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.5.4-1.um45.x86_64.rpm
 sha256sum "dist/$rpmfile"
 scp -F /dev/null -o IdentitiesOnly=yes -o BindInterface=enp0s13f0u1 \
   -o StrictHostKeyChecking=yes -o ForwardAgent=no "dist/$rpmfile" guom@192.168.250.2:
@@ -54,7 +68,7 @@ Sur l’Acer, vérifier que le condensat est identique avant l’installation du
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.5.3-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.5.4-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
