@@ -7,6 +7,8 @@ import re
 import shutil
 import subprocess
 
+from . import __version__
+
 
 def run(*args):
     try:
@@ -118,6 +120,17 @@ def route(address, interface):
         return {"link": local, "unavailable": True}
 
 
+def installation():
+    root = Path(__file__).resolve().parents[1]
+    if root == Path("/usr/libexec/distributed-desktops"):
+        return "system"
+    if root == Path.home() / ".local/libexec/distributed-desktops":
+        return "user"
+    if (root / "Cargo.toml").is_file() and (root / "distributed-desktops").is_file():
+        return "checkout"
+    return "other"
+
+
 def report():
     session = os.getenv("XDG_SESSION_TYPE")
     packages = "gnome-shell gjs waypipe openssh-clients xwayland-satellite remmina python3-gobject".split()
@@ -133,6 +146,8 @@ def report():
     moonlight = run("flatpak", "info", "--show-ref", "com.moonlight_stream.Moonlight")
     return {
         "schema": 1,
+        "version": __version__,
+        "installation": installation(),
         "session": session if session in ("wayland", "x11") else "unknown",
         "moonlight_flatpak": None if moonlight is None else moonlight.returncode == 0,
         "versions": versions,
