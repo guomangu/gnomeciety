@@ -71,6 +71,68 @@ tracker.destroy(); flush();
 check(!win.handlers.size && !display.handlers.size && !wm.handlers.size && moves === 1);
 """)
 
+    def test_tiler_already_enabled_before_start(self):
+        self.exercise("""
+tracker.destroy();
+let requests = 0;
+global.get_window_actors = () => [{meta_window:win}];
+const delegated = new ImportedWindows((_pid, done) => {requests++; done(true);});
+check(delegated.delegated === false);
+delegated.setDelegated(true);
+delegated.start();
+map();
+delegated.track(win);
+display.emit('workareas-changed');
+flush();
+check(delegated.delegated && !moves && !requests && !win.handlers.size);
+delegated.setDelegated(false);
+delegated.setDelegated(false);
+flush();
+check(!delegated.delegated && requests === 1 && moves === 1);
+delegated.destroy();
+check(!win.handlers.size && !display.handlers.size && !wm.handlers.size);
+""")
+
+    def test_delegation_cancels_resize_and_blocks_manual_tracking(self):
+        self.exercise("""
+map();
+check(timers.size === 1);
+tracker.setDelegated(true);
+check(!timers.size && !win.handlers.size);
+tracker.identify = () => {throw Error('unexpected identification');};
+map();
+tracker.track(win);
+display.emit('grab-op-begin', win, 1);
+win.emit('notify::main-monitor');
+display.emit('grab-op-end', win, 1);
+display.emit('workareas-changed');
+flush();
+check(!moves && !timers.size);
+tracker.destroy();
+check(!win.handlers.size && !display.handlers.size && !wm.handlers.size);
+""")
+
+    def test_delegation_invalidates_pending_replies_across_resume(self):
+        self.exercise("""
+const replies = [];
+tracker.identify = (_pid, done) => replies.push(done);
+map();
+tracker.setDelegated(true);
+check(!win.handlers.size);
+global.get_window_actors = () => [{meta_window:win}];
+tracker.setDelegated(false);
+check(replies.length === 2);
+replies[0](true);
+flush();
+check(!moves);
+replies[1](true);
+flush();
+check(moves === 1);
+tracker.setDelegated(true);
+tracker.destroy();
+check(!timers.size && !win.handlers.size && !display.handlers.size && !wm.handlers.size);
+""")
+
     def test_stale_reply(self):
         self.exercise("""
 let answer;
