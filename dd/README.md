@@ -99,7 +99,7 @@ switch.py sélectionne la position actuelle à partir de 1 et utilise la session
 
 ## Identification des versions
 
-`__init__.py` fournit la version de la CLI et du protocole applicatif
+`__init__.py` fournit la version du compagnon
 affichée par `--version`. Le champ `v` du protocole reste indépendant.
 `doctor --json` indique `version` et `installation` selon le répertoire
 du module réellement chargé. Les valeurs `system`, `user`, `checkout`

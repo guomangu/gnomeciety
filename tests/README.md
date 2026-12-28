@@ -53,3 +53,7 @@ test_switch.py couvre l’aperçu, l’annulation, la perte de session, le chang
 les flux standard. Les sondes matérielles sont neutralisées. La simulation
 vérifie aussi la compatibilité avec les anciens pairs sans version et le
 filtrage des valeurs inattendues.
+
+`test_prefs_version.py` exécute le code de détection GJS avec quatre
+cas locaux dans un PATH temporaire. L’interface GTK et le réseau ne
+sont pas nécessaires pour ce test.
