@@ -64,6 +64,11 @@ def run(invoke, host, number, ask, record):
     try:
         route = _route(invoke("GetSnapshot", "t", 0), host)
         session, _, ids, original = switch.snapshot(invoke, host)
+        if number is None:
+            if len(ids) < 2:
+                record(stage, dict(state="NO_ALTERNATIVE", ready=False, count=len(ids)))
+                return False
+            number = 2 if original == ids[0] else 1
         if type(number) is not int or not 1 <= number <= len(ids):
             raise ValueError("INVALID_POSITION")
         target = ids[number - 1]

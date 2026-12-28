@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 93 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 100 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Bascule réelle à valider.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.2*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Bascule réelle à valider.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -41,11 +41,13 @@ Après réouverture de la session graphique Acer, build/test-bureaux-acer.log co
 `build/diagnostic-extension-dell.json` confirme le pont actif et quatre
 bureaux locaux. Dans `build/connexion-051.json`, l’Acer répond en 0.5.1
 sur le LAN avec le catalogue, la lecture et l’activation autorisés.
-Le fichier vide `build/bascule-acer.json` ne confirme aucune activation.
+L’essai 0.5.1 a trouvé le bureau 2 actif sur trois. ALREADY_ACTIVE précède toute demande de bascule.
 
-`make check` passe avec les tests simulés du [parcours guidé](recette/README.md).
+En 0.5.2, `make package` valide l’identité et le choix d’un bureau différent dans le [parcours guidé](recette/README.md).
 Les empreintes RPM et ZIP sont valides. Le bus GNOME réel est inaccessible
 depuis la session de développement isolée. Vérifier le menu sur écran et
 l’aller-retour via `make essai-acer` dans la session du Dell.
 
 Le service utilise Python/Gio avec une politique SSH native Rust. Registre local incomplet pour zbus et tracing.
+
+La copie est simulée. Dans Codex, make check-ui demande une session graphique et make check-session échoue à la création du socket privé. Relancer les deux dans le terminal du Dell. Les README des modules et les guides de connexion et de mise à jour ont été revus.

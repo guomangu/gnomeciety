@@ -42,9 +42,9 @@ def attempt(number, record):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--target", type=int, default=2)
+    parser.add_argument("--target", type=int, help="Position explicite, sinon choix d’un autre bureau")
     args = parser.parse_args(argv)
-    if args.target < 1:
+    if args.target is not None and args.target < 1:
         parser.error("Position à partir de 1")
     Path("build").mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", prefix="aller-retour-acer-", suffix=".json",
@@ -60,6 +60,12 @@ def main(argv=None):
             out.truncate()
             out.flush()
             print(stage, data["state"], flush=True)
+            if data["state"] == "ALREADY_ACTIVE":
+                print("Ce bureau est déjà actif. Relancer sans --target pour en choisir un autre.")
+            elif data["state"] == "NO_ALTERNATIVE":
+                print("Un seul bureau est disponible. Ouvrir un deuxième bureau sur l’Acer.")
+            elif data["state"] == "DENIED":
+                print("Vérifier les droits et le réglage Autoriser le changement de bureau sur l’Acer.")
 
         try:
             if attempt(args.target, record):

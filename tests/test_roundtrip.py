@@ -65,6 +65,22 @@ class RoundTrip(unittest.TestCase):
             self.assertEqual(self.reports[stage]["state"], "VERIFIED")
             self.assertTrue(self.reports[stage]["ready"])
 
+    def test_auto_from_second_of_three(self):
+        self.active = self.ids[1]
+        self.assertTrue(self.attempt(None))
+        self.assertEqual(self.prompts, [("pc", "lan", 2, 1), ("pc", "lan", 1, 2)])
+        self.assertEqual(self.active, self.ids[1])
+
+    def test_auto_first(self):
+        self.assertTrue(self.attempt(None))
+        self.assertEqual(self.prompts[0][2:], (1, 2))
+
+    def test_auto_single(self):
+        self.ids = self.ids[:1]
+        self.assertFalse(self.attempt(None))
+        self.assertEqual(self.reports["outward"]["state"], "NO_ALTERNATIVE")
+        self.assertFalse(self.prompts or self.targets)
+
     def test_already_active(self):
         self.assertFalse(self.attempt(1))
         self.assertEqual(self.reports["outward"]["state"], "ALREADY_ACTIVE")
