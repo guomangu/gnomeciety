@@ -91,3 +91,10 @@ Le menu vérifie leur présence et celle du bureau avant déplacement. La
 recherche de bureau déclenche une relecture et une confirmation. Le
 raccourci ↩ du panneau propose un retour sans automatiser la bascule.
 Voir le [parcours GNOME](../docs/ASSISTANT.md).
+
+Pour une invitation, seule l’IPv4 privée de l’interface du profil est
+proposée. Si cette interface a plusieurs adresses ou si elle est absente,
+renseigner la source explicitement. Le préremplissage ne modifie aucun
+droit. Après un redémarrage, commencer par **Tester la connexion SSH**.
+Si le contrôle fonctionne mais que Waypipe manque, les bureaux conservent
+leurs autorisations. Utiliser **Tester Waypipe** pour isoler le lancement.

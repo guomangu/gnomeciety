@@ -93,6 +93,17 @@ class ConsentTest(unittest.TestCase):
         source = (ROOT / "extension/pairing.js").read_text()
         body = "\n".join(line for line in source.splitlines() if not line.startswith("import "))
         test = """
+const identity = {addresses: [
+    {interface: 'eth0', address: '192.168.250.1'},
+    {interface: 'wifi', address: '10.0.0.1'},
+]};
+if (uniqueSource(identity, 'eth0') !== '192.168.250.1' ||
+    uniqueSource(identity, 'missing') || uniqueSource(identity, '') ||
+    uniqueSource({addresses: null}, 'eth0'))
+    throw new Error('Source must belong to the selected interface');
+identity.addresses.push({interface: 'eth0', address: '192.168.250.2'});
+if (uniqueSource(identity, 'eth0'))
+    throw new Error('Ambiguous source');
 const info = {source: 'private', control_fingerprint: 'control', waypipe_fingerprint: 'apps'};
 for (const [source, control, waypipe, consent, result] of [
     ['private', 'control', 'apps', true, true],

@@ -158,3 +158,14 @@ des autorisations ajoutées si le fichier est resté inchangé.
 dans known_hosts, sans remplacement. `waypipe_check.py` teste sur demande
 le contrôle puis le compte interactif avec une commande fixe. Aucune
 fenêtre n’est lancée par le test.
+
+## Reconnexion
+
+Dans `check-host`, `control_ready` distingue les prérequis de contrôle
+des besoins de lancement. Sans `--connect`, le diagnostic reste local.
+Avec cette option, une clé Waypipe manquante ne bloque pas la demande
+de statut au pair. `ready` couvre l’ensemble des prérequis demandés.
+Vérifier les droits effectifs avant toute action et tester séparément la
+connexion interactive. `SSH_AUTH_DENIED` indique une authentification
+refusée, `SSH_REFUSED` un refus de connexion et `HOST_OFFLINE` un hôte
+injoignable. Aucun texte brut de SSH ne figure dans ces codes.
