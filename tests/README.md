@@ -66,3 +66,7 @@ réponse incertaine. Aucune commande distante n’est envoyée.
 
 `test_recette_cli.py` vérifie le prévol LAN, le terminal interactif,
 le refus de la simulation et le rapport privé après interruption.
+
+`test_identity.py` remplace le nom de machine, le compte, les interfaces et
+l’empreinte publique SSH par des données fictives. Il contrôle le filtrage
+IPv4 privé et distingue une liste vide d’une sonde indisponible.
