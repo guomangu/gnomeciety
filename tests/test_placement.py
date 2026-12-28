@@ -150,6 +150,73 @@ actions[0]();
 check(moved.join() === '1', 'stale move');
 """)
 
+    def test_virtual_window_actions(self):
+        self.simulate(WINDOWS + """
+show();
+check(!events.length && actions.has('Agrandir') && !actions.has('Restaurer'), 'initial');
+actions.get('Réduire')();
+actions.get('Agrandir')();
+maximized = true;
+show();
+check(actions.has('Restaurer') && !actions.has('Agrandir'), 'maximized');
+actions.get('Restaurer')();
+maximized = false;
+show();
+actions.get('Ajuster à la zone utile')();
+check(events.join('|') === 'min|max|restore|false,-800,62,800,568', 'native commands and logical work area');
+""")
+
+    def test_virtual_window_exclusions(self):
+        self.simulate(WINDOWS + """
+for (const change of [
+    () => { active = null; },
+    () => { index = 0; },
+    () => { win.minimized = true; },
+    () => { win.is_fullscreen = () => true; },
+    () => { win.get_window_type = () => 4; },
+    () => { win.is_skip_taskbar = () => true; },
+    () => { win.get_transient_for = () => ({}); },
+    () => { outputs[1].names.push('mirror'); },
+    () => { can = false; },
+]) {
+    reset();
+    change();
+    show();
+    check(!actions.size && !events.length, 'ineligible: ' + change);
+}
+""")
+
+    def test_virtual_window_rechecks_target(self):
+        self.simulate(WINDOWS + """
+for (const change of [
+    () => { active = {...win}; },
+    () => { live = []; },
+    () => { index = 0; },
+    () => { routes.pop(); },
+    () => { can = false; },
+    () => { win.is_fullscreen = () => true; },
+]) {
+    reset();
+    show();
+    check(actions.size === 3, 'missing actions');
+    change();
+    for (const callback of actions.values()) callback();
+    check(!events.length, 'stale action: ' + change);
+}
+reset();
+show();
+maximized = true;
+actions.get('Agrandir')();
+check(!events.length, 'state changed while menu was open');
+reset();
+show();
+win.get_work_area_for_monitor = () => ({x:-800,y:30,width:0,height:600});
+actions.get('Ajuster à la zone utile')();
+check(!events.length, 'zero size');
+show();
+check(!actions.has('Ajuster à la zone utile') && actions.has('Réduire'), 'invalid area');
+""")
+
     def test_four_edges_and_preservation(self):
         self.simulate("""
 for (const side of ['left', 'right', 'top', 'bottom']) {
@@ -225,4 +292,40 @@ function apply(input, side) {
     const output = plan(input, 'Meta-1', side);
     return new GLib.Variant('a(iiduba(ssa{sv}))', output).deepUnpack();
 }
+"""
+
+
+WINDOWS = """
+const _ = text => text;
+const Meta = {WindowType:{NORMAL:1}, TabList:{NORMAL:1}};
+const Shell = {WindowTracker:{get_default:()=>({get_window_app:()=>null})}};
+const routes = [];
+const Main = {layoutManager:{monitors:routes}, notify() {}};
+const global = {display:{get_focus_window:()=>active, get_tab_list:()=>live},
+    workspace_manager:{get_active_workspace:()=>null}};
+const events = [];
+const actions = new Map();
+let win, index, active, live, can, maximized, outputs;
+function reset() {
+    routes.splice(0, routes.length, {index:0,x:0,y:0,width:960,height:540},
+        {index:1,x:-800,y:30,width:800,height:600});
+    outputs = routes.map(m => ({...m, names:[m.index ? 'Meta-1' : 'eDP-1'], virtual:m.index === 1}));
+    maximized = false;
+    can = true;
+    index = 1;
+    win = {get_monitor:()=>index, get_window_type:()=>1, is_skip_taskbar:()=>false,
+        get_transient_for:()=>null, minimized:false, is_fullscreen:()=>false,
+        can_minimize:()=>can, can_maximize:()=>can, is_maximized:()=>maximized,
+        allows_resize:()=>can, allows_move:()=>can, minimize:()=>events.push('min'),
+        maximize:()=>events.push('max'), unmaximize:()=>events.push('restore'),
+        get_work_area_for_monitor:i=>i === 1 ? {x:-800,y:62,width:800,height:568} : null,
+        move_resize_frame:(...args)=>events.push(args.join())};
+    active = win;
+    live = [win];
+}
+function show() {
+    actions.clear();
+    addWindowActions({addAction:(label, cb)=>actions.set(label, cb)}, outputs);
+}
+reset();
 """
