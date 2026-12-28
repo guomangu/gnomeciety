@@ -1,9 +1,8 @@
 Name: distributed-desktops
-Version: 0.1.0
+Version: 0.2.0
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
-BuildArch: noarch
 Requires: python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
 
 %description
@@ -14,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Mon Dec 28 2026 Projet local <codex@localhost> - 0.2.0-1
+- Diagnostic natif Rust et test sur bus privé.
+
 * Mon Dec 28 2026 Projet local <codex@localhost> - 0.1.0-1
 - Première version expérimentale privée.
 

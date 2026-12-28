@@ -44,3 +44,5 @@ tout schéma ou état natif inattendu. Une sonde indisponible rend `null`
 pour le prévol et les comptages non observables. Une sortie vide réussie
 de `ip` vaut zéro. Pour les unités utilisateur, `unavailable` indique que
 l’état n’a pas pu être lu et `inactive` une réponse explicite de systemd.
+
+Avec doctor --route, link rapporte le lien physique via sysfs, même si la route reste inconnue. Un lien actif ne prouve aucune connexion au pair.

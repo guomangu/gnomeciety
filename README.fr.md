@@ -8,14 +8,14 @@ sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell i
 # Machine hôte Acer
 sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-server-Xwayland
 # Pour construire, tester et empaqueter depuis les sources
-sudo dnf install make gettext rpm-build nodejs desktop-file-utils
+sudo dnf install make gettext rpm-build nodejs desktop-file-utils rust cargo gcc
 # Sondes X11 et VA-API facultatives
 sudo dnf install xdpyinfo libva-utils
 # Si un client RDP est nécessaire
 sudo dnf install remmina remmina-plugins-rdp
 ```
 
-Rust et Cargo sont prévus pour le portage du compagnon. Cette version ne les appelle pas. Pour préparer cet environnement, utiliser `sudo dnf install rust cargo gcc`. Aucun paquet pip requis par l’application. Le SDK MCP du framework se prépare séparément depuis sa racine avec `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`.
+Rust et Cargo compilent la sonde native hors ligne avec le verrou Cargo.lock. Le RPM contient le binaire compilé. Aucun paquet pip requis par l’application. Le SDK MCP du framework se prépare séparément depuis sa racine avec `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`.
 
 ## Choisir un mode
 
@@ -23,8 +23,8 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/*.rpm
-sudo dnf install ./dist/distributed-desktops-0.1.0-1.um45.noarch.rpm
+rpm -qpl dist/distributed-desktops-0.2.0-1*.rpm
+sudo dnf install ./dist/distributed-desktops-0.2.0-1.um45.x86_64.rpm
 ```
 
 Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.
@@ -45,3 +45,14 @@ Aucune machine par défaut. Poursuivre avec le [guide](docs/README.md). Pour tes
 1. Désactiver l’indicateur avec `gnome-extensions disable distributed-desktops@example.org`.
 2. Sauvegarder le travail, déconnecter les vues dans leurs clients natifs et fermer les applications Waypipe depuis leur interface. Arrêter le compagnon avec `systemctl --user stop distributed-desktops.service`.
 3. Selon le mode choisi, utiliser `make uninstall-user`, `sudo dnf remove distributed-desktops` ou `gnome-extensions uninstall distributed-desktops@example.org`. Relire les unités avec `systemctl --user daemon-reload`. Les réglages sont conservés. Pour repartir à zéro, déplacer uniquement le config.json du projet dans une sauvegarde privée et réinitialiser ses préférences dans GNOME. Ne toucher à aucun profil tiers.
+
+## Contrôles sans installation depuis le terminal GNOME du Dell
+
+```sh
+make native
+mkdir -p build
+./distributed-desktops doctor --json --route 192.168.250.2 enp0s13f0u1 | tee build/diagnostic-dell.json
+make check-session
+```
+
+Adapter l’adresse et l’interface si le câblage change. Le fichier local ignoré par Git ne contient ni adresse ni nom d’interface. Les champs carrier et speed_mbps indiquent le lien physique. Une route indisponible reste indéterminée. Le test isolé lance deux hôtes simulés et un bus temporaire, sans toucher au Shell. Il ne teste ni le serveur SSH Acer ni les flux vidéo.

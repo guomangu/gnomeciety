@@ -11,7 +11,7 @@ import subprocess
 def run(*args):
     try:
         return subprocess.run(args, stderr=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              timeout=3, text=True, check=False)
+                              timeout=4, text=True, check=False)
     except (OSError, subprocess.SubprocessError, UnicodeError):
         return None
 
@@ -91,16 +91,31 @@ def graphics():
     return cards, nodes
 
 
+def link(interface, root=Path("/sys/class/net")):
+    if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,14}", interface):
+        raise ValueError("Interface invalide")
+    def number(key):
+        try:
+            return int((root / interface / key).read_text())
+        except (OSError, ValueError):
+            return None
+    carrier = number("carrier")
+    speed = number("speed") if carrier == 1 else None
+    return {"carrier": {1: True, 0: False}.get(carrier),
+            "speed_mbps": speed if speed and speed > 0 else None}
+
+
 def route(address, interface):
     ip = ipaddress.ip_address(address)
     if not (ip.is_private or ip in ipaddress.ip_network("100.64.0.0/10")):
         raise ValueError("Adresse privée requise")
+    local = link(interface)
     try:
         result = json.loads(probe("ip", "-j", "route", "get", str(ip)))[0]
-        return {"interface_matches": result["dev"] == interface,
+        return {"link": local, "interface_matches": result["dev"] == interface,
                 "direct": "gateway" not in result}
     except (ValueError, KeyError, IndexError, TypeError):
-        return {"unavailable": True}
+        return {"link": local, "unavailable": True}
 
 
 def report():

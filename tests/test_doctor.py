@@ -77,3 +77,24 @@ esac""")
                         json.dumps(dict(self.sample, tools={"ssh": "available"}))):
             with self.subTest(payload=payload):
                 self.assertIsNone(probe(payload))
+
+
+class LinkTest(unittest.TestCase):
+    def test_no_route_does_not_hide_carrier(self):
+        with patch.object(doctor, "link", return_value={"carrier": True, "speed_mbps": 1000}), \
+                patch.object(doctor, "probe", return_value=""):
+            result = doctor.route("192.168.250.2", "eth0")
+        self.assertTrue(result["unavailable"])
+        self.assertEqual(result["link"]["speed_mbps"], 1000)
+        self.assertNotIn("direct", result)
+
+    def test_link_loss_and_invalid_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "eth0").mkdir()
+            (root / "eth0/speed").write_text("1000")
+            (root / "eth0/carrier").write_text("0")
+            self.assertEqual(doctor.link("eth0", root), {"carrier": False, "speed_mbps": None})
+            self.assertIsNone(doctor.link("unknown", root)["carrier"])
+            with self.assertRaises(ValueError):
+                doctor.link("../", root)

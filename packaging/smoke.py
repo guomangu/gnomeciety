@@ -18,12 +18,15 @@ with tempfile.TemporaryDirectory() as home:
     profile.write_text("sample")
     installer = ["python3", "packaging/user.py"]
     binary = root / ".local/bin/distributed-desktops"
+    native = root / ".local/libexec/distributed-desktops/dd-preflight"
     run(*installer, "preview")
     assert not binary.exists()
     for _ in range(2):
         run(*installer, "install")
+        assert native.is_file() and os.access(native, os.X_OK)
         report = json.loads(run(binary, "doctor", "--json"))
         assert report["schema"] == 1 and home not in json.dumps(report)
+        assert report["preflight"]["schema"] == 1
         demo = json.loads(run(binary, "demo"))
         assert demo["before"] == "w1" and demo["after"] == "w2"
         hello = run(binary, "peer", "--stdio", input='{"v":1,"op":"hello","id":"test"}\n')
@@ -31,6 +34,6 @@ with tempfile.TemporaryDirectory() as home:
     run(binary, "backup", root / "backup.json")
     assert (root / "backup.json").stat().st_mode & 0o777 == 0o600
     run(*installer, "uninstall")
-    assert not binary.is_symlink() and profile.read_text() == "sample"
+    assert not native.exists() and not binary.is_symlink() and profile.read_text() == "sample"
     assert (root / "backup.json").exists()
     print("Installation, mise à niveau et désinstallation isolées validées")

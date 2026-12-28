@@ -10,3 +10,4 @@ Aucun résultat de cette suite ne valide le matériel, la capture ou un serveur 
 `test_doctor.py` isole le PATH dans un dossier temporaire et remplace les sondes
 réseau, systemd et Rust par des scripts locaux. Il vérifie le contrat JSON,
 la confidentialité du rapport et la distinction entre échec et résultat vide.
+Les tests de liaison simulent sysfs et une route illisible indépendamment.

@@ -37,6 +37,7 @@ if prefix == "/usr":
 
 lib = root / "libexec" / name
 copy(Path(name), lib / name)
+copy(Path("target/release/dd-preflight"), lib / "dd-preflight")
 for src in Path("dd").glob("*.py"):
     copy(src, lib / src)
 binary = root / "bin" / name
