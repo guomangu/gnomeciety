@@ -57,8 +57,11 @@ def _ssh(create=True):
 
 
 def _keygen(*args):
-    result = subprocess.run(["/usr/bin/ssh-keygen", *args], stdin=subprocess.DEVNULL,
-                            capture_output=True, timeout=10)
+    try:
+        result = subprocess.run(["/usr/bin/ssh-keygen", *args], stdin=subprocess.DEVNULL,
+                                capture_output=True, timeout=10)
+    except subprocess.TimeoutExpired:
+        raise ValueError("KEY_TIMEOUT") from None
     _require(result.returncode == 0, "INVALID_KEY")
     return result.stdout.decode()
 

@@ -1,0 +1,78 @@
+"""Exercise migration from the shipped read-only helper without SSH."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@unittest.skipIf(os.getuid() == 0, "Pairing requires a non-root user")
+class UpgradeTest(unittest.TestCase):
+    def setUp(self):
+        tmp = self.enterContext(tempfile.TemporaryDirectory())
+        self.home = Path(tmp)
+        self.server = self.home / "server"
+        self.client = self.home / "client"
+        for path in (self.client, self.server):
+            path.mkdir(mode=0o700)
+        self.lib = self.home / "libexec/distributed-desktops"
+        self.lib.mkdir(parents=True)
+        shutil.copytree(ROOT / "dd", self.lib / "dd", ignore=shutil.ignore_patterns("__pycache__"))
+        for file in [ROOT / "distributed-desktops", ROOT / "packaging/distributed-desktops-pair"]:
+            shutil.copy2(file, self.lib / file.name)
+
+    def command(self, home, name, *args, data="", ok=True):
+        result = subprocess.run([self.lib / name, *args], input=data, text=True, timeout=8,
+                                capture_output=True, env={"HOME": str(home), "PATH": "/usr/bin",
+                                "XDG_CONFIG_HOME": str(home / ".config"), "LANG": "C.UTF-8"})
+        self.assertEqual(result.returncode == 0, ok, result.stderr)
+        self.assertNotIn("PRIVATE KEY", result.stdout + result.stderr)
+        return result.stdout
+
+    def pair(self, home, action, ok=True, **payload):
+        result = self.command(home, "distributed-desktops", "pair", action,
+                              data=json.dumps(payload), ok=ok)
+        return json.loads(result) if ok else None
+
+    def test_preserve_existing_pair(self):
+        source = "192.168.250.1"
+        key = self.client / "existing"
+        subprocess.run(["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key],
+                       check=True, env={"HOME": str(self.client)}, timeout=5)
+        original = key.read_bytes()
+        old = "distributed-desktops-pair"
+        self.command(self.client, old, "client", "--id", "acer", "--user", "guest",
+                     "--address", "192.168.250.2", "--interface", "eth0", "--name", "Acer",
+                     "--key", key)
+        invite = self.pair(self.client, "invite", host="acer", source=source, waypipe=True)
+        self.assertTrue(original == key.read_bytes())
+        self.assertNotIn(str(self.client), invite["invitation"])
+        self.command(self.server, old, "host", "--id", "dell", "--source", source,
+                     "--public-key", str(key) + ".pub", data=invite["control_fingerprint"] + "\n")
+        auth = self.server / ".ssh/authorized_keys"
+        with auth.open("a") as stream:
+            stream.write("# unmanaged\n")
+        before = auth.read_text()
+        authorization = dict(peer="dell", source=source, permissions=[
+            "catalog.list", "workspaces.list", "app.prepare"],
+            invitation=invite["invitation"], control_fingerprint=invite["control_fingerprint"],
+            waypipe_fingerprint=invite["waypipe_fingerprint"])
+        for wrong in [dict(source="192.168.250.8"), dict(control_fingerprint="wrong"),
+                      dict(waypipe_fingerprint="wrong")]:
+            self.pair(self.server, "accept", ok=False, allow_shell=True,
+                      **dict(authorization, **wrong))
+        self.pair(self.server, "accept", ok=False, allow_shell=False, **authorization)
+        self.assertEqual(auth.read_text(), before)
+        self.pair(self.server, "accept", allow_shell=True, **authorization)
+        after = auth.read_text()
+        self.assertIn(before, after)
+        self.assertEqual(after.count("DD_PEER_ID=dell"), 1)
+        self.assertEqual(after.count("ssh-ed25519 "), 2)
+        self.pair(self.server, "rights", peer="dell", permissions=["catalog.list"])
+        self.assertEqual(auth.read_text(), before)
+        self.pair(self.server, "revoke", peer="dell")
+        self.assertEqual(auth.read_text(), "# unmanaged\n")

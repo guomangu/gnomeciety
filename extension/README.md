@@ -15,8 +15,7 @@ le chemin local de la clé privée, par exemple `~/.ssh/controle`. Le
 formulaire développe `~/` vers le dossier personnel. Ne jamais coller
 le contenu de la clé. La clé Waypipe peut rester vide pour consulter
 les applications et changer de bureau. Seule l’autorisation **Lancer
-des applications** impose une deuxième clé privée distincte. Aucune clé
-n’est créée. Dans chaque groupe, la vérification locale examine les
+des applications** impose une deuxième clé privée distincte. La création d’une clé dédiée nécessite une action explicite. Dans chaque groupe, la vérification locale examine les
 prérequis sans connexion distante. Seul le bouton de test SSH appelle
 `check-host --connect`. Après l’enregistrement, rouvrir le menu pour
 actualiser la liste.
@@ -66,3 +65,19 @@ L’identifiant du profil est un alias libre sur le poste qui se connecte.
 Le compte SSH correspond au compte local affiché ici. Communiquer les
 informations par un canal de confiance et comparer l’empreinte du serveur
 avant l’appairage. Copier une valeur ne donne aucun droit d’accès.
+
+## Invitations
+
+`pairing.js` s’ouvre depuis **Créer une invitation** pour un profil
+sortant et **Invitations et accès entrants** sur la machine qui reçoit.
+Sur un profil existant, garder la clé de contrôle et réutiliser le même
+alias de pair à la réception. L’option Waypipe crée ou réutilise une
+deuxième identité et active le lancement sortant. Elle permet au détenteur
+de la clé d’exécuter des commandes avec tous les droits du compte distant.
+Réserver ce mode aux deux postes personnels de confiance.
+
+Copier uniquement le texte public de l’invitation. Vérifier séparément
+l’IPv4 privée source et les empreintes par un canal indépendant avant
+d’accepter. L’identité du serveur SSH doit aussi être vérifiée séparément.
+Modifier ensuite les droits dans la section du pair. La révocation vise
+les nouvelles connexions et laisse les sessions déjà ouvertes intactes.

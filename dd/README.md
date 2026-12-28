@@ -121,3 +121,27 @@ inaccessibles sont représentées par `null`, une liste vide signifie
 qu’aucune adresse admissible n’a été trouvée. La commande ne teste
 aucun accès distant. Sa sortie identifie le poste et reste distincte
 des diagnostics anonymisés. Ne la transmettre qu’au poste de confiance.
+
+## Clés clientes et invitations
+
+`pairing.py` traite les actions de `pair`. Les paramètres sont un objet
+JSON sur stdin, sauf pour `pair list`. Les commandes ne contactent aucun
+serveur. `key` prépare une identité de contrôle. `invite` utilise le profil
+sortant existant et l’adresse privée source. `inspect` valide la structure
+publique sans accord. `accept` exige la concordance des empreintes et de
+la source et ajoute des droits au pair. `rights` remplace ses permissions.
+`revoke` retire le pair et les lignes dédiées reconnues.
+
+`pair_keys.py` crée des identités Ed25519 dédiées sans phrase secrète
+dans ~/.ssh uniquement après demande. Il vérifie les permissions et la
+correspondance avec le fichier .pub. Les clés chiffrées ne sont pas
+prises en charge par cette vérification non interactive. Aucun contenu
+privé ne figure dans les invitations. La clé de contrôle impose la
+commande du pair. La clé Waypipe ouvre un shell complet et autorise le
+transfert de ports depuis la source indiquée. Les droits du compagnon
+ne confinent pas ce shell.
+
+Le remplacement de authorized_keys et celui de la configuration sont
+deux opérations séparées. Après un échec, vérifier les deux fichiers.
+Les lignes externes ou modifiées ne sont pas retirées automatiquement.
+Ne pas publier les invitations ni les rapports contenant les adresses.
