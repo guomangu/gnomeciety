@@ -115,3 +115,5 @@ sur le pair des droits de lecture. Le second teste l’identité interactive
 et les applications détectées sans lancer de fenêtre. Une invitation
 Waypipe autorise un accès shell complet au compte de l’hôte. Ne l’accepter
 que si cet accès est voulu.
+
+`activities.js` affiche les cartes LAN dans la vue Activités avec `stylesheet.css`. Vérifier le focus, le défilement et la fermeture avant confirmation. `displays.js` lit la disposition Mutter à l’ouverture de la page et à chaque changement de moniteur. GNOME conserve le placement et sa confirmation. `errors.js` partage les explications entre le panneau, les préférences et la recherche.

@@ -80,6 +80,9 @@
 <arg type="s"/>
 <arg type="s"/>
 </signal>
+<signal name="SearchLaunchFailed">
+<arg type="s"/>
+</signal>
 </interface>
 <interface name="org.gnome.Shell.SearchProvider2">
 <method name="GetInitialResultSet">

@@ -734,3 +734,63 @@ msgstr "The profile has changed. Refresh the computer list, then run the test ag
 
 msgid "Vérifiez sur le poste distant Calculatrice GNOME avec dbus-run-session ou Steam avec Xwayland Satellite."
 msgstr "Check the remote computer for GNOME Calculator with dbus-run-session or Steam with Xwayland Satellite."
+
+msgid "Écran étendu"
+msgstr "Extended display"
+
+msgid "Action indisponible sur ce poste"
+msgstr "Action unavailable on this computer"
+
+msgid "Sur le Dell"
+msgstr "On the Dell"
+
+msgid "Choisissez le mode étendu puis activez le partage du bureau dans Système → Bureau à distance. Réservez cet accès à votre réseau de confiance."
+msgstr "Select extended mode and enable desktop sharing in System → Remote Desktop. Restrict access to your trusted network."
+
+msgid "Utiliser un écran supplémentaire"
+msgstr "Use an additional display"
+
+msgid "Mode étendu"
+msgstr "Extended mode"
+
+msgid "Mode miroir"
+msgstr "Mirror mode"
+
+msgid "Partage activé"
+msgstr "Sharing enabled"
+
+msgid "Partage désactivé"
+msgstr "Sharing disabled"
+
+msgid "Ouvrir les paramètres système"
+msgstr "Open system settings"
+
+msgid "Sur l’Acer"
+msgstr "On the Acer"
+
+msgid "Connectez Remmina au Dell en RDP plein écran. Reconnectez le profil après un changement de mode."
+msgstr "Connect Remmina to the Dell using full-screen RDP. Reconnect the profile after switching modes."
+
+msgid "Ouvrir Remmina"
+msgstr "Open Remmina"
+
+msgid "Disposition locale"
+msgstr "Local layout"
+
+msgid "Sur le Dell, faites glisser l’écran virtuel dans Écrans puis confirmez. Le vert signale un écran virtuel possible, sans identifier son client."
+msgstr "On the Dell, drag the virtual monitor in Displays and confirm. Green indicates a possible virtual display without identifying the client."
+
+msgid "Positionner les écrans…"
+msgstr "Arrange displays…"
+
+msgid "Écran virtuel détecté"
+msgstr "Virtual display detected"
+
+msgid "En attente d’un écran virtuel indépendant"
+msgstr "Waiting for a separate virtual display"
+
+msgid "Disposition indisponible"
+msgstr "Layout unavailable"
+
+msgid "Ouvrez Écrans dans les paramètres GNOME."
+msgstr "Open Displays in GNOME Settings."

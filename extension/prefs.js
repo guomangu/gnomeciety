@@ -1,3 +1,4 @@
+import {displays} from './displays.js';
 import {serverTrust} from './trust.js';
 import {machines, command} from './machines.js';
 import Adw from 'gi://Adw';
@@ -9,6 +10,7 @@ export default class Preferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const settings = this.getSettings();
         machines(window);
+        displays(window);
         const page = new Adw.PreferencesPage({title: _('Réglages'), icon_name: 'preferences-system-symbolic'});
         window.add(page);
         const local = new Adw.PreferencesGroup({

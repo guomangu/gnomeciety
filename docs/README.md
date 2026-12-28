@@ -35,3 +35,5 @@ Pour un test privé distant, choisir explicitement une adresse et une interface 
 - Pour diagnostiquer, utiliser `distributed-desktops diagnostics export` et consulter localement `distributed-desktops logs`. Pour retirer une cible, utiliser `distributed-desktops revoke acer` puis accomplir la révocation distante.
 
 Le [contrat D-Bus](bus.xml) se vérifie contre dd.service.XML. [Licences](licences.txt) reprend les métadonnées RPM des briques locales. Les clients et leurs licences restent distribués par leurs éditeurs.
+
+Pour le placement de l’écran RDP et la distinction entre bureaux et écrans, suivre [l’assistant](ASSISTANT.md). Le signal SearchLaunchFailed du contrat transmet uniquement un code.

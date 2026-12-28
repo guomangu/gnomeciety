@@ -56,6 +56,16 @@ class SessionTest(unittest.TestCase):
                 return result
         self.fail("operation timed out")
 
+    def test_search_launch_failure(self):
+        self.call("ListApps", "(sss)", "acer", "calc", "")
+        ids, = self.call("GetInitialResultSet", "(as)", ["calc", "acer"], iface=SEARCH)
+        with patch("dd.service.remote", side_effect=ValueError("WAYPIPE_INVITATION_REQUIRED")), \
+                patch.object(self.manager, "signal") as signal:
+            self.call("ActivateResult", "(sasu)", ids[0], ["acer"], 1, iface=SEARCH)
+            op, = self.manager.operations
+            self.assertEqual(self.status(op), ("FAILED", "WAYPIPE_INVITATION_REQUIRED"))
+            signal.assert_any_call("SearchLaunchFailed", "WAYPIPE_INVITATION_REQUIRED")
+
     def test_session(self):
         _, hosts = self.call("GetSnapshot", "(t)", 0)
         self.assertEqual({h[0] for h in hosts}, {"acer", "dell"})

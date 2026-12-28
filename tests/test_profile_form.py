@@ -12,7 +12,7 @@ class ProfileForm(unittest.TestCase):
                          if not line.startswith("import "))
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as root:
             script = Path(root) / "test.js"
-            script.write_text(STUBS + body + "\n" + scenario)
+            script.write_text(STUBS + (source.parent / "errors.js").read_text() + body + "\n" + scenario)
             result = subprocess.run(["gjs", "-m", script], capture_output=True, text=True,
                                     env={"HOME": root, "PATH": "/usr/bin"}, timeout=5)
             self.assertEqual(result.returncode, 0, result.stderr)

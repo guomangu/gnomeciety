@@ -1,4 +1,4 @@
-# Dell et Acer · passer à la version 0.6.1
+# Dell et Acer · passer à la version 0.7.0
 
 ## Déjà associé ? Mettre à jour le Dell uniquement
 
@@ -28,6 +28,16 @@ exige une vérification sur l’hôte. Ne pas supprimer les clés.
 Les commandes suivantes concernent une première installation ou une mise à
 jour des deux machines pour les invitations et Waypipe.
 
+## Utiliser Activités et l’écran de l’Acer
+
+Appuyer sur **Super**. Les cartes à droite représentent les bureaux distants autorisés avec leur nom et leur nombre de fenêtres. Elles ouvrent une confirmation après relecture. Elles ne transfèrent ni les fenêtres existantes ni des images en direct. Le mode lecture seule laisse les cartes visibles.
+
+Pour déplacer les fenêtres du Dell sur la dalle de l’Acer, ouvrir les préférences **Écran étendu** sur le Dell. Choisir **Utiliser un écran supplémentaire**. Si le partage est désactivé, ouvrir **Système → Bureau à distance → Partage du bureau** sur le Dell. Vérifier les paramètres d’accès et limiter le partage au réseau de confiance. Sur l’Acer, ouvrir le profil Remmina RDP du Dell en plein écran. Reconnecter le profil si le mode vient de changer. Ne pas capturer l’Acer en retour.
+
+Sur le Dell, vérifier l’apparition d’un rectangle supplémentaire. Depuis **Ordinateurs → Positionner les écrans…**, déplacer le rectangle correspondant à la dalle de l’Acer, appliquer et confirmer seulement si le pointeur traverse le bord attendu. Tester avec une fenêtre vide. Une bascule de bureau sur l’Acer peut masquer Remmina.
+
+Références consultées le 28 décembre 2026 pour GNOME 51.2 — [réglage des écrans](https://help.gnome.org/gnome-help/display-dual-monitors.html), [interface Mutter](https://github.com/GNOME/mutter/blob/main/data/dbus-interfaces/org.gnome.Mutter.DisplayConfig.xml) et [vue Shell](https://github.com/GNOME/gnome-shell/blob/main/js/ui/layout.js).
+
 ## Installer le même RPM sur les deux postes
 
 Depuis le Dell, utiliser le compte personnel pour le transfert. La clé de
@@ -35,7 +45,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.6.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.7.0-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -50,7 +60,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.6.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.7.0-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -132,7 +142,7 @@ cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 unset DD_SIMULATE
 mkdir -p build
 distributed-desktops check-host acer --connect | tee build/controle-060.json
-distributed-desktops waypipe-check acer | tee build/waypipe-060.json
+distributed-desktops waypipe-check acer | tee build/waypipe-070.json
 make check-ui && make check-session
 ```
 

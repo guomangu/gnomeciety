@@ -1,3 +1,5 @@
+import {Activities} from './activities.js';
+import {describeError} from './errors.js';
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import {HybridWindows, WorkspaceImports} from './hybrid.js';
@@ -84,6 +86,7 @@ export default class Computers extends Extension {
         this.status = label(menu, _('Ordinateurs'));
         this.list = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.list);
+        this.activities = new Activities(this, clean);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         menu.addAction(_('Réessayer'), () => this.refresh(true));
         menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
@@ -92,7 +95,7 @@ export default class Computers extends Extension {
             if (open) {
                 this.refresh();
                 this.pollImports();
-            } else {
+            } else if (!Main.overview?.visible) {
                 this.endPoll();
             }
             if (!open && this.dirty && this.cancel && !this.cancel.is_cancelled()) {
@@ -116,6 +119,8 @@ export default class Computers extends Extension {
                     else
                         this.refresh();
                 }
+                if (name === 'SearchLaunchFailed')
+                    Main.notify(_('Ordinateurs'), describeError(new Error(args.deepUnpack()[0]), _));
                 if (name === 'OperationChanged')
                     this.finish(...args.deepUnpack());
             });
@@ -218,7 +223,7 @@ export default class Computers extends Extension {
     }
 
     pollImports() {
-        if (this.poll || !this.mode.state || !this.button.menu.isOpen)
+        if (this.poll || !this.mode.state || !(this.button.menu.isOpen || Main.overview?.visible))
             return;
         this.poll = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
             for (const entry of this.auto.entries.values()) {
@@ -230,6 +235,7 @@ export default class Computers extends Extension {
     }
 
     stopImports() {
+        this.activities?.clear();
         this.endPoll();
         if (this.serviceTimer)
             GLib.Source.remove(this.serviceTimer);
@@ -242,9 +248,17 @@ export default class Computers extends Extension {
     }
 
     drawImports() {
+        this.activities?.draw();
         this.imported.removeAll();
         if (!this.mode.state)
             return;
+        this.imported.addAction(_('Positionner les écrans…'), () => {
+            try {
+                Gio.Subprocess.new(['gnome-control-center', 'display'], Gio.SubprocessFlags.NONE);
+            } catch {
+                Main.notify(_('Ordinateurs'), _('Ouvrez Écrans dans les paramètres GNOME.'));
+            }
+        });
         if (!this.auto.entries.size) {
             label(this.imported, _('Aucun poste local autorisé à partager ses bureaux'));
             this.imported.addAction(_('Configurer un ordinateur'), () => this.openPreferences());
@@ -334,7 +348,8 @@ export default class Computers extends Extension {
             this.views.set(op.values[0], detail);
             this.refresh();
         }
-        const result = ok ? _('Terminé') : clean(detail || state);
+        const result = ok ? _('Terminé') : op.method === 'Launch'
+            ? describeError(new Error(detail || state), _) : clean(detail || state);
         this.status.text = result;
         if (op.method === 'Launch' && ok) {
             const message = detail === 'SIMULATED' ? _('Lancement simulé') :
@@ -392,7 +407,9 @@ export default class Computers extends Extension {
                 () => this.finish(id, 'UNKNOWN_OUTCOME', ''));
                 return GLib.SOURCE_REMOVE;
             });
-        }, () => {
+        }, code => {
+            if (method === 'Launch')
+                this.status.text = describeError(new Error(code), _);
             if (this.returns.get(values[0]) === pendingReturn)
                 this.returns.delete(values[0]);
             Main.notify(_('Ordinateurs'), this.status.text);
@@ -720,6 +737,8 @@ export default class Computers extends Extension {
 
     disable() {
         this.stopImports();
+        this.activities?.destroy();
+        this.activities = null;
         if (this.networkSignal)
             this.network.disconnect(this.networkSignal);
         this.networkSignal = 0;

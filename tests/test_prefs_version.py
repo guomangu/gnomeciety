@@ -17,6 +17,7 @@ class PreferencesVersion(unittest.TestCase):
             "const _ = message => message;")
         with tempfile.TemporaryDirectory() as temporary:
             module = Path(temporary) / "version.js"
+            shutil.copy(source.parent / "errors.js", temporary)
             module.write_text(script + "\nprint(await localVersion());\n")
             binary = Path(temporary) / "distributed-desktops"
             for response, expected in [

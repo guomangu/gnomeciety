@@ -35,7 +35,8 @@ METHODS = {
     },
 }
 SIGNALS = dict(HostsChanged="t", CatalogChanged="s", WorkspacesChanged="s",
-               OperationChanged="sss", ViewClosed="s", RevealWorkspace="sss")
+               OperationChanged="sss", ViewClosed="s", RevealWorkspace="sss",
+               SearchLaunchFailed="s")
 
 
 def introspection():
@@ -130,7 +131,7 @@ class Manager:
             self.rev += 1
             self.signal("HostsChanged", self.rev)
 
-    def action(self, name, args):
+    def action(self, name, args, *, search=False):
         host, *fields, rid = args
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", rid):
             raise ValueError("INVALID_REQUEST")
@@ -171,6 +172,15 @@ class Manager:
             except Exception as exc:
                 entry.update(state="CANCELLED" if future.cancelled() else "FAILED",
                              detail="" if future.cancelled() else code(exc))
+                if name == "Launch" and entry["state"] == "FAILED":
+                    reason = entry["detail"]
+                    if reason in {"DENIED", "WAYPIPE_INVITATION_REQUIRED", "WAYPIPE_KEY_MISSING",
+                                  "CONTROL_KEY_MISSING", "PAIR_WAYPIPE_FIRST", "APP_NOT_FOUND",
+                                  "UNSUPPORTED_APP", "WAYPIPE_START_FAILED", "SSH_AUTH_DENIED",
+                                  "SSH_REFUSED", "HOST_KEY_CHANGED", "ROUTE_MISMATCH"}:
+                        print("Waypipe", reason, flush=True)
+                    if search:
+                        self.signal("SearchLaunchFailed", reason)
             self.signal("OperationChanged", key, entry["state"], entry["detail"])
 
         entry["future"] = self.submit(lambda: remote(host, req), finish)
@@ -291,7 +301,7 @@ class Manager:
                 if app is None:
                     self.signal("RevealWorkspace", *destinations[args[0]])
                 else:
-                    self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex))
+                    self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex), search=True)
             reply()
 
     def dispatch(self, bus, sender, path, interface, name, params, invocation):

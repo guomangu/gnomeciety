@@ -68,7 +68,7 @@ check(enabled && sent === 1, 'unexpected activation on startup');
         with tempfile.TemporaryDirectory() as directory:
             module = Path(directory) / "menu.js"
             hybrid = (source.parent / "hybrid.js").read_text()
-            module.write_text(STUBS + hybrid + code + DRAIN + scenario)
+            module.write_text(STUBS + hybrid + (source.parent / "errors.js").read_text() + code + DRAIN + scenario)
             result = subprocess.run(["gjs", "-m", module], capture_output=True,
                                     timeout=5, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -79,6 +79,7 @@ import GLib from 'gi://GLib';
 const _ = text => text;
 const GObject = {registerClass: klass => klass};
 const notifications = [];
+class Activities {draw() {} clear() {} destroy() {}}
 const Main = {notify: (_title, message) => notifications.push(message)};
 class Extension {}
 class WorkspaceBridge {}

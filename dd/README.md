@@ -185,3 +185,5 @@ et ne retourne que des codes fixes. Un processus encore actif à cette
 échéance ne garantit pas l’apparition d’une fenêtre. Un échec ultérieur
 ne provoque aucune relance. Les tests de `test_waypipe.py` remplacent le
 transport, les processus et le catalogue par des doublures locales.
+
+Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu de la recherche. Le journal du service conserve seulement certains codes Waypipe prédéfinis, sans commande, cible, clé ni sortie SSH.

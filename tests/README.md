@@ -110,3 +110,5 @@ sont testés sans connexion ni modification des préférences réelles.
 `test_waypipe.py` vérifie aussi les refus avant lancement. Sans autorisation
 distante, la négociation s’arrête après `hello`. Les clés manquantes,
 l’authentification refusée et un ancien compagnon sont simulés sans réseau.
+
+`test_activities.py` simule les acteurs de la vue et décode de vrais variants Mutter synthétiques. `test_bus.py` vérifie aussi le refus de lancement depuis la recherche. La géométrie visuelle et la connexion RDP restent à contrôler en session.
