@@ -1,5 +1,6 @@
 """Transport de session. Aucun service TCP, aucune commande fournie par le pair."""
 import asyncio
+from contextlib import nullcontext
 import ipaddress
 import json
 import os
@@ -329,7 +330,7 @@ async def _exchange(args, q, sync=None):
         await proc.communicate()
 
 
-def _start_waypipe(args):
+def _start_waypipe(args, *, slot=None):
     # Drain continuously so a verbose application cannot block on a full pipe.
     # Retain only a bounded prefix during startup, never the full messages.
     try:
@@ -338,6 +339,9 @@ def _start_waypipe(args):
                          env=dict(os.environ, LC_ALL='C'))
     except OSError:
         raise ValueError('WAYPIPE_START_FAILED') from None
+    if slot is not None:
+        slot.attach(child)
+    wait = slot.wait if slot is not None else child.wait
     prefix = bytearray()
     finished = threading.Event()
 
@@ -352,9 +356,9 @@ def _start_waypipe(args):
     reader = threading.Thread(target=drain, daemon=True)
     reader.start()
     try:
-        result = child.wait(timeout=3)
+        result = wait(timeout=3)
     except sp.TimeoutExpired:
-        threading.Thread(target=child.wait, daemon=True).start()
+        threading.Thread(target=wait, daemon=True).start()
         return
     else:
         if result:
@@ -366,9 +370,9 @@ def _start_waypipe(args):
         prefix.clear()
 
 
-def _start(args):
+def _start(args, *, slot=None):
     if args[0] == 'waypipe':
-        return _start_waypipe(args)
+        return _start_waypipe(args, slot=slot)
     child = sp.Popen(args, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
                      stderr=sp.DEVNULL, start_new_session=True)
     try:
@@ -431,26 +435,31 @@ def call(host_id, request, *, sync_rdp=False):
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
         ssh = _ssh(h, operation=op)
-        if sync_rdp and op == 'display.connect':
-            response = asyncio.run(_exchange(ssh, request, (host_id, h)))
-        else:
-            response = asyncio.run(_exchange(ssh, request))
-        if op != 'app.prepare':
-            return response
-        ticket = response.get('ticket')
-        if not isinstance(ticket, str) or not re.fullmatch('[0-9a-f]{64}', ticket):
-            raise ValueError('INVALID_MESSAGE')
-        if core.hosts().get(host_id) != h:
-            raise ValueError('DENIED')
-        cmd = ['waypipe', *game.video_args(request, response)]
-        if 'game_fps' in request:
-            print('Waypipe game fps=%d video=%s' % (
-                request['game_fps'], 'h264' if len(cmd) > 1 else 'standard'), file=sys.stderr, flush=True)
-        if (request['app'] == 'steam.desktop' or
-                (request.get('allow_xwls') and response.get('use_xwls') is True)):
-            cmd.append('--xwls')
-        _start(cmd + ['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket])
-        return {'ok': True, 'state': 'START_REQUESTED'}
+        reservation = nullcontext()
+        if op == 'app.prepare':
+            from . import waypipe_sessions
+            reservation = waypipe_sessions.reserve(host_id, request['app'])
+        with reservation as slot:
+            if sync_rdp and op == 'display.connect':
+                response = asyncio.run(_exchange(ssh, request, (host_id, h)))
+            else:
+                response = asyncio.run(_exchange(ssh, request))
+            if op != 'app.prepare':
+                return response
+            ticket = response.get('ticket')
+            if not isinstance(ticket, str) or not re.fullmatch('[0-9a-f]{64}', ticket):
+                raise ValueError('INVALID_MESSAGE')
+            if core.hosts().get(host_id) != h:
+                raise ValueError('DENIED')
+            cmd = ['waypipe', *game.video_args(request, response)]
+            if 'game_fps' in request:
+                print('Waypipe game fps=%d video=%s' % (
+                    request['game_fps'], 'h264' if len(cmd) > 1 else 'standard'), file=sys.stderr, flush=True)
+            if (request['app'] == 'steam.desktop' or
+                    (request.get('allow_xwls') and response.get('use_xwls') is True)):
+                cmd.append('--xwls')
+            _start(cmd + ['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket], slot=slot)
+            return {'ok': True, 'state': 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
                          else 'HOST_OFFLINE') from None
