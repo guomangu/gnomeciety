@@ -137,3 +137,5 @@ Dans `ScrollSection`, seul le clavier révèle automatiquement la ligne active. 
 `corner.js` complète le coin actif par un survol temporisé sans barrière ni modification des réglages GNOME. Le raccourci respecte le plein écran et les menus. `bridge.js` publie la version du code chargé et l’état de délégation. Aligner `RUNTIME_VERSION` sur la version du compagnon lors de chaque publication. Le diagnostic est visible dans Mon identité.
 
 Dans Écrans, les commandes manuelles ciblent la fenêtre active du moniteur virtuel et revérifient sa géométrie disponible. Le catalogue propose une confirmation distincte avant toute relance de Steam pour Borderlands 2. Annuler invalide le choix.
+
+Dans le catalogue, **Afficher le jeu** réactive une fenêtre identifiée localement par titre ou classe. Une fenêtre de jeu locale peut aussi correspondre. Aucune association automatique au pair. Dans Écrans, le centrage explicite à 80 % respecte la zone utile. Le raccourci flottant est lu sans modifier O-Tiling.

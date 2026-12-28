@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.3
+Version: 0.12.4
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -13,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.4-1
+- Mode fenêtré, détection du jeu et centrage sur moniteur virtuel
+
 * Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.3-1
 - Commandes de fenêtre sur écran virtuel et relance de Steam sur confirmation
 

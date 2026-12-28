@@ -594,6 +594,15 @@ export default class Computers extends Extension {
         });
     }
 
+    gameWindows() {
+        // Include minimized windows and other workspaces. Never move a candidate
+        // or infer remote ownership from its title.
+        return global.get_window_actors().map(actor => actor.meta_window).filter(win =>
+            win && win.get_window_type() === Meta.WindowType.NORMAL &&
+            [win.get_title(), win.get_wm_class(), win.get_gtk_application_id()].some(name =>
+                /^(?:borderlands\s*2(?:\b|$)|steam_app_49520$)/i.test(name ?? '')));
+    }
+
     windows() {
         return global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null)
             .filter(window => !window.is_skip_taskbar());
@@ -794,6 +803,21 @@ export default class Computers extends Extension {
                                     };
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
                                     if (/borderlands\s*2|49520/i.test(app + ' ' + text)) {
+                                        label(results, _('Démarrage demandé en fenêtre 1280 × 720'));
+                                        for (const win of this.gameWindows()) {
+                                            const title = _('Afficher le jeu') + ' · ' + clean(win.get_title() || 'Borderlands 2');
+                                            results.addMenuItem(new NavigationItem(title, () => {
+                                                if (sent || !ready())
+                                                    return;
+                                                if (!this.gameWindows().includes(win))
+                                                    return load(true, cursor);
+                                                sent = true;
+                                                this.button.menu.close();
+                                                if (win.minimized)
+                                                    win.unminimize();
+                                                Main.activateWindow(win);
+                                            }));
+                                        }
                                         results.addMenuItem(new NavigationItem(_('Relancer Steam et ouvrir le jeu…'), () => {
                                             if (sent || !ready())
                                                 return;

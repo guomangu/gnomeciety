@@ -1133,3 +1133,21 @@ msgstr "Maximize"
 
 msgid "Ajuster à la zone utile"
 msgstr "Fit to work area"
+
+msgid "Démarrage demandé en fenêtre 1280 × 720"
+msgstr "Requested window size: 1280 × 720"
+
+msgid "Afficher le jeu"
+msgstr "Show game"
+
+msgid "Processus de Borderlands 2 détecté sur le poste distant."
+msgstr "Borderlands 2 process detected on the remote computer."
+
+msgid "Aucun processus de Borderlands 2 reconnu."
+msgstr "No recognized Borderlands 2 process."
+
+msgid "O-Tiling · Basculer en mode flottant"
+msgstr "O-Tiling · Toggle floating mode"
+
+msgid "Centrer à 80 %"
+msgstr "Center at 80%"

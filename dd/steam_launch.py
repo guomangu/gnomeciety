@@ -23,12 +23,21 @@ def borderlands(argv):
 def command():
     if not shutil.which("steam"):
         raise ValueError("STEAM_MISSING")
-    return ["steam", "-applaunch", APP_ID]
+    return ["steam", "-applaunch", APP_ID, "-Windowed", "-ResX=1280", "-ResY=720"]
 
 
 def running():
+    return _process("steam")
+
+
+def game_running():
+    # Native executable or Wine comm (Linux truncates names to 15 bytes).
+    return _process(r"Borderlands2|Borderlands2[.]ex|Borderlands2[.]e|Borderlands2[.]exe|Borderlands2Bin")
+
+
+def _process(name):
     try:
-        result = subprocess.run(["pgrep", "-r", "D,I,R,S,T,t,W", "-u", str(os.getuid()), "-x", "steam"],
+        result = subprocess.run(["pgrep", "-r", "D,I,R,S,T,t,W", "-u", str(os.getuid()), "-x", "-i", name],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
     except (OSError, subprocess.TimeoutExpired):
         return None

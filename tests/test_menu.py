@@ -8,6 +8,25 @@ import unittest
 
 
 class MenuTests(unittest.TestCase):
+    def test_show_game_without_launch(self):
+        setup = LAUNCH.split("check(results.find('Waypipe")[0]
+        self.run_menu(SCENARIO + """
+const Meta = {WindowType:{NORMAL:0}};
+const game = {get_window_type:()=>0, get_title:()=>'Borderlands 2',
+    get_wm_class:()=>null, get_gtk_application_id:()=>null,
+    minimized:true, unminimize(){this.minimized=false;}};
+const global = {get_window_actors:()=>[{meta_window:game},
+    {meta_window:{...game, get_title:()=>'Steam'}}]};
+let focused;
+Main.activateWindow = win => focused = win;
+shell.button.menu.close = () => {};
+""" + setup.replace("shell.gameWindows = () => [];", "")
+           .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
+check(shell.gameWindows().length === 1, 'Steam mistaken for game');
+results.find('Afficher le jeu').activate();
+check(!launches && focused === game && !game.minimized, 'game not restored');
+""")
+
     def test_search_only_shows_prompt(self):
         self.run_menu(SCENARIO + """
 shell.reveal = ['acer', 'session', 'w1'];
@@ -422,6 +441,7 @@ check(shell.hybrid.links.size === 0, 'unlink failed');
 """
 
 LAUNCH = """
+shell.gameWindows = () => [];
 rights.push('app.prepare');
 shell.settings = {get_string: () => 'auto'};
 const original = shell.call;

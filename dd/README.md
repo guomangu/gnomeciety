@@ -210,3 +210,5 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 `bridge_doctor.py` rapporte la version chargée et la délégation indépendamment du partage de bureaux. `steam_launch.py` reconnaît les raccourcis natifs locaux pour le jeu 49520, vérifie Steam et Xwayland Satellite et reconstruit une commande fixe. `waypipe-check` expose la détection et l’état de Steam sans transmettre les chemins ou les commandes.
 
 Pour le raccourci 49520, la cible Launch `restart-steam` demande une fermeture normale de Steam si déjà actif. Le compagnon vérifie le droit app.prepare, la commande locale, le ticket unique et les affichages avant de demander la fermeture. La confirmation est côté client. Un client autorisé à lancer des applications peut aussi demander cette action. Aucun arrêt forcé en cas de délai dépassé.
+
+La commande du jeu 49520 demande une fenêtre 1280 × 720 sans écrire de réglages Steam. Dans waypipe-check, borderlands_running est un indice basé sur le nom du processus du compte distant. Il peut manquer un exécutable renommé. Aucune donnée de fenêtre ou ligne de commande distante ne transite.

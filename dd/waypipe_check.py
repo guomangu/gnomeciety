@@ -14,6 +14,9 @@ def tools():
     from .game import video_available
     from . import steam_launch
     available["borderlands-shortcut"] = steam_launch.shortcut_present()
+    game = steam_launch.game_running()
+    if game is not None:
+        available["borderlands-running"] = game
     active = steam_launch.running()
     if active is not None:
         available["steam-running"] = active
@@ -67,6 +70,7 @@ def inspect(name):
         return dict(report, error="WAYPIPE_SSH_FAILED")
     report["interactive"] = True
     report["borderlands_shortcut"] = remote.get("borderlands-shortcut")
+    report["borderlands_running"] = remote.get("borderlands-running")
     report["steam_running"] = remote.get("steam-running")
     report["remote_mangohud"] = remote.get("mangohud") is True
     report["remote_video"] = remote.get("video") is True

@@ -347,6 +347,10 @@ function checks(section, id, host) {
                 if (result.ready) {
                     if (result.borderlands_shortcut)
                         report.subtitle += '\n' + _('Raccourci Steam de Borderlands 2 reconnu');
+                    if (result.borderlands_running === true)
+                        report.subtitle += '\n' + _('Processus de Borderlands 2 détecté sur le poste distant.');
+                    else if (result.borderlands_running === false && result.borderlands_shortcut)
+                        report.subtitle += '\n' + _('Aucun processus de Borderlands 2 reconnu.');
                     if (result.steam_running)
                         report.subtitle += '\n' + _('Steam est déjà ouvert sur le poste distant.');
                     report.subtitle += '\n' + (result.remote_video ? _('Waypipe vidéo disponible sur le pair') :
