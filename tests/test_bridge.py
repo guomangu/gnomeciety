@@ -1,9 +1,12 @@
 """Exercise the GNOME bridge contract without opening a session bus."""
 import os
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from gi.repository import Gio, GLib
+from gi.repository import Gio, GLib, GioUnix
 
 from dd import backend
 
@@ -100,3 +103,77 @@ class BridgeTests(unittest.TestCase):
             metadata.side_effect = [directory, socket]
             self.assertIs(self.connect(), connect.return_value)
             self.assertEqual(connect.call_args.args[0], "unix:path=/run/user/1000/bus")
+
+
+class JsBridgeTest(unittest.TestCase):
+    """Real GJS object and GLib variants on pipes, with only the desktop simulated."""
+
+    def start_bridge(self, mode):
+        source = (Path(__file__).resolve().parents[1] / "extension/bridge.js").read_text()
+        body = "\n".join(line for line in source.splitlines() if "resource:///" not in line)
+        # Never use the actual session bus or a Shell workspace.
+        body = body.replace("Gio.DBus.session", "bus")
+        harness = """
+import GioUnix from 'gi://GioUnix';
+const _ = text => text;
+const Main = {sessionMode: {currentMode: 'user'}, screenShield: {
+    locked: ARGV[0] === 'locked', active: false, _loginSession: {Active: ARGV[0] !== 'inactive'},
+}};
+let active = 0;
+const signals = new Map();
+const spaces = [0, 1].map(i => ({
+    list_windows: () => [{skip_taskbar: true}, {skip_taskbar: false}],
+    activate: () => { active = i; signals.get('active-workspace-changed')(); },
+}));
+const global = {get_current_time: () => 123, workspace_manager: {
+    n_workspaces: 2, get_active_workspace: () => spaces[active],
+    get_workspace_by_index: i => spaces[i],
+    connect: (id, fn) => {signals.set(id, fn); return id;},
+    disconnect: id => signals.delete(id),
+}};
+const stream = Gio.SimpleIOStream.new(GioUnix.InputStream.new(0, false),
+    GioUnix.OutputStream.new(1, false));
+const bus = Gio.DBusConnection.new_sync(stream, null,
+    Gio.DBusConnectionFlags.DELAY_MESSAGE_PROCESSING, null, null);
+const bridge = new WorkspaceBridge({get_boolean: key =>
+    key === 'share' ? ARGV[0] !== 'private' : ARGV[0] === 'control'});
+bus.start_message_processing();
+new GLib.MainLoop(null, false).run();
+"""
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        script = Path(directory.name) / "bridge.js"
+        script.write_text(body + harness)
+        proc = subprocess.Popen(["gjs", "-m", script, mode], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE,
+                                env=dict(os.environ, DBUS_SESSION_BUS_ADDRESS="disabled:"))
+        self.addCleanup(proc.__exit__, None, None, None)
+        self.addCleanup(proc.kill)
+        stream = Gio.SimpleIOStream.new(
+            GioUnix.InputStream.new(proc.stdout.fileno(), False),
+            GioUnix.OutputStream.new(proc.stdin.fileno(), False))
+        conn = Gio.DBusConnection.new_sync(stream, None, Gio.DBusConnectionFlags.NONE,
+                                           None, None)
+        self.addCleanup(conn.close_sync, None)
+        self.enterContext(patch.object(backend, "_session_bus", return_value=conn))
+
+    def test_round_trip(self):
+        self.start_bridge("control")
+        query = {"op": "workspaces.list"}
+        result = backend._bridge(query)
+        self.assertEqual([row["windows"] for row in result["workspaces"]], [1, 1])
+        target = result["workspaces"][1]["id"]
+        change = dict(op="workspace.activate", session=result["session"], workspace=target,
+                      revision=result["revision"])
+        self.assertEqual(backend._bridge(change), {"active": target})
+        self.assertTrue(backend._bridge(query)["workspaces"][1]["active"])
+        with self.assertRaisesRegex(ValueError, "^STALE_WORKSPACE$"):
+            backend._bridge(change)
+
+    def test_guard(self):
+        for mode, error in [("private", "DENIED"), ("locked", "SESSION_LOCKED"),
+                            ("inactive", "SESSION_LOCKED")]:
+            with self.subTest(mode=mode):
+                self.start_bridge(mode)
+                with self.assertRaisesRegex(ValueError, "^" + error + "$"):
+                    backend._bridge({"op": "workspaces.list"})

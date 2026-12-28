@@ -19,3 +19,12 @@ actualiser la liste.
 `prefs.js` conserve les réglages de partage, de source et de GPU sur la
 seconde page. Dans une session graphique de test, `make check-ui` ouvre
 les préférences empaquetées avec une configuration temporaire.
+
+Le pont GNOME 51 exige une session utilisateur active et déverrouillée.
+Il consulte le proxy logind interne de ScreenShield. Si ce proxy manque
+ou que la session n’est pas active, il renvoie `SESSION_LOCKED`. Vérifier
+cette API interne à chaque mise à jour de Shell. `DENIED` indique un
+refus de permission. `STALE_WORKSPACE` impose de relire la liste après
+un ajout, retrait, réordonnancement ou changement de bureau actif.
+La désactivation libère les signaux et l’objet D-Bus même après une erreur
+de démarrage.

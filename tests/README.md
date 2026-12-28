@@ -28,3 +28,10 @@ n’est créée. La cible `make check-ui` demande une session graphique et
 attend que la liste des hôtes temporaires soit disponible. Le backend
 GSettings reste en mémoire. Le scénario ne lance aucun test SSH.
 `test_recovery.py` vérifie aussi qu’une édition conserve les autres catalogues.
+
+`test_bridge.py` vérifie la résolution du bus, les erreurs D-Bus et les
+droits du pair. Deux scénarios exécutent le pont JavaScript dans GJS via
+des flux Gio anonymes. Les espaces, les signaux et la session sont simulés.
+Les contrôles de liste, d’activation et de refus ne nécessitent ni SSH
+ni accès au bureau réel. Depuis la racine, lancer
+`python3 -B -m unittest discover -s tests -p test_bridge.py`.

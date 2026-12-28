@@ -71,3 +71,14 @@ fichier validé. La dernière édition du même profil l’emporte. Les autres
 profils et les droits entrants sont préservés. Le service écarte le cache du
 profil modifié à la prochaine lecture de la configuration. Aucun test SSH
 ne résulte de la commande d’enregistrement.
+
+## Pont de session
+
+Le pair appelle Bridge1 seulement après contrôle des droits. Il respecte
+une adresse de bus Unix explicite. Depuis SSH sans adresse, il vérifie
+le répertoire privé du même UID et le propriétaire du socket
+`/run/user/UID/bus`. Aucun démarrage de session ni recherche d’un autre
+utilisateur. L’absence de bus (`SESSION_BUS_UNAVAILABLE`), de Shell
+(`SHELL_UNAVAILABLE`) ou d’objet exporté (`BRIDGE_UNAVAILABLE`) se
+distingue d’un délai (`BRIDGE_TIMEOUT`). Un délai ne prouve pas l’échec
+d’une activation. Relire les bureaux avant toute nouvelle action.
