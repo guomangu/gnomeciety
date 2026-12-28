@@ -231,10 +231,22 @@ def _ssh(h, interactive=False, operation='app.prepare'):
     return args
 
 
+def ssh_error(stderr):
+    """Expose a fixed code only, never SSH diagnostics or remote output."""
+    err = stderr[:8192]
+    if b'HOST IDENTIFICATION HAS CHANGED' in err or b'Host key verification failed' in err:
+        return 'HOST_KEY_CHANGED'
+    if b'Permission denied' in err or b'Authentication failed' in err:
+        return 'SSH_AUTH_DENIED'
+    if b'Connection refused' in err:
+        return 'SSH_REFUSED'
+    return 'HOST_OFFLINE'
+
+
 async def _exchange(args, q):
     proc = await asyncio.create_subprocess_exec(
         'ssh', *args, 'distributed-desktops', 'peer', '--stdio',
-        stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE, limit=LIMIT)
+        stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE, limit=LIMIT, env=dict(os.environ, LC_ALL='C'))
     try:
         async with asyncio.timeout(15):
             for request in [{'v': 1, 'id': secrets.token_hex(8), 'op': 'hello'}, q]:
@@ -242,10 +254,7 @@ async def _exchange(args, q):
                 await proc.stdin.drain()
                 raw = await proc.stdout.readline()
                 if not raw:
-                    err = await proc.stderr.read(8192)
-                    if b'HOST IDENTIFICATION HAS CHANGED' in err or b'Host key verification failed' in err:
-                        raise ValueError('HOST_KEY_CHANGED')
-                    raise ValueError('HOST_OFFLINE')
+                    raise ValueError(ssh_error(await proc.stderr.read(8192)))
                 if len(raw) > LIMIT or not raw.endswith(b'\n'):
                     raise ValueError('INVALID_MESSAGE')
                 reply = json.loads(raw.decode('utf8'))
