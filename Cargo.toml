@@ -1,0 +1,9 @@
+[package]
+name = "dd-preflight"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "dd-preflight"
+path = "crates/preflight/main.rs"
