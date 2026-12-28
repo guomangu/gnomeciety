@@ -1,5 +1,6 @@
 import {gameOptions, measureLink} from './performance.js';
 import {DisplayLink} from './displayLink.js';
+import {ImportedWindows} from './importedWindows.js';
 import {Screens} from './screens.js';
 import {Activities} from './activities.js';
 import {describeError} from './errors.js';
@@ -182,6 +183,20 @@ export default class Computers extends Extension {
         this.settings = this.getSettings();
         this.bridge = new WorkspaceBridge(this.settings);
         this.cancel = new Gio.Cancellable();
+        this.fitter = new ImportedWindows((pid, done) => {
+            // No daemon activation or user notification for ordinary local windows.
+            Gio.DBus.session.call(bus, path, iface, 'IsWaypipeClient', new GLib.Variant('(u)', [pid]),
+                null, Gio.DBusCallFlags.NO_AUTO_START, 1500, this.cancel, (conn, result) => {
+                    let owned = false;
+                    try {
+                        [owned] = conn.call_finish(result).deepUnpack();
+                    } catch {
+                        // Unknown owner: leave the window under Mutter's control.
+                    }
+                    done(owned);
+                });
+        });
+        this.fitter.start();
         this.views = new Map();
         this.operations = new Map();
         this.button = new PanelMenu.Button(0, _('Ordinateurs'));
@@ -264,6 +279,7 @@ export default class Computers extends Extension {
                 this.reveal = null;
                 this.generation = null;
                 this.stopImports();
+                this.fitter.clear();
                 this.cancel.cancel();
                 this.cancel = new Gio.Cancellable();
                 this.returns.clear();
@@ -619,8 +635,10 @@ export default class Computers extends Extension {
                             }));
                     }
                     results.addMenuItem(new NavigationItem(_('Dissocier sans fermer'), () => {
-                        if (live())
+                        if (live()) {
                             this.hybrid.links.delete(window);
+                            this.fitter.forget(window);
+                        }
                         show();
                     }));
                     results.addMenuItem(new NavigationItem(_('Retour'), show));
@@ -645,8 +663,8 @@ export default class Computers extends Extension {
                         label(results, clean(host) + ' · ' + description);
                         results.addMenuItem(new NavigationItem(_('Annuler'), show));
                         results.addMenuItem(new NavigationItem(_('Associer cette fenêtre'), () => {
-                            if (valid())
-                                this.hybrid.assign(host, window, this.windows());
+                            if (valid() && this.hybrid.assign(host, window, this.windows()))
+                                this.fitter.track(window);
                             show();
                         }));
                     }));
@@ -917,6 +935,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.fitter?.destroy();
+        this.fitter = null;
         this.stopImports();
         this.link?.destroy();
         this.link = this.overviewToggle = null;

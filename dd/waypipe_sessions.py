@@ -120,3 +120,20 @@ def stop(host, session_id):
     except subprocess.TimeoutExpired:
         return False
     return True
+
+
+def owns_client(pid):
+    """Match a local Wayland peer, never an X11-supplied remote PID or title."""
+    if not 1 < pid <= 0x7fffffff:
+        return False
+    with _lock:
+        if not _slots:
+            return False
+        try:
+            leader = os.getsid(pid)
+            return any(s.child is not None and s.child.pid == leader
+                       and s.child.returncode is None and s.deadline is None
+                       and os.path.samefile(f"/proc/{pid}/exe", f"/proc/{leader}/exe")
+                       for s in _slots.values())
+        except OSError:
+            return False

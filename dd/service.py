@@ -16,6 +16,7 @@ SEARCH = "org.gnome.Shell.SearchProvider2"
 METHODS = {
     MANAGER: {
         "GetSnapshot": ("t", "t a(sssas)"),
+        "IsWaypipeClient": ("u", "b"),
         "ListApps": ("s s s", "a(ss) s"),
         "ListWorkspaces": ("s", "s t a(ssbu)"),
         "Launch": ("s s s s s", "s"),
@@ -323,6 +324,9 @@ class Manager:
                     rows.append((host, config["name"], self.states.get(host, "unknown"),
                                  [*config["permissions"], "route:" + route]))
                 reply(self.rev, rows)
+            elif name == "IsWaypipeClient":
+                from .waypipe_sessions import owns_client
+                reply(owns_client(args[0]))
             elif name == "ListApps":
                 self.read(args[0], "catalog.list", reply, fail, *args[1:])
             elif name == "ListWorkspaces":

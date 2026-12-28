@@ -1,5 +1,6 @@
 """Real local process groups, no Wayland session, remote peer or SSH required."""
 from concurrent.futures import ThreadPoolExecutor
+import os
 import select
 import signal
 import subprocess
@@ -37,6 +38,16 @@ class WaypipeSessions(unittest.TestCase):
                 self.assertEqual(sessions.list_sessions("host-a"), [])
             # An aborted launch must not reserve Steam indefinitely.
             self.assertTrue(attempt("host-a"))
+
+    def test_local_wayland_identity(self):
+        with sessions.reserve("host-a", "steam.desktop") as slot:
+            child = self.child("import time;time.sleep(10)")
+            slot.attach(child)
+            self.assertTrue(sessions.owns_client(child.pid))
+            self.assertFalse(sessions.owns_client(os.getpid()))
+            self.assertFalse(sessions.owns_client(2**32-1))
+            self.assertTrue(sessions.stop("host-a", slot.id))
+            self.assertFalse(sessions.owns_client(child.pid))
 
     def test_natural_exit_releases_session(self):
         with sessions.reserve("host-a", "steam.desktop") as slot:

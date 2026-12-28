@@ -1,4 +1,12 @@
-# Dell et Acer · passer à la version 0.11.1
+# Dell et Acer · passer à la version 0.12.0
+
+## Fenêtres Waypipe sur plusieurs écrans
+
+Pour cette correction, mettre à jour le poste qui affiche les fenêtres (Dell) et rouvrir sa session GNOME. Le compagnon 0.11.1 peut rester sur le poste de lancement (Acer). Enregistrer le travail et quitter les applications importées avant la mise à jour.
+
+Ouvrir une application depuis le menu. Si sa fenêtre dépasse la zone de travail, elle est réduite proportionnellement. Déplacer la fenêtre à la souris ou par raccourci vers un autre écran. L’ajustement intervient après le relâchement. Un retour vers un écran plus grand permet de retrouver la taille précédente. Un redimensionnement manuel remplace cette préférence pour la fenêtre en cours.
+
+GNOME conserve la gestion des fenêtres maximisées, en plein écran, des dialogues et des fenêtres non redimensionnables. Une application peut imposer une taille minimale. Si le compagnon ne reconnaît pas la connexion locale, utiliser **Fenêtres Waypipe → Associer une fenêtre** pour désigner explicitement celle à ajuster.
 
 ## Déjà associé
 
@@ -114,7 +122,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.11.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.0-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -129,7 +137,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.11.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.0-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

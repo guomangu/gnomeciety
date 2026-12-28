@@ -168,6 +168,7 @@ const GObject = {registerClass: klass => klass};
 const notifications = [];
 function gameOptions() {}
 function measureLink() {}
+class ImportedWindows {clear(){} start(){} destroy(){} track(){} forget(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}

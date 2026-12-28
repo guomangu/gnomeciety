@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.11.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -95,3 +95,9 @@ Le Dell en 0.10.0 a signalé deux échecs d’authentification NLA. La cause du 
 Le saut au survol a été reproduit dans le scénario GJS sur une ligne partiellement visible. Le test distingue désormais le focus passif du clavier. GNOME Shell 51.2 active la fenêtre et ferme Activités dans Main.activateWindow. Le passage en plein écran utilise [Meta.Window.make_fullscreen](https://mutter.gnome.org/meta/method.Window.make_fullscreen.html), vérifié sur les types Mutter installés le 28 décembre 2026.
 
 `make package` passe avec 216 tests Python, 5 complémentaires et 9 Rust. Sommes, archive RPM extraite et ZIP contrôlés. Vérification physique du pointeur, d’Activités et de Remmina en attente selon docs/AUDIT_UX.md.
+
+## Validation 0.12.0
+
+Le fond résiduel a disparu spontanément avant l’installation. Le journal du Dell sous 0.11.1 signale une erreur de texture dans la préparation d’une animation de redimensionnement GNOME. Aucun lien causal établi avec Steam.
+
+Le 28 décembre 2026, vérification des signaux Shell et Mutter 51 installés et des contrats [get_pid](https://mutter.gnome.org/meta/method.Window.get_pid.html), [get_work_area_for_monitor](https://mutter.gnome.org/meta/method.Window.get_work_area_for_monitor.html) et [move_resize_frame](https://mutter.gnome.org/meta/method.Window.move_resize_frame.html). Les 228 tests Python, 5 contrôles complémentaires et 9 tests Rust de make package passent. RPM extrait, ZIP et sommes vérifiés. Les tests sur fenêtres simulées couvrent le glissement, les écrans décalés, la restauration, les fenêtres exclues et les réponses tardives. La session graphique manque à check-ui et la création du socket D-Bus de check-session est interdite. Reprendre sur le Dell selon docs/AUDIT_UX.md.

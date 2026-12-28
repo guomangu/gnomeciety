@@ -5,6 +5,10 @@
 <arg type="t" direction="out"/>
 <arg type="a(sssas)" direction="out"/>
 </method>
+<method name="IsWaypipeClient">
+<arg type="u" direction="in"/>
+<arg type="b" direction="out"/>
+</method>
 <method name="ListApps">
 <arg type="s" direction="in"/>
 <arg type="s" direction="in"/>

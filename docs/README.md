@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Redimensionnement des fenêtres Waypipe](ASSISTANT.md#fenêtres-waypipe-sur-plusieurs-écrans)
+
 [Reconnexion RDP et disposition](ASSISTANT.md#reconnexion-automatique) · [Recette du menu](AUDIT_UX.md)
 
 [Assistant GNOME, mise à jour et premier lancement Waypipe](ASSISTANT.md)

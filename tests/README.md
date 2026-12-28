@@ -126,3 +126,5 @@ l’authentification refusée et un ancien compagnon sont simulés sans réseau.
 Depuis la racine, utiliser `python3 -m unittest discover -s tests -p test_scroll.py` et remplacer le motif par test_layout_memory.py ou test_rdp_sync.py. Les scénarios utilisent des acteurs, écrans et secrets fictifs. La vérification matérielle reste décrite dans [l’audit](../docs/AUDIT_UX.md).
 
 `test_scroll.py` simule le survol des lignes partiellement visibles. `test_fullscreen.py` couvre le lancement local et les fenêtres Remmina simulées, y compris les cas ambigus et le délai maximal.
+
+`test_window_fit.py` vérifie la géométrie. `test_imported_windows.py` simule les signaux Mutter et le cycle de vie des fenêtres. `test_waypipe_sessions.py` utilise des processus locaux de test isolés. Exécuter depuis la racine avec `make check`.

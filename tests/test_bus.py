@@ -56,6 +56,11 @@ class SessionTest(unittest.TestCase):
                 return result
         self.fail("operation timed out")
 
+    def test_local_window_check(self):
+        with patch("dd.waypipe_sessions.owns_client", side_effect=lambda pid: pid == 42):
+            self.assertEqual(self.call("IsWaypipeClient", "(u)", 42), (True,))
+            self.assertEqual(self.call("IsWaypipeClient", "(u)", 99), (False,))
+
     def test_search_launch_failure(self):
         self.call("ListApps", "(sss)", "acer", "calc", "")
         ids, = self.call("GetInitialResultSet", "(as)", ["calc", "acer"], iface=SEARCH)
