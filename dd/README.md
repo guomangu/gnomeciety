@@ -96,3 +96,17 @@ Seule la configuration locale est visée. La réponse JSON distingue
 et ne change aucun réglage de l’extension.
 
 switch.py sélectionne la position actuelle à partir de 1 et utilise la session, la révision et l’identité du bureau. Aperçu par défaut. Avec --apply, le client demande « oui », relit la liste, soumet une seule activation, suit le statut puis vérifie la cible active. Les cas incertains ne sont jamais rejoués. Le mode simulation demandé par le CLI refuse un service réel.
+
+## Identification des versions
+
+`__init__.py` fournit la version de la CLI et du protocole applicatif
+affichée par `--version`. Le champ `v` du protocole reste indépendant.
+`doctor --json` indique `version` et `installation` selon le répertoire
+du module réellement chargé. Les valeurs `system`, `user`, `checkout`
+et `other` ne divulguent pas le chemin. Un emplacement système ne prouve
+pas à lui seul que les fichiers proviennent d’un RPM intact.
+
+Le pair peut annoncer sa version en réponse à `status`. Seul
+`check-host ID --connect` contacte le pair et inclut `peer_version` dans
+ce diagnostic. Une version absente ou invalide donne `null`. Les permissions
+et la réponse du protocole déterminent la disponibilité du pair.

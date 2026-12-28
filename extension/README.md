@@ -37,3 +37,9 @@ de bureau. Après confirmation, la réponse est vérifiée par une nouvelle
 lecture de la même session. Une réponse manquante entraîne une demande
 de statut, sans deuxième activation. L’hôte conserve son propre contrôle
 de permission et de verrouillage.
+
+**Commande locale** donne la version de la CLI trouvée par les préférences
+dans leur propre PATH. Les versions sans option `--version` apparaissent
+comme anciennes. Une commande absente ou une sortie invalide est signalée
+séparément. **Actualiser** répète cette lecture locale. Seul le diagnostic SSH
+affiche la version du compagnon distant lorsqu’il la communique.
