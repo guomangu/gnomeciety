@@ -1,0 +1,83 @@
+"""Test actual Gio marshalling over anonymous pipes, without the user's bus."""
+import os
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+from gi.repository import Gio, GioUnix, GLib
+
+from dd.service import MANAGER, PATH, SEARCH, XML, Manager
+
+
+def connection(read, write):
+    stream = Gio.SimpleIOStream.new(GioUnix.InputStream.new(read, True),
+                                    GioUnix.OutputStream.new(write, True))
+    return Gio.DBusConnection.new_sync(stream, None, Gio.DBusConnectionFlags.NONE,
+                                       None, None)
+
+
+class SessionTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = patch.dict(os.environ, DD_SIMULATE="1", XDG_RUNTIME_DIR=tmp.name,
+                         XDG_CONFIG_HOME=tmp.name)
+        env.start()
+        self.addCleanup(env.stop)
+        a, b = os.pipe()
+        c, d = os.pipe()
+        self.server, self.client = connection(a, d), connection(c, b)
+        self.manager = Manager(self.server)
+        self.addCleanup(self.manager.pool.shutdown)
+        for iface in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
+            registration = self.server.register_object(
+                PATH, iface, self.manager.dispatch, None, None)
+            self.addCleanup(self.server.unregister_object, registration)
+        self.addCleanup(self.client.close_sync, None)
+
+    def call(self, method, signature, *args, iface=MANAGER):
+        done = []
+
+        def finish(conn, result):
+            done.append(result)
+
+        self.client.call(None, PATH, iface, method, GLib.Variant(signature, args),
+                         None, Gio.DBusCallFlags.NONE, 2500, None, finish)
+        while not done:
+            GLib.MainContext.default().iteration(True)
+        return self.client.call_finish(done[0]).unpack()
+
+    def status(self, operation):
+        end = time.monotonic() + 4
+        while time.monotonic() < end:
+            result = self.call("Status", "(s)", operation)
+            if result[0] != "PENDING":
+                return result
+        self.fail("operation timed out")
+
+    def test_session(self):
+        _, hosts = self.call("GetSnapshot", "(t)", 0)
+        self.assertEqual({h[0] for h in hosts}, {"acer", "dell"})
+        rows, cursor = self.call("ListApps", "(sss)", "acer", "calc", "")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(cursor, "")
+        ids, = self.call("GetInitialResultSet", "(as)", ["calc", "acer"], iface=SEARCH)
+        meta, = self.call("GetResultMetas", "(as)", ids, iface=SEARCH)
+        self.assertIn("Calculatrice", meta[0]["name"])
+        session, revision, cards = self.call("ListWorkspaces", "(s)", "acer")
+        args = ("acer", session, cards[1][0], revision, "first")
+        op, = self.call("ActivateWorkspace", "(sssts)", *args)
+        self.assertEqual(self.status(op)[0], "DONE")
+        self.assertEqual((op,), self.call("ActivateWorkspace", "(sssts)", *args))
+        op, = self.call("ActivateWorkspace", "(sssts)", *args[:-1], "second")
+        self.assertEqual(self.status(op), ("FAILED", "STALE_WORKSPACE"))
+        op, = self.call("Launch", "(sssss)", "acer", rows[0][0], "auto", "", "third")
+        self.assertEqual(self.status(op)[0], "DONE")
+        self.assertEqual(self.call("RevokeHost", "(s)", "acer"), ("REMOTE_PENDING",))
+        with self.assertRaises(GLib.Error):
+            self.call("ListApps", "(sss)", "acer", "", "")
+
+
+if __name__ == "__main__":
+    unittest.main()
