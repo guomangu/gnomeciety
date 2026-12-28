@@ -12,7 +12,9 @@ class Placement(unittest.TestCase):
             script = Path(tmp) / "test.js"
             screens = (module.parent / "screens.js").read_text()
             body = "\n".join(line for line in screens.splitlines() if not line.startswith("import "))
-            script.write_text("import {plan} from '" + module.as_uri() + "';\n" + MODEL + (module.parent / "topology.js").read_text() + body + scenario)
+            memory = (module.parent / "layoutMemory.js").as_uri()
+            script.write_text("import {remember, restore} from '" + memory + "';\n" +
+                              "import {plan} from '" + module.as_uri() + "';\n" + MODEL + (module.parent / "topology.js").read_text() + body + scenario)
             result = subprocess.run(["gjs", "-m", script], capture_output=True,
                                     text=True, timeout=5, env={"HOME": tmp, "PATH": "/usr/bin"})
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -48,6 +50,42 @@ menu.draw(input);
 check(!has('À droite') && has('Partage désactivé') && has('Utiliser un écran'), 'disconnected');
 menu.draw(null);
 check(has('Disposition indisponible') && has('Positionner les écrans'), 'native fallback');
+""")
+
+    def test_restore_temporarily_after_verification(self):
+        self.simulate("""
+const saved = remember(state());
+for (const kind of ['ok', 'stale', 'cancel', 'invalidated', 'rejected']) {
+    const snapshot = state();
+    snapshot[2][2][1] += 100;
+    const methods = [];
+    let current = true;
+    let cancelled = false;
+    let reread = false;
+    try {
+        await restoreLayout(snapshot, saved, {is_cancelled: () => cancelled}, () => current,
+            async (name, args) => {
+                if (name === 'GetCurrentState') {
+                    reread = methods.length === 1;
+                    const next = state();
+                    next[2][2][1] += 100;
+                    if (kind === 'stale') next[0]++;
+                    return next;
+                }
+                check(name === 'ApplyMonitorsConfig', name);
+                const [serial, method, rows] = args.deepUnpack();
+                methods.push(method);
+                check(serial === 12 && rows[2][1] === 120, 'restore coordinates');
+                if (kind === 'rejected') throw Error('rejected');
+                if (kind === 'cancel') cancelled = true;
+                if (kind === 'invalidated') current = false;
+            });
+    } catch (error) {
+        if (kind === 'ok') throw error;
+    }
+    check(methods.join() === (kind === 'ok' ? '0,1' : '0'), kind + ' ' + methods);
+    if (kind === 'ok') check(reread, 'serial not reread between verification and apply');
+}
 """)
 
     def test_verify_before_persist(self):
