@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.11.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.11.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -89,3 +89,9 @@ Waypipe 0.11.2 local annonce video: true. Paramètres Gio vérifiés sur le stag
 Le Dell en 0.10.0 a signalé deux échecs d’authentification NLA. La cause du changement des identifiants reste à établir. En 0.11.0, `make package` passe avec 213 tests Python, 5 tests complémentaires et 9 tests Rust. Vérifications du RPM extrait, des sommes SHA256, du ZIP et des traductions réussies. Le RPM est privé et non signé.
 
 `make check-ui` demande un affichage GNOME et `make check-session` ne peut créer le socket D-Bus dans le bac à sable. Aucune lecture d’identifiants réels, connexion ou modification de moniteur durant la recette. Reprendre les parcours dans [l’audit](docs/AUDIT_UX.md) sur les deux postes équipés de la même version.
+
+## Validation 0.11.1
+
+Le saut au survol a été reproduit dans le scénario GJS sur une ligne partiellement visible. Le test distingue désormais le focus passif du clavier. GNOME Shell 51.2 active la fenêtre et ferme Activités dans Main.activateWindow. Le passage en plein écran utilise [Meta.Window.make_fullscreen](https://mutter.gnome.org/meta/method.Window.make_fullscreen.html), vérifié sur les types Mutter installés le 28 décembre 2026.
+
+`make package` passe avec 216 tests Python, 5 complémentaires et 9 Rust. Sommes, archive RPM extraite et ZIP contrôlés. Vérification physique du pointeur, d’Activités et de Remmina en attente selon docs/AUDIT_UX.md.

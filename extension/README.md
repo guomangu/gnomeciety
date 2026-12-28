@@ -129,3 +129,5 @@ Le panneau s’appuie sur `screens.js` pour les actions Écrans, sur `topology.j
 `performance.js` ajoute la cadence et le commutateur vidéo au sous-menu Options. La mesure de deux secondes est asynchrone et annulée avec le Shell. Le menu Écrans suit les modifications de l’autorisation locale, y compris celles de la CLI.
 
 `layoutMemory.js` compare les géométries avant restauration par `screens.js`. `displayLink.js` présente les accords séparés d’envoi et de réception. Aucun mot de passe ne passe par le Shell. Pour la navigation du catalogue, tester `ScrollSection` à la molette, au pavé tactile et au clavier selon [la recette](../docs/AUDIT_UX.md).
+
+Dans `ScrollSection`, seul le clavier révèle automatiquement la ligne active. Le focus peut aussi provenir du survol. `displayLink.js` confie le premier affichage à `fullscreen.js` pendant 15 secondes au plus, puis libère le suivi. L’activation GNOME ferme Activités et la demande de plein écran reste ponctuelle.

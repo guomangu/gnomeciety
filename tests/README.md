@@ -124,3 +124,5 @@ l’authentification refusée et un ancien compagnon sont simulés sans réseau.
 `test_link_stats.py` couvre le changement de lien, l’horloge et les compteurs. `test_game.py` vérifie le ciblage des lanceurs, la négociation vidéo, les options GJS et l’accord par pair. `test_pair_keys.py` vérifie la lecture de la source autorisée sans modifier les clés.
 
 Depuis la racine, utiliser `python3 -m unittest discover -s tests -p test_scroll.py` et remplacer le motif par test_layout_memory.py ou test_rdp_sync.py. Les scénarios utilisent des acteurs, écrans et secrets fictifs. La vérification matérielle reste décrite dans [l’audit](../docs/AUDIT_UX.md).
+
+`test_scroll.py` simule le survol des lignes partiellement visibles. `test_fullscreen.py` couvre le lancement local et les fenêtres Remmina simulées, y compris les cas ambigus et le délai maximal.

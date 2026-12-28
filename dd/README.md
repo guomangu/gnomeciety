@@ -202,3 +202,5 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 `display-access` utilise le même schéma que le Shell. Le mode allow remplace l’accord de cet alias, sans toucher aux autres pairs ni au fichier SSH. Le mode show distingue un profil enregistré d’une connexion directe.
 
 `rdp_sync.py` limite la mise à jour au partage de bureau GNOME et au profil Remmina autorisé. Le prévol SSH précède la lecture du trousseau. Le pair retire la valeur du message avant validation et mise en cache. Tester avec `python3 -m unittest discover -s tests -p test_rdp_sync.py` depuis la racine. Contrats consultés le 28 décembre 2026 pour GNOME Remote Desktop 51.1 et Remmina 1.4.44, à confirmer sur les postes avec les [sources GNOME](https://github.com/GNOME/gnome-remote-desktop/blob/main/src/grd-credentials-libsecret.c) et le [module Secret Remmina](https://gitlab.com/Remmina/Remmina/-/blob/master/plugins/secret/src/glibsecret_plugin.c).
+
+`screen-client` renvoie le nom du profil à l’extension locale pour reconnaître la fenêtre Remmina. La réponse SSH de `display.connect` reste limitée à l’état de la demande.

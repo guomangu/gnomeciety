@@ -1,9 +1,17 @@
+import Meta from 'gi://Meta';
+import {DisplayHandoff} from './fullscreen.js';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {describeError} from './errors.js';
+
+function connectionWindows() {
+    return global.get_window_actors().map(a => a.meta_window).filter(w =>
+        w && w.get_window_type() === Meta.WindowType.NORMAL && !w.get_transient_for() &&
+        /^(org\.remmina\.)?remmina$/i.test(w.get_gtk_application_id() || w.get_wm_class() || ''));
+}
 
 function run(args, token) {
     const flags = Gio.SubprocessFlags;
@@ -14,7 +22,7 @@ function run(args, token) {
                 const [, out, err] = proc.communicate_utf8_finish(result);
                 if (!proc.get_successful())
                     throw new Error(err.trim().match(/^[A-Z_]+$/)?.[0] ?? 'UNKNOWN_OUTCOME');
-                resolve(JSON.parse(out).state);
+                resolve(JSON.parse(out));
             } catch (e) {
                 reject(e);
             }
@@ -71,7 +79,7 @@ export class DisplayLink {
                 if (!this.shell.settings.set_strv('display-peers', [...new Set([...keys, request.key])]))
                     return this.notify(_('Impossible de mémoriser cet accord.'));
                 this.permissions();
-                this.launch(request.ip);
+                this.launch(request.ip, request.key);
             }));
             this.quick.addMenuItem(new this.Action(_('Refuser'), () => this.clear()));
         }
@@ -98,15 +106,18 @@ export class DisplayLink {
         if (rdp.get_string('screen-share-mode') !== 'extend' &&
             !rdp.set_string('screen-share-mode', 'extend'))
             return this.notify(_('Action indisponible sur ce poste'));
+        const inOverview = Main.overview.visible;
         this.busy = true;
         this.draw();
         try {
             const args = ['extend-display', id];
             if (this.sends(id))
                 args.push('--sync-rdp');
-            const state = await run(args, cancel);
+            const {state} = await run(args, cancel);
             if (cancel.is_cancelled())
                 return;
+            if (inOverview && state === 'START_REQUESTED' && Main.overview.visible)
+                Main.overview.hide();
             if (state === 'BUSY')
                 this.notify(_('Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes.'));
             else if (state === 'WAITING')
@@ -130,7 +141,7 @@ export class DisplayLink {
         if (this.shell.screens.virtual || this.pending || this.cooldown)
             return 'BUSY';
         if (this.shell.settings.get_strv('display-peers').includes(key)) {
-            this.launch(ip);
+            this.launch(ip, key);
             return 'START_REQUESTED';
         }
         this.pending = {peer, ip, key};
@@ -144,13 +155,34 @@ export class DisplayLink {
         return 'WAITING';
     }
 
-    launch(ip) {
+    launch(ip, key) {
         const token = this.shell.cancel;
         this.cooldown = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
             this.cooldown = 0;
             return GLib.SOURCE_REMOVE;
         });
-        run(['screen-client', ip], token).catch(error => {
+        const handoff = new DisplayHandoff(connectionWindows, win => Main.activateWindow(win));
+        run(['screen-client', ip], token).then(({profile}) => {
+            if (token.is_cancelled())
+                return;
+            this.stopHandoff();
+            this.handoff = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+                try {
+                    this.shell.bridge._check();
+                    if (!this.shell.settings.get_strv('display-peers').includes(key))
+                        throw new Error('DENIED');
+                    const status = handoff.tick(global.display.focus_window, profile);
+                    if (status === 'wait')
+                        return GLib.SOURCE_CONTINUE;
+                    if (status === 'timeout')
+                        this.notify(_('Vérifiez la connexion et le plein écran dans Remmina.'));
+                } catch {
+                    // Session locked, grant withdrawn or window already closed.
+                }
+                this.handoff = 0;
+                return GLib.SOURCE_REMOVE;
+            });
+        }).catch(error => {
             if (!token.is_cancelled())
                 this.notify(describeError(error, _));
         });
@@ -225,6 +257,12 @@ export class DisplayLink {
         this.draw();
     }
 
+    stopHandoff() {
+        if (this.handoff)
+            GLib.Source.remove(this.handoff);
+        this.handoff = 0;
+    }
+
     stopConfirm() {
         if (this.confirmTimer)
             GLib.Source.remove(this.confirmTimer);
@@ -233,6 +271,7 @@ export class DisplayLink {
     }
 
     destroy() {
+        this.stopHandoff();
         this.stopConfirm();
         this.shell.settings.disconnect(this.watch);
         this.shell.settings.disconnect(this.watchSend);

@@ -1055,3 +1055,6 @@ msgstr "Confirm sending on each connection"
 
 msgid "Ce poste pourra accéder à votre bureau. Cliquez à nouveau pour confirmer."
 msgstr "This computer will have access to your desktop. Click again to confirm."
+
+msgid "Vérifiez la connexion et le plein écran dans Remmina."
+msgstr "Check the connection and fullscreen mode in Remmina."

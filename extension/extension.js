@@ -143,7 +143,7 @@ class ScrollSection extends PopupMenu.PopupMenuSection {
             // Revealing a clipped row then moves the next row under the pointer.
             const event = Clutter.get_current_event?.();
             if (this.keyboardTarget !== item &&
-                (event ? event.type() !== Clutter.EventType.KEY_PRESS : item.hover))
+                (!event || event.type() !== Clutter.EventType.KEY_PRESS))
                 return;
             const box = item.get_allocation_box();
             this.actor.vadjustment.clamp_page(box.y1, box.y2);

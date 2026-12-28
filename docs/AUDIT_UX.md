@@ -1,4 +1,4 @@
-# Audit des parcours GNOME · 0.11.0
+# Audit des parcours GNOME · 0.11.1
 
 ## Contrôle avant diffusion
 
@@ -7,6 +7,8 @@
 | Installation seule | Détection du compagnon absent dans les préférences et accès à l’ajout depuis le menu vide | Profil vierge, libellés français et anglais |
 | Reconnexion | Accord par poste, profil unique et trousseau, refus expliqué | Redémarrer, renouveler le mot de passe du partage, connecter, révoquer, vérifier le refus |
 | Placement | Apprentissage après stabilisation et restauration unique | Écran à gauche, échelles différentes, déconnexion et nouveau numéro Meta |
+| Activités sur le poste écran | Activation de la connexion après stabilisation de la fenêtre | Démarrer avec Activités visible sur le poste écran, tester avec Remmina fermé puis déjà lancé. Quitter le plein écran et vérifier que le choix est conservé. |
+| Survol | Le focus du pointeur ne recadre plus la liste | Laisser les lignes du haut et du bas partiellement visibles et déplacer la souris de l’une à l’autre sans actionner la molette |
 | Catalogue long | Molette et pavé tactile, maintien du focus visible, navigation par page | À 100 et 150 %, défiler puis cliquer au milieu et en fin de liste. Vérifier les flèches, Début, Fin, Page suiv., Page préc. et la sortie vers le menu parent |
 
 La revue est statique et automatisée. Aucun essai graphique réel dans le bac à sable. Les erreurs NLA du Dell ne suffisent pas à identifier la cause d’un changement de mot de passe.

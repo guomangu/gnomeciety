@@ -74,10 +74,19 @@ def start(ip):
     binary = shutil.which("remmina")
     core._require(binary and os.getenv("WAYLAND_DISPLAY"), "BACKEND_MISSING")
     target = destination(ip, Path(GLib.get_user_data_dir()) / "remmina")
+    # Local hint for the Shell only. Never include it in the peer response.
+    profile = ip
+    if not target.startswith("rdp://"):
+        data = GLib.KeyFile()
+        try:
+            data.load_from_file(target, GLib.KeyFileFlags.NONE)
+            profile = data.get_string("remmina", "name").strip() or ip
+        except GLib.Error:
+            pass
     subprocess.Popen([binary, "--enable-fullscreen", "--connect", target],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL, start_new_session=True)
-    return {"state": "START_REQUESTED"}
+    return {"state": "START_REQUESTED", "profile": profile}
 
 
 def access(peer, action, source=None):

@@ -83,6 +83,10 @@ check(results.find('Row 99') && viewport.enable_touch_scrolling, 'missing rows')
 const next = results.find('Page suivante');
 next.get_allocation_box = () => ({y1:3000,y2:3030});
 next['key-focus-in']();
+check(viewport.vadjustment.focus === undefined, 'passive focus');
+Clutter.EventType = {KEY_PRESS: 1};
+Clutter.get_current_event = () => ({type: () => Clutter.EventType.KEY_PRESS});
+next['key-focus-in']();
 check(viewport.vadjustment.focus.join() === '3000,3030', 'keyboard');
 viewport.vadjustment.value = 2500;
 next.activate();

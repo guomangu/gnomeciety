@@ -66,6 +66,10 @@ for (const index of [0, 4, 0, 4]) {
     check(adj.value === offset, 'hover snapped to partial row ' + index);
     rows[index].hover = false;
 }
+// Some catalog-only rows do not advertise hover during focus changes.
+event = null;
+rows[4].grab_key_focus();
+check(adj.value === offset, 'focus without keyboard changed position');
 // A keyboard event can move focus under a stationary pointer.
 event = {type: () => Clutter.EventType.KEY_PRESS, get_key_symbol: () => Clutter.KEY_Up};
 rows[0].hover = true;
@@ -94,6 +98,8 @@ check(focused === 39 && adj.value === 900, 'next page');
 key('Home');
 check(focused === 0 && adj.value === 0, 'first row visible');
 check(key('Escape') === Clutter.EVENT_PROPAGATE, 'escape reaches parent');
+Clutter.EventType = {KEY_PRESS: 2};
+Clutter.get_current_event = () => ({type: () => Clutter.EventType.KEY_PRESS});
 rows[17].grab_key_focus();
 check(adj.value === 350, 'focus scrolls into view');
 section.removeAll();

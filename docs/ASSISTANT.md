@@ -1,4 +1,4 @@
-# Dell et Acer · passer à la version 0.11.0
+# Dell et Acer · passer à la version 0.11.1
 
 ## Déjà associé
 
@@ -13,6 +13,12 @@ Une fois les deux postes associés, ouvrir **Ordinateurs → Écrans** dans le p
 3. Cliquer sur **Étendre sur Acer**. Le compagnon utilise le mot de passe actuel du partage de bureau GNOME, y compris après un redémarrage. Le transfert passe par le canal SSH du réseau local avant l’ouverture de Remmina. L’extension ne change ni le mot de passe GNOME ni le pare-feu. Si l’identifiant a changé, modifier celui du profil Remmina. En cas de changement de profil SSH, arrêter puis réautoriser l’envoi après vérification.
 
 Le mode automatique nécessite libsecret sur les deux postes, les deux trousseaux déverrouillés et la session graphique active sur l’Acer. Le bouton **Arrêter l’envoi** désactive les prochains transferts. **Bloquer la mise à jour** interdit l’écriture sur l’Acer. Pour retirer un accès déjà transmis, fermer la connexion, révoquer le droit écran et renouveler le mot de passe du partage sur le Dell. Le profil distant garde la dernière valeur reçue.
+
+### Connexion depuis Activités
+
+Sur le poste écran, laisser la session déverrouillée. Lorsque la fenêtre Remmina est identifiée, GNOME quitte Activités et affiche la connexion en plein écran. Le suivi dure au maximum 15 secondes. En cas de demande de certificat ou de mot de passe, la traiter dans Remmina. Une fenêtre ambiguë doit être sélectionnée manuellement.
+
+Le survol du catalogue laisse la liste immobile. Utiliser la molette, le pavé tactile, la barre de défilement ou les touches de navigation.
 
 ### Retrouver la disposition
 
@@ -108,7 +114,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.11.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.11.1-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -123,7 +129,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.11.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.11.1-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
