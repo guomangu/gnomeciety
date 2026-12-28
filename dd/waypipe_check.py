@@ -18,18 +18,21 @@ def inspect(name):
     host = core.hosts().get(name)
     if not host or host.get("simulated") or "app.prepare" not in host["permissions"]:
         return dict(report, error="PAIR_WAYPIPE_FIRST")
+    check = readiness.inspect(name, connect=True)
+    report["control"] = check.get("control_ready", check["ready"])
     if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("waypipe"):
         return dict(report, error="LOCAL_WAYPIPE_MISSING")
-    check = readiness.inspect(name, connect=True)
     if not check["ready"] or "app.prepare" not in check.get("effective", []):
         return dict(report, error=check.get("error", "DENIED"))
-    report["control"] = True
     try:
         if host != core.hosts().get(name):
             return dict(report, error="PROFILE_CHANGED")
         args = backend._ssh(host, interactive=True)
         result = subprocess.run(["ssh", *args, "distributed-desktops", "waypipe-tools"],
-                                stdin=subprocess.DEVNULL, capture_output=True, timeout=12)
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=12,
+                                env=dict(os.environ, LC_ALL="C"))
+        if result.returncode == 255:
+            return dict(report, error=backend.ssh_error(result.stderr))
         if result.returncode or len(result.stdout) > 4096:
             return dict(report, error="WAYPIPE_SSH_FAILED")
         remote = json.loads(result.stdout)

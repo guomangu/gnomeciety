@@ -9,7 +9,7 @@ import subprocess
 from . import backend, core, doctor
 
 REMOTE = {"catalog.list", "workspaces.list", "workspace.activate", "app.prepare"}
-ERRORS = {"HOST_OFFLINE", "HOST_KEY_CHANGED", "ROUTE_MISMATCH", "BACKEND_MISSING",
+ERRORS = {"SSH_AUTH_DENIED", "SSH_REFUSED", "HOST_OFFLINE", "HOST_KEY_CHANGED", "ROUTE_MISMATCH", "BACKEND_MISSING",
           "DENIED", "INVALID_MESSAGE", "UNKNOWN_OUTCOME", "SESSION_LOCKED"}
 
 
@@ -24,7 +24,7 @@ def known_host(address):
 
 
 def inspect(host_id, connect=False):
-    result = {"schema": 1, "peer": "not_contacted", "checks": {}, "ready": False}
+    result = {"schema": 1, "peer": "not_contacted", "checks": {}, "ready": False, "control_ready": False}
     if connect:
         result["peer_version"] = None
     try:
@@ -45,7 +45,7 @@ def inspect(host_id, connect=False):
         checks["known_hosts"] = known_host(host["address"])
         if "app.prepare" in requested:
             checks["waypipe"] = "available" if shutil.which("waypipe") else "missing"
-            checks["waypipe_key"] = backend.identity(host["waypipe_key"])
+            checks["waypipe_key"] = backend.identity(host["waypipe_key"]) if host.get("waypipe_key") else "missing"
             if checks["control_key"] == checks["waypipe_key"] == "available":
                 try:
                     if os.path.samefile(host["control_key"], host["waypipe_key"]):
@@ -57,10 +57,13 @@ def inspect(host_id, connect=False):
             checks["transport"] = "available"
         except (ValueError, OSError, subprocess.SubprocessError, TimeoutError, KeyError, TypeError, IndexError):
             checks["transport"] = "unavailable"
-    if not all(value in ("listed", "available") for value in checks.values()):
+    failed = {key for key, value in checks.items() if value not in ("listed", "available")}
+    # Shared credentials invalidate isolation even for a control-only probe.
+    if failed - {"waypipe", "waypipe_key"} or checks.get("waypipe_key") == "shared_identity":
         return dict(result, error="PREREQUISITES")
     if not connect:
-        return dict(result, ready=True)
+        result["control_ready"] = True
+        return dict(result, error="PREREQUISITES") if failed else dict(result, ready=True)
     try:
         response = backend.call(host_id, {"op": "status", "id": secrets.token_hex(12), "v": 1})
         caps = response.get("capabilities")
@@ -76,6 +79,9 @@ def inspect(host_id, connect=False):
     missing = sorted(requested.difference(caps))
     result.update(peer="simulated" if simulated else "responded",
                   effective=sorted(requested.intersection(caps)), missing=missing)
+    result["control_ready"] = not set(missing).difference({"app.prepare"})
     if missing:
         return dict(result, error="MISSING_PERMISSIONS")
+    if failed:
+        return dict(result, error="PREREQUISITES")
     return dict(result, ready=True)
