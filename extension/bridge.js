@@ -3,7 +3,13 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+const RUNTIME_VERSION = '0.12.2';
+
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="Runtime">
+    <arg direction="out" type="s"/><arg direction="out" type="u"/>
+    <arg direction="out" type="b"/>
+  </method>
   <method name="CheckDisplaySync">
     <arg direction="in" type="s"/><arg direction="in" type="s"/>
   </method>
@@ -70,6 +76,19 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    RuntimeAsync(_args, invocation) {
+        // Snapshot only the loaded code and delegation, never window data.
+        try {
+            const state = Main.extensionManager.lookup('o-tiling@oliwebd.github.com')?.state ?? 99;
+            const delegated = this.windowStatus?.();
+            if (typeof delegated !== 'boolean')
+                return reject(invocation, 'BRIDGE_ERROR');
+            invocation.return_value(new GLib.Variant('(sub)', [RUNTIME_VERSION, state, delegated]));
+        } catch {
+            reject(invocation, 'BRIDGE_ERROR');
+        }
     }
 
     CheckDisplaySyncAsync([peer, source], invocation) {
@@ -161,6 +180,7 @@ export class WorkspaceBridge {
         for (const signal of this.signals.splice(0))
             this.manager.disconnect(signal);
         this.exported?.unexport();
+        this.windowStatus = null;
         this.exported = null;
     }
 }
