@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 158 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 159 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.7.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.7.2*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -78,8 +78,8 @@ Les préférences, le schéma et les modules se chargent hors écran. Reprendre
 par le commutateur du Dell selon le [guide](docs/ASSISTANT.md). README des
 modules modifiés, schéma, traductions et index relus.
 
-## Validation 0.7.1
+## Validation 0.7.2
 
-Dell installé en 0.6.1. Aucun nouveau défaut NavigationItem ni motif du refus Waypipe trouvé après réouverture de session. Les deux clés locales sont présentes. La version et les droits actuels de l’Acer restent à confirmer. Environnement isolé sans accès au bus de session, au serveur graphique et à Netlink. Les tests de cartes et de topologie utilisent des données synthétiques. Vérifier sur les deux postes le rendu, le passage de pointeur et le lancement réel. Le choix de partage reste explicite.
+Dell installé en 0.7.1. Le journal Shell confirme le blocage au démarrage sur StScrollView. La 0.7.2 utilise notify::mapped, vérifié par introspection St 51. Aucun nouveau défaut NavigationItem ni motif du refus Waypipe trouvé après réouverture de session. Les deux clés locales sont présentes. La version et les droits actuels de l’Acer restent à confirmer. Environnement isolé sans accès au bus de session, au serveur graphique et à Netlink. Les tests de cartes et de topologie utilisent des données synthétiques. Vérifier sur les deux postes le rendu, le passage de pointeur et le lancement réel. Le choix de partage reste explicite.
 
 La [recette UX](docs/AUDIT_UX.md) précise les essais sur écran. Les contrôles de défilement et de détection LAN passent hors session. Les tests check-ui et check-session restent bloqués par les restrictions graphiques et de sockets.

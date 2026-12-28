@@ -61,7 +61,10 @@ class ScrollSection extends PopupMenu.PopupMenuSection {
             viewport.set_style('max-height: ' + Math.max(80, height) + 'px;');
         };
         resize();
-        viewport.connect('map', resize);
+        viewport.connect('notify::mapped', () => {
+            if (viewport.mapped)
+                resize();
+        });
     }
 
     addMenuItem(item, position) {

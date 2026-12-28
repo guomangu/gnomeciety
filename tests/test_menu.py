@@ -1,5 +1,7 @@
 """Run the shipped menu logic in GJS without a graphical session or a bus."""
 from pathlib import Path
+import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -38,6 +40,28 @@ check(results.find('clé privée') && results.find('Gérer les ordinateurs'), 'e
 check(shell.accessMessage('CONTROL_KEY_MISSING').includes('clé privée'), 'wrong message');
 """)
 
+    def test_scroll_signals_installed_shell(self):
+        # Inspect actual St types without starting a compositor or mapping a widget.
+        paths = "/usr/lib64/mutter-51:/usr/lib64/gnome-shell"
+        if not Path("/usr/lib64/gnome-shell/St-51.typelib").exists():
+            self.skipTest("GNOME Shell 51 typelib unavailable")
+        source = Path(__file__).resolve().parents[1] / "extension/extension.js"
+        signals = re.findall(r"viewport[.]connect[(]['\"]([^'\"]+)", source.read_text())
+        self.assertTrue(signals)
+        script = """
+imports.gi.versions.St = '51';
+const {St, GObject} = imports.gi;
+const properties = St.ScrollView.list_properties().map(p => p.name);
+for (const signal of ARGV) {
+    const [name, detail] = signal.split('::');
+    if (!GObject.signal_lookup(name, St.ScrollView) ||
+        (name === 'notify' && !properties.includes(detail)))
+        throw Error('Invalid St.ScrollView signal: ' + signal);
+}
+"""
+        subprocess.run(["gjs", "-c", script, *signals], check=True, timeout=5,
+                       env=dict(os.environ, GI_TYPELIB_PATH=paths, LD_LIBRARY_PATH=paths))
+
     def test_scroll_catalog(self):
         self.run_menu(SCENARIO + """
 const prior = shell.call;
@@ -51,6 +75,9 @@ menu = shell.list.items[0].menu;
 results = menu.items.find(row => row instanceof Menu);
 menu.find('Applications').activate();
 const viewport = results.actor;
+viewport.mapped = true;
+viewport.style = '';
+viewport['notify::mapped']();
 check(viewport.policy.join() === '0,1' && viewport.style.includes('max-height'), 'overflow');
 check(results.find('Row 99') && viewport.enable_touch_scrolling, 'missing rows');
 const next = results.find('Page suivante');
@@ -138,7 +165,7 @@ const St = {PolicyType: {NEVER: 0, AUTOMATIC: 1}, ScrollView: class {
     vadjustment = {clamp_page(a, b) { this.focus = [a,b]; }};
     set_policy(x, y) { this.policy = [x,y]; }
     set_style(style) { this.style = style; }
-    connect() {}
+    connect(signal, callback) { this[signal] = callback; }
 }, Icon: class {}, Label: class {}, BoxLayout: class {add_child() {}}};
 const Gio = {
     Cancellable: class {cancel() {} is_cancelled() {return false;}},

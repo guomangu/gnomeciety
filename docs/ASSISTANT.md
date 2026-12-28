@@ -1,4 +1,4 @@
-# Dell et Acer · passer à la version 0.7.1
+# Dell et Acer · passer à la version 0.7.2
 
 ## Déjà associé ? Mettre à jour le Dell uniquement
 
@@ -51,7 +51,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.7.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.7.2-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -66,7 +66,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.7.1-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.7.2-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

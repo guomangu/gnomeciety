@@ -1,9 +1,9 @@
-# Ordinateurs pour GNOME 51 · 0.7.1 expérimentale
+# Ordinateurs pour GNOME 51 · 0.7.2 expérimentale
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.7.1](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.7.2](README.fr.md)
 
 [Audit des parcours et recette visuelle](docs/AUDIT_UX.md)
 

@@ -114,3 +114,5 @@ l’authentification refusée et un ancien compagnon sont simulés sans réseau.
 `test_activities.py` simule les acteurs de la vue et décode de vrais variants Mutter synthétiques. `test_bus.py` vérifie aussi le refus de lancement depuis la recherche. La géométrie visuelle et la connexion RDP restent à contrôler en session.
 
 `test_menu.py` simule le défilement de 100 entrées et le focus par page. `test_profile_form.py` et `test_identity.py` couvrent le remplissage LAN et le refus des routes incertaines. Voir [la recette UX](../docs/AUDIT_UX.md) pour le matériel.
+
+`test_scroll_signals_installed_shell` vérifie les signaux du défilement contre St 51 installé sans lancer le Shell. Test ignoré si le typelib est absent.

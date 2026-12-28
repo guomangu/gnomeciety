@@ -119,3 +119,5 @@ que si cet accès est voulu.
 `activities.js` affiche les cartes LAN dans la vue Activités avec `stylesheet.css`. Vérifier le focus, le défilement et la fermeture avant confirmation. `displays.js` lit la disposition Mutter à l’ouverture de la page et à chaque changement de moniteur. GNOME conserve le placement et sa confirmation. `errors.js` partage les explications entre le panneau, les préférences et la recherche.
 
 `ScrollSection` borne la hauteur des listes chargées après ouverture et suit le focus des lignes. Tester la molette et les deux sens de pagination selon [la recette UX](../docs/AUDIT_UX.md). Dans `machines.js`, les profils occupent l’accueil. Identité et version disposent de leur page et les données de transport sont sous Diagnostic avancé.
+
+Le redimensionnement de ScrollSection suit `notify::mapped` de Clutter. Le signal GTK `map` reste réservé aux pages de préférences.
