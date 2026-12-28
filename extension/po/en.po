@@ -141,8 +141,8 @@ msgstr "No automatic fallback"
 msgid "Identités SSH"
 msgstr "SSH identities"
 
-msgid "Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu."
-msgstr "Enter paths to existing private keys, such as ~/.ssh/id_ed25519. Never paste their contents."
+msgid "Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu. Toute nouvelle clé de contrôle sera créée sans phrase secrète."
+msgstr "Enter paths to existing private keys, such as ~/.ssh/id_ed25519. Never paste their contents. New control keys are created without a passphrase."
 
 msgid "Clé de contrôle"
 msgstr "Control key"
@@ -350,3 +350,114 @@ msgstr "Return to previous workspace"
 
 msgid "Bureaux ou droits modifiés. Rechargez la liste."
 msgstr "Workspaces or permissions changed. Reload the list."
+
+msgid "Créer ou réutiliser une clé de contrôle dédiée"
+msgstr "Create or reuse a dedicated control key"
+
+msgid "Une clé est déjà renseignée."
+msgstr "A key has already been entered."
+
+msgid "Assistant indisponible"
+msgstr "Assistant unavailable"
+
+msgid "Invitations et accès entrants"
+msgstr "Invitations and incoming access"
+
+msgid "Créer une invitation"
+msgstr "Create an invitation"
+
+msgid "Waypipe donne un accès shell complet à ce compte. Les droits du compagnon ne le limitent pas."
+msgstr "Waypipe grants full shell access to this account. Companion permissions do not restrict it."
+
+msgid "Autorisez aussi la liste des bureaux pour permettre les changements."
+msgstr "Allow workspace listing as well to enable switching."
+
+msgid "Accès mis à jour"
+msgstr "Access updated"
+
+msgid "Depuis cet ordinateur"
+msgstr "From this computer"
+
+msgid "Indiquez son adresse privée sur la liaison choisie. Les clés existantes seront réutilisées. Toute nouvelle clé de contrôle ou Waypipe sera créée sans phrase secrète."
+msgstr "Enter its private address on the chosen link. Existing keys will be reused. New control and Waypipe keys are created without a passphrase."
+
+msgid "Destination"
+msgstr "Destination"
+
+msgid "Adresse IPv4 locale de départ"
+msgstr "Local source IPv4 address"
+
+msgid "Inclure Waypipe et activer le lancement sortant"
+msgstr "Include Waypipe and enable outgoing application launches"
+
+msgid "Préparer les clés et l’invitation"
+msgstr "Prepare keys and invitation"
+
+msgid "Invitation publique"
+msgstr "Public invitation"
+
+msgid "Transférez le texte puis communiquez séparément les valeurs de vérification par un canal de confiance."
+msgstr "Transfer the text, then share the verification details separately over a trusted channel."
+
+msgid "Copier l’invitation"
+msgstr "Copy invitation"
+
+msgid "Empreinte de contrôle"
+msgstr "Control key fingerprint"
+
+msgid "Empreinte Waypipe"
+msgstr "Waypipe key fingerprint"
+
+msgid "Importer une invitation"
+msgstr "Import an invitation"
+
+msgid "Collez uniquement le texte public. Aucune autorisation avant validation."
+msgstr "Paste only the public text. No access is granted until you confirm."
+
+msgid "Alias local du poste émetteur"
+msgstr "Local alias for the sending computer"
+
+msgid "Examiner sans autoriser"
+msgstr "Inspect without granting access"
+
+msgid "Vérifier l’émetteur"
+msgstr "Verify the sender"
+
+msgid "Saisissez les valeurs obtenues par un canal indépendant sur le poste émetteur."
+msgstr "Enter the values obtained independently from the sending computer."
+
+msgid "Adresse IPv4 du poste émetteur"
+msgstr "Sender IPv4 address"
+
+msgid "Autoriser explicitement le shell complet"
+msgstr "Explicitly allow full shell access"
+
+msgid "Droits accordés"
+msgstr "Granted permissions"
+
+msgid "Les droits existants sont conservés. Accepter Waypipe autorise aussi le lancement d’applications."
+msgstr "Existing permissions are retained. Accepting Waypipe also authorizes application launches."
+
+msgid "Accepter et installer les clés publiques"
+msgstr "Accept and install public keys"
+
+msgid "Vérifiez adresse, empreintes et consentement Waypipe."
+msgstr "Check the address, fingerprints and Waypipe consent."
+
+msgid "Désactiver le lancement retire la clé Waypipe gérée. Vérifiez séparément les autres accès SSH."
+msgstr "Disabling application launches removes the managed Waypipe key. Check other SSH access separately."
+
+msgid "Enregistrer les droits"
+msgstr "Save permissions"
+
+msgid "Confirmer la révocation de ce poste"
+msgstr "Confirm revoking this computer’s access"
+
+msgid "Révoquer cet accès"
+msgstr "Revoke access"
+
+msgid "Confirmez la révocation avant de continuer."
+msgstr "Confirm revocation before continuing."
+
+msgid "Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas)."
+msgstr "Use up to 48 ASCII letters, digits, hyphens and underscores for the alias."

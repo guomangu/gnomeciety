@@ -141,8 +141,32 @@ function editor(window, refresh, id = '', host = {}) {
         subtitle: _('Aucune bascule automatique'), active: host.wan_enabled ?? false});
     network.add(wan);
     const keys = group(page, _('Identités SSH'),
-        _('Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu.'));
+        _('Indiquez le chemin des clés privées existantes, par exemple ~/.ssh/id_ed25519. Ne collez jamais leur contenu. Toute nouvelle clé de contrôle sera créée sans phrase secrète.'));
     field(keys, 'control_key', _('Clé de contrôle'));
+    if (!id) {
+        const generate = new Gtk.Button({label: _('Créer ou réutiliser une clé de contrôle dédiée')});
+        keys.add(generate);
+        generate.connect('clicked', async () => {
+            const target = entries.id.text.trim();
+            if (!/^[A-Za-z0-9_-]{1,48}$/.test(target)) {
+                dialog.add_toast(new Adw.Toast({title: _('Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas).')}));
+                return;
+            }
+            if (entries.control_key.text.trim()) {
+                dialog.add_toast(new Adw.Toast({title: _('Une clé est déjà renseignée.')}));
+                return;
+            }
+            page.sensitive = dialog.can_close = false;
+            try {
+                const result = await command(['pair', 'key'], {host: target});
+                entries.control_key.text = result.control_key;
+            } catch (error) {
+                dialog.add_toast(new Adw.Toast({title: explain(error)}));
+            } finally {
+                page.sensitive = dialog.can_close = true;
+            }
+        });
+    }
     field(keys, 'waypipe_key', _('Clé Waypipe (facultative sauf pour lancer des applications)'));
     const grants = group(page, _('Autorisations demandées'),
         _('L’hôte doit également accorder chaque droit.'));
@@ -296,6 +320,15 @@ export function machines(window) {
     top.add(cli);
     const create = action(top, _('Ajouter un ordinateur'), 'list-add-symbolic',
         () => editor(window, refresh));
+    async function openPairing(host = null) {
+        try {
+            const {pairing} = await import('./pairing.js');
+            pairing(window, refresh, command, host);
+        } catch {
+            window.add_toast(new Adw.Toast({title: _('Assistant indisponible')}));
+        }
+    }
+    action(top, _('Invitations et accès entrants'), 'system-users-symbolic', () => openPairing());
     const reload = action(top, _('Actualiser'), 'view-refresh-symbolic', refresh);
     const groups = [];
     async function refresh() {
@@ -316,6 +349,7 @@ export function machines(window) {
                 const route = host.wan_enabled ? _('Réseau privé distant') : _('Réseau local');
                 action(section, host.name, 'document-edit-symbolic',
                     () => editor(window, refresh, id, host), route + ' · ' + host.address);
+                action(section, _('Créer une invitation'), 'mail-send-symbolic', () => openPairing(id));
                 checks(section, id);
             }
             create.sensitive = true;
