@@ -1,0 +1,84 @@
+"""Real local process groups, no Wayland session, remote peer or SSH required."""
+from concurrent.futures import ThreadPoolExecutor
+import select
+import signal
+import subprocess
+import sys
+import threading
+import unittest
+
+from dd import waypipe_sessions as sessions
+
+
+class WaypipeSessions(unittest.TestCase):
+    def child(self, script):
+        process = subprocess.Popen([sys.executable, "-I", "-c", script],
+                                   stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                                   start_new_session=True)
+
+        def cleanup():
+            process.kill()
+            process.wait(timeout=3)
+            process.stdout.close()
+
+        self.addCleanup(cleanup)
+        return process
+
+    def test_concurrent_steam_reservation(self):
+        def attempt(host):
+            with sessions.reserve(host, "steam.desktop"):
+                return True
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            with sessions.reserve("host-a", "steam.desktop"):
+                with self.assertRaisesRegex(ValueError, "^APP_ALREADY_RUNNING$"):
+                    pool.submit(attempt, "host-a").result(timeout=2)
+                self.assertTrue(pool.submit(attempt, "host-b").result(timeout=2))
+                self.assertEqual(sessions.list_sessions("host-a"), [])
+            # An aborted launch must not reserve Steam indefinitely.
+            self.assertTrue(attempt("host-a"))
+
+    def test_natural_exit_releases_session(self):
+        with sessions.reserve("host-a", "steam.desktop") as slot:
+            slot.attach(self.child("raise SystemExit(7)"))
+            self.assertEqual(slot.wait(timeout=3), 7)
+        self.assertEqual(sessions.list_sessions("host-a"), [])
+        with sessions.reserve("host-a", "steam.desktop"):
+            pass
+
+    def running(self, app, ignore_term):
+        script = "import signal, time\n"
+        if ignore_term:
+            script += "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+        script += "print('ready', flush=True)\ntime.sleep(15)"
+        with sessions.reserve("host-a", app) as slot:
+            child = self.child(script)
+            slot.attach(child)
+            self.assertTrue(select.select([child.stdout], [], [], 3)[0])
+            self.assertEqual(child.stdout.readline(), b"ready\n")
+            with self.assertRaises(subprocess.TimeoutExpired):
+                slot.wait(timeout=0.01)
+            watcher = threading.Thread(target=slot.wait, daemon=True)
+            watcher.start()
+        entries = [(sid, name) for sid, name in sessions.list_sessions("host-a") if name == app]
+        self.assertEqual(len(entries), 1)
+        return entries[0][0], child, watcher
+
+    def test_stop_scoped_to_host_and_session(self):
+        sid, steam, watcher = self.running("steam.desktop", True)
+        other, calculator, second = self.running("calc.desktop", False)
+        self.assertFalse(sessions.stop("host-b", sid))
+        self.assertFalse(sessions.stop("host-a", "unknown"))
+        self.assertIsNone(steam.returncode)
+        self.assertTrue(sessions.stop("host-a", sid))
+        watcher.join(timeout=3)
+        self.assertFalse(watcher.is_alive())
+        self.assertEqual(steam.returncode, -signal.SIGKILL)
+        self.assertFalse(sessions.stop("host-a", sid))
+        self.assertEqual(sessions.list_sessions("host-a"), [(other, "calc.desktop")])
+        self.assertIsNone(calculator.returncode)
+        self.assertTrue(sessions.stop("host-a", other))
+        second.join(timeout=3)
+        self.assertFalse(second.is_alive())
+        self.assertEqual(calculator.returncode, -signal.SIGTERM)
+        self.assertEqual(sessions.list_sessions("host-a"), [])
