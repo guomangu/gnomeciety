@@ -46,6 +46,20 @@ async function localVersion() {
 function explain(error) {
     const code = error.message;
     const messages = {
+        WAYPIPE_INVITATION_REQUIRED: _('Envoyez une invitation avec Waypipe puis acceptez-la sur le poste distant dans « Invitations et accès entrants ». Waypipe donne un accès shell complet.'),
+        WAYPIPE_KEY_MISSING: _('Choisissez la clé privée Waypipe existante dans le profil ou créez une invitation avec Waypipe.'),
+        CONTROL_KEY_MISSING: _('Ouvrez le profil et sélectionnez la clé privée de contrôle déjà autorisée sur le poste distant.'),
+        PAIR_WAYPIPE_FIRST: _('Ouvrez « Créer une invitation » et activez « Inclure Waypipe ». Vérifiez les droits avant de continuer.'),
+        APP_NOT_FOUND: _('Vérifiez que l’application est installée sur le poste distant puis rechargez le catalogue.'),
+        UNSUPPORTED_APP: _('Choisissez une application compatible indiquée par « Tester Waypipe ».'),
+        WAYPIPE_START_FAILED: _('Vérifiez la session Wayland locale et lancez « Tester Waypipe » avant de réessayer.'),
+        PEER_UPGRADE_REQUIRED: _('Mettez à jour le compagnon sur le poste distant puis relancez le test.'),
+        DENIED: _('Accès refusé. Vérifiez les autorisations du profil local et les accès entrants sur le poste distant.'),
+        PROFILE_CHANGED: _('Le profil a changé. Actualisez les ordinateurs puis relancez le test.'),
+        NO_SUPPORTED_APP: _('Vérifiez sur le poste distant Calculatrice GNOME avec dbus-run-session ou Steam avec Xwayland Satellite.'),
+        LOCAL_WAYPIPE_MISSING: _('Vérifiez Waypipe et la session Wayland locale.'),
+        REMOTE_WAYPIPE_MISSING: _('Installez Waypipe sur le poste distant.'),
+        WAYPIPE_SSH_FAILED: _('Vérifiez la clé Waypipe et la version du compagnon distant.'),
         SSH_AUTH_DENIED: _('Authentification SSH refusée. Vérifiez le compte et la clé autorisée sur l’autre poste.'),
         SSH_REFUSED: _('Connexion refusée. Vérifiez que le service SSH écoute sur l’autre poste.'),
         HOST_OFFLINE: _('Poste injoignable. Vérifiez son alimentation, le câble et la route privée.'),
@@ -275,16 +289,26 @@ function checks(section, id) {
             const errors = Object.entries(result.checks ?? {})
                 .filter(([, value]) => !['available', 'listed'].includes(value))
                 .map(([key, value]) => key + ' · ' + value);
-            const details = [];
-            if (result.control_ready && !result.ready) {
-                details.push(connect ? _('Contrôle SSH disponible') : _('Contrôle prêt pour un test SSH'));
-                if (result.missing?.includes('app.prepare') || errors.some(error => error.startsWith('waypipe')))
-                    details.push(_('Pour lancer des applications, vérifiez Waypipe et ses droits séparément.'));
-            }
-            if (result.error)
-                details.push(explain(new Error(result.error)));
+            const details = new Set();
+            if (result.control_ready && !result.ready)
+                details.add(connect ? _('Contrôle SSH disponible') : _('Contrôle prêt pour un test SSH'));
+            const checks = result.checks ?? {};
+            const missing = (result.missing ?? []).filter(right => right !== 'app.prepare');
+            if (result.error && !(result.error === 'MISSING_PERMISSIONS' && !missing.length &&
+                result.missing?.includes('app.prepare')))
+                details.add(explain(new Error(result.error)));
+            if (checks.control_key === 'missing')
+                details.add(explain(new Error('CONTROL_KEY_MISSING')));
+            if (checks.waypipe_key === 'missing')
+                details.add(explain(new Error('WAYPIPE_KEY_MISSING')));
+            if (checks.waypipe_key === 'shared_identity')
+                details.add(_('Choisissez deux clés distinctes pour le contrôle et Waypipe.'));
+            if (checks.waypipe === 'missing')
+                details.add(explain(new Error('LOCAL_WAYPIPE_MISSING')));
+            if (result.missing?.includes('app.prepare'))
+                details.add(explain(new Error('WAYPIPE_INVITATION_REQUIRED')));
             report.subtitle = result.ready ? _('Vérification réussie') :
-                [...details, ...errors, ...(result.missing ?? [])].join('\n');
+                [...details, ...errors, ...missing].join('\n');
             if (connect && (result.peer === 'responded' || result.peer === 'simulated')) {
                 const version = result.peer_version;
                 const displayed = typeof version === 'string' && /^[0-9][A-Za-z0-9.+_-]{0,63}$/.test(version)
@@ -309,14 +333,9 @@ function checks(section, id) {
         try {
             const result = await command(['waypipe-check', id]);
             report.title = result.ready ? _('Deux connexions SSH vérifiées') : _('Waypipe indisponible');
-            report.subtitle = result.ready ? result.apps.join(' · ') : ({
-                PAIR_WAYPIPE_FIRST: _('Créez une invitation avec Waypipe.'),
-                LOCAL_WAYPIPE_MISSING: _('Vérifiez Waypipe et la session Wayland locale.'),
-                REMOTE_WAYPIPE_MISSING: _('Installez Waypipe sur le poste distant.'),
-                WAYPIPE_SSH_FAILED: _('Vérifiez la clé Waypipe et la version du compagnon distant.'),
-                NO_SUPPORTED_APP: _('Aucune application compatible détectée.'),
-                MISSING_PERMISSIONS: _('Vérifiez les droits sur le poste distant.'),
-            })[result.error] ?? explain(new Error(result.error));
+            report.subtitle = result.ready ? result.apps.join(' · ') :
+                [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
+                    .filter(Boolean).join('\n');
         } catch (error) {
             report.title = _('Vérification impossible');
             report.subtitle = explain(error);
