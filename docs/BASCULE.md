@@ -1,0 +1,110 @@
+# Premier changement de bureau sur l’Acer
+
+Le Dell sait déjà lire les deux bureaux. La bascule change le bureau actif de la session Acer. Elle ne diffuse aucune image et peut masquer Remmina sur le troisième écran. Prévoir un accès physique au clavier de l’Acer. Ne pas capturer sa dalle en retour. Les bureaux dynamiques peuvent être renumérotés ou disparaître.
+
+## Aperçu immédiat sur le Dell
+
+Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.5.0, inspecter la cible sans changer de bureau ni de droit.
+
+```sh
+cd ~/Documents/ecotonomica-main/workspace/gdm_replica
+unset DD_SIMULATE
+./distributed-desktops workspace-access outgoing acer show
+./distributed-desktops switch acer 2 | tee build/apercu-acer.json
+```
+
+PREVIEW signifie que le bureau existe et est différent du bureau actif. local_permission décrit uniquement le profil du Dell. ALREADY_ACTIVE ne déclenche aucune action. Les identifiants d’une ancienne session ne doivent jamais être ressaisis.
+
+## Mise à jour des postes déjà associés
+
+Conserver les clés et les configurations. Ne pas relancer l’assistant d’appairage. Sur le Dell, vérifier les sommes puis transférer seulement le RPM au moyen de l’accès personnel existant. Adapter le compte si nécessaire. Ne pas utiliser la clé dd-control pour le transfert.
+
+```sh
+cd ~/Documents/ecotonomica-main/workspace/gdm_replica
+(cd dist && sha256sum -c SHA256SUMS)
+rpmfile=distributed-desktops-0.5.0-1.um45.x86_64.rpm
+sha256sum "dist/$rpmfile"
+scp -F /dev/null -o IdentitiesOnly=yes -o BindInterface=enp0s13f0u1 \
+  -o StrictHostKeyChecking=yes -o ForwardAgent=no "dist/$rpmfile" guom@192.168.250.2:
+sudo dnf install "./dist/$rpmfile"
+```
+
+Sur l’Acer, vérifier que le condensat est identique avant l’installation du RPM local non signé.
+
+```sh
+cd ~
+rpmfile=distributed-desktops-0.5.0-1.um45.x86_64.rpm
+sha256sum "$rpmfile"
+```
+
+```sh
+sudo dnf install "./$rpmfile"
+```
+
+Sur chaque machine, sauvegarder le travail puis rouvrir la session graphique pour charger les nouveaux modules du Shell. Cela interrompt temporairement Remmina. Depuis le terminal local de chaque session
+
+```sh
+unset DD_SIMULATE
+systemctl --user daemon-reload
+systemctl --user restart distributed-desktops.service
+gnome-extensions enable distributed-desktops@example.org
+```
+
+## Autoriser uniquement le changement de bureau
+
+Sur l’Acer, si le propriétaire autorise le Dell à changer le bureau actif, exécuter
+
+```sh
+distributed-desktops workspace-access incoming dell show
+distributed-desktops workspace-access incoming dell allow
+gnome-extensions prefs distributed-desktops@example.org
+```
+
+Dans Réglages, garder le partage de la liste actif et activer « Autoriser le changement de bureau ». L’option locale s’applique aux pairs disposant du droit correspondant. Laisser la session déverrouillée.
+
+Sur le Dell, si nécessaire recharger la clé dans l’agent SSH de la session. Vérifier ensuite les droits négociés.
+
+```sh
+ssh-add ~/.ssh/dd-control
+systemctl --user import-environment SSH_AUTH_SOCK
+systemctl --user restart distributed-desktops.service
+distributed-desktops workspace-access outgoing acer allow
+distributed-desktops check-host acer --connect
+distributed-desktops workspaces list acer
+```
+
+Attendre simulation false, route LAN, missing vide et workspace.activate dans effective. Ces permissions ne donnent aucun droit de lancement ou de capture.
+
+## Essai et retour
+
+Dans le menu Ordinateurs du Dell, ouvrir Acer puis Bureaux. Sélectionner la cible et lire l’avertissement. Annuler si le troisième écran doit rester visible. Pour le test en ligne de commande, choisir l’une des positions affichées, à partir de 1.
+
+```sh
+distributed-desktops switch acer 2 --apply | tee build/bascule-acer.json
+```
+
+La réponse « oui » autorise une tentative. Entrée annule. VERIFIED signifie que le même bureau a été relu actif dans la même session. Contrôler visuellement l’Acer. Avant de revenir, relire la liste et vérifier quelle position correspond au bureau initial. Si c’est toujours le premier
+
+```sh
+distributed-desktops workspaces list acer
+distributed-desktops switch acer 1 --apply | tee build/retour-acer.json
+```
+
+Si STALE_WORKSPACE, NOT_CONFIRMED ou UNKNOWN_OUTCOME apparaît, vérifier d’abord le bureau réel et relire la liste. Ne pas répéter automatiquement la demande. Le statut d’une opération se consulte avec distributed-desktops status suivi de son identifiant. Si la liaison est interrompue, revenir localement depuis la vue Activités de l’Acer.
+
+## Retour à la lecture seule
+
+Sur l’Acer, couper aussi l’option de changement dans les préférences si aucun autre pair ne l’utilise.
+
+```sh
+distributed-desktops workspace-access incoming dell deny
+```
+
+Sur le Dell
+
+```sh
+distributed-desktops workspace-access outgoing acer deny
+distributed-desktops check-host acer --connect
+```
+
+Les profils, les clés, la lecture et le catalogue restent en place.

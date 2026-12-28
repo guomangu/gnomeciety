@@ -94,3 +94,5 @@ pour ajouter `workspace.activate` si la lecture existe déjà, ou par
 Seule la configuration locale est visée. La réponse JSON distingue
 `read`, `activate` et `changed`. L’opération ne crée aucune identité
 et ne change aucun réglage de l’extension.
+
+switch.py sélectionne la position actuelle à partir de 1 et utilise la session, la révision et l’identité du bureau. Aperçu par défaut. Avec --apply, le client demande « oui », relit la liste, soumet une seule activation, suit le statut puis vérifie la cible active. Les cas incertains ne sont jamais rejoués. Le mode simulation demandé par le CLI refuse un service réel.

@@ -6,10 +6,9 @@ Suivre le [guide Dell et Acer](CONNEXION.md) pour installer le RPM, vérifier le
 
 ## Étendre les droits après la recette
 
-Pour activer les bureaux, ajouter workspace.activate aux deux listes de droits et autoriser l’activation dans les préférences de l’Acer. Le changement peut masquer Remmina. Le lancement nécessite app.prepare sur les deux postes et une identité SSH Waypipe interactive séparée. Cette dernière peut donner un shell complet. Lire les [limites](../SECURITY.md) avant de poursuivre. Utiliser les valeurs de session, de bureau et de révision de la dernière liste.
+Suivre le [guide de bascule et de retour](BASCULE.md) pour obtenir un aperçu, mettre à jour les deux postes, autoriser uniquement le changement de bureau et le tester. Le lancement nécessite app.prepare sur les deux postes et une identité SSH Waypipe interactive séparée. Cette dernière peut donner un shell complet. Lire les [limites](../SECURITY.md) avant de poursuivre. Utiliser les valeurs de session, de bureau et de révision de la dernière liste.
 
 ```sh
-distributed-desktops activate acer SESSION BUREAU REVISION
 distributed-desktops launch acer org.gnome.Calculator.desktop
 distributed-desktops status IDENTIFIANT_OPERATION
 distributed-desktops launch acer steam.desktop --profile nvidia-prime

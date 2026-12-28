@@ -61,6 +61,11 @@ def parser():
     p.add_argument("--profile", default="auto")
     p.add_argument("--target", default="")
     p.add_argument("--request-id")
+    p = command("switch", "host")
+    p.allow_abbrev = False
+    p.add_argument("number", type=int, help="Position du bureau à partir de 1")
+    p.add_argument("--apply", action="store_true",
+                   help="Demander confirmation et vérifier le changement. Aperçu par défaut.")
     p = command("activate", "host", "session", "workspace")
     p.add_argument("revision", type=int)
     p.add_argument("--request-id")
@@ -91,6 +96,9 @@ def read_profile(stream):
 
 
 def run(a):
+    if a.cmd == "switch":
+        from . import switch
+        return switch.run(a, invoke)
     if a.cmd == "workspace-access":
         from . import core
         return core.workspace_access(a.direction, a.identity, a.action)

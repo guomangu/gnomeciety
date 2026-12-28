@@ -46,3 +46,5 @@ Aucune activation de bureau n’est envoyée.
 `test_menu.py` exécute la logique du menu dans GJS. Les acteurs GNOME,
 les hôtes et le bus sont simulés pour vérifier les droits, l’avertissement,
 l’annulation, l’unicité de la commande et la relecture du bureau actif.
+
+test_switch.py couvre l’aperçu, l’annulation, la perte de session, le changement de révision et la vérification après activation. Le trajet aller-retour utilise le vrai Manager1 sur tubes Gio et deux hôtes simulés.

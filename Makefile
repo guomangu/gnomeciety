@@ -27,8 +27,8 @@ package: check
 	mkdir -p dist
 	cp build/distributed-desktops@example.org.shell-extension.zip dist/
 	rpmbuild -bb --define "_tmppath $(CURDIR)/build" --define "_topdir $(CURDIR)/build/rpm" --define "stage $(CURDIR)/build/usr" packaging/distributed-desktops.spec
-	cp build/rpm/RPMS/$$(uname -m)/distributed-desktops-0.4.1-1*.$$(uname -m).rpm dist/
-	cd dist && sha256sum distributed-desktops-0.4.1-1*.$$(uname -m).rpm distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
+	cp build/rpm/RPMS/$$(uname -m)/distributed-desktops-0.5.0-1*.$$(uname -m).rpm dist/
+	cd dist && sha256sum distributed-desktops-0.5.0-1*.$$(uname -m).rpm distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
 
 dry-run: native
 	python3 packaging/user.py preview

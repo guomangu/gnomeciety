@@ -36,6 +36,11 @@ def scenario():
         after = cli("workspaces", "list", "acer")
         assert after["revision"] > before["revision"]
         assert [row[0] for row in after["workspaces"] if row[2]] == ["w2"]
+        preview = cli("switch", "acer", "1")
+        assert preview["state"] == "PREVIEW" and preview["previous"] == 2
+        back = json.loads(subprocess.check_output(
+            [binary, "switch", "acer", "1", "--apply"], input="oui\n", text=True, timeout=10))
+        assert back["route"] == "simulation" and back["state"] == "VERIFIED" and back["active"] == 1
         print("Bus privé, CLI, catalogue et activation simulée vérifiés")
     finally:
         daemon.terminate()
