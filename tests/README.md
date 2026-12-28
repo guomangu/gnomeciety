@@ -11,3 +11,7 @@ Aucun résultat de cette suite ne valide le matériel, la capture ou un serveur 
 réseau, systemd et Rust par des scripts locaux. Il vérifie le contrat JSON,
 la confidentialité du rapport et la distinction entre échec et résultat vide.
 Les tests de liaison simulent sysfs et une route illisible indépendamment.
+
+`test_plan.py` vérifie les arguments SSH et les refus du planificateur Rust par
+ses flux standard, sans exécuter SSH. Lancer `make native` avant la suite Python.
+Sans binaire dans `target/release`, ces tests sont ignorés.
