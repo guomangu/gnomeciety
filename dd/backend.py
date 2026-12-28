@@ -120,11 +120,18 @@ def _dispatch(q):
     if op in ('hello', 'status'):
         from . import __version__
         grants = set(permissions) & {'catalog.list', 'workspaces.list', 'workspace.activate', 'app.prepare'}
+        if 'workspaces.list' in permissions:
+            grants.add('display.connect')
         if inbox.eligible(permissions):
             grants.add('pair.request')
         return {'version': __version__, 'capabilities': sorted(grants)}
     if op == 'pair.request':
         return inbox.receive(q['invitation'])
+    if op == 'display.connect':
+        from . import display_link
+        if 'workspaces.list' not in permissions:
+            raise ValueError('DENIED')
+        return core.once(os.environ.get('DD_PEER_ID', ''), q, display_link.receive)
     if op not in permissions:
         raise ValueError('DENIED')
     if op == 'catalog.list':
@@ -137,7 +144,9 @@ def _dispatch(q):
             return _bridge(q)
         if op == 'app.prepare':
             _require_app(q['app'])
-            return {'ticket': core.prepare(q)}
+            satellite = (q['app'] not in APPS and q.get('allow_xwls') is True
+                         and bool(shutil.which('xwayland-satellite')))
+            return {'ticket': core.prepare(dict(q, use_xwls=satellite)), 'use_xwls': satellite}
         raise ValueError('DENIED')
 
     return core.once(os.environ.get('DD_PEER_ID', ''), q, action)
@@ -280,6 +289,8 @@ async def _exchange(args, q):
                         raise ValueError('INVALID_MESSAGE')
                     if q['op'] == 'app.prepare' and 'app.prepare' not in caps:
                         raise ValueError('WAYPIPE_INVITATION_REQUIRED')
+                    if q['op'] == 'display.connect' and 'display.connect' not in caps:
+                        raise ValueError('PEER_UPGRADE_REQUIRED' if 'workspaces.list' in caps else 'DENIED')
                     if q['op'] not in caps:
                         raise ValueError('DENIED')
             return reply
@@ -368,12 +379,15 @@ def call(host_id, request):
     core.validate(request)
     h = core.hosts().get(host_id)
     op = request['op']
+    if op == 'display.connect' and (not h or h.get('wan_enabled') or h.get('simulated')
+                                    or 'workspaces.list' not in h['permissions']):
+        raise ValueError('DENIED')
     if op == 'pair.request' and (not h or h.get('wan_enabled') or h.get('simulated')
                                  or not inbox.eligible(h['permissions'])):
         raise ValueError('DENIED')
     if h and op == 'app.prepare' and op not in h['permissions']:
         raise ValueError('PAIR_WAYPIPE_FIRST')
-    if not h or (op not in ('hello', 'status', 'pair.request') and op not in h['permissions']):
+    if not h or (op not in ('hello', 'status', 'pair.request', 'display.connect') and op not in h['permissions']):
         raise ValueError('DENIED')
     if op == "view.open":
         if not request.get("source") or h.get("validated_source") != request["source"]:
@@ -387,6 +401,8 @@ def call(host_id, request):
     try:
         if op == 'view.open':
             return _view(h, request)
+        if op == 'app.prepare' and request['app'] not in APPS:
+            request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
         response = asyncio.run(_exchange(_ssh(h, operation=op), request))
         if op != 'app.prepare':
             return response
@@ -396,12 +412,13 @@ def call(host_id, request):
         if core.hosts().get(host_id) != h:
             raise ValueError('DENIED')
         cmd = ['waypipe']
-        if request['app'] == 'steam.desktop':
+        if (request['app'] == 'steam.desktop' or
+                (request.get('allow_xwls') and response.get('use_xwls') is True)):
             cmd.append('--xwls')
         _start(cmd + ['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket])
         return {'ok': True, 'state': 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
-        raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate')
+        raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
                          else 'HOST_OFFLINE') from None
     except OSError:
         raise ValueError('BACKEND_MISSING') from None
@@ -423,7 +440,8 @@ def redeem(ticket):
             raise ValueError('APP_ALREADY_RUNNING')
     env = os.environ.copy()
     if app != 'steam.desktop':
-        env.pop('DISPLAY', None)
+        if not q.get('use_xwls') or app in APPS:
+            env.pop('DISPLAY', None)
         env.pop('DBUS_SESSION_BUS_ADDRESS', None)
         if app == 'org.gnome.Calculator.desktop':
             env['GDK_BACKEND'] = 'wayland'

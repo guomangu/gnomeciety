@@ -5,5 +5,7 @@
     <key name="source" type="s"><default>''</default></key>
     <key name="profile" type="s"><default>'auto'</default></key>
     <key name="hybrid-mode" type="b"><default>false</default></key>
+    <key name="display-peers" type="as"><default>[]</default></key>
+    <key name="overview-cards" type="b"><default>false</default></key>
   </schema>
 </schemalist>

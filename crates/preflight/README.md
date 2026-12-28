@@ -25,3 +25,5 @@ Sur refus, aucun argument et un code court sur stderr. Vérifier avec
 Le transport de `pair.request` exige le mode de contrôle, un LAN et une
 permission existante de lecture des bureaux ou du catalogue. Cette opération
 ne peut pas être ajoutée à la liste des droits du profil.
+
+Le plan SSH de display.connect exige le canal de contrôle LAN et la lecture des bureaux. Vérifier les refus dans tests/test_plan.py après make native.

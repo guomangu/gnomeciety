@@ -1,7 +1,7 @@
 # Installer sur Ultramarine 45, GNOME 51 sous Wayland
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 
-Pour le premier essai à deux postes, suivre les [commandes Dell et Acer](docs/CONNEXION.md). Le RPM installe aussi distributed-desktops-pair. L’extension propose Gérer les ordinateurs pour ajouter, modifier et tester les profils.
+Pour le premier essai à deux postes, suivre les [commandes Dell et Acer](docs/CONNEXION.md). Le RPM installe aussi distributed-desktops-pair. L’extension propose Options → Gérer les ordinateurs pour ajouter, modifier et tester les profils.
 Pour mettre à jour deux postes déjà associés, suivre [la recette de bascule](docs/BASCULE.md) sans renouveler les clés.
 
 Les commandes DNF nécessitent un administrateur. Les paquets présents sont conservés par DNF. Aucun pilote, service réseau ou VPN à activer pour la simulation.
@@ -27,7 +27,7 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.8.0-1*.rpm
+rpm -qpl dist/distributed-desktops-0.9.0-1*.rpm
 make install-rpm && make check-rpm
 ```
 

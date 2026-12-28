@@ -341,7 +341,7 @@ function checks(section, id, host) {
             try {
                 const result = await command(['waypipe-check', id]);
                 report.title = result.ready ? _('Deux connexions SSH vérifiées') : _('Waypipe indisponible');
-                report.subtitle = result.ready ? result.apps.join(' · ') :
+                report.subtitle = result.ready ? (result.catalog_launch ? _('Applications graphiques du catalogue') : result.apps.join(' · ')) :
                     [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
                         .filter(Boolean).join('\n');
             } catch (error) {

@@ -4,6 +4,10 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="ConnectDisplay">
+    <arg direction="in" type="s"/><arg direction="in" type="s"/>
+    <arg direction="out" type="s"/>
+  </method>
   <method name="List">
     <arg direction="out" type="s"/><arg direction="out" type="t"/>
     <arg direction="out" type="a(ssbu)"/>
@@ -63,6 +67,19 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    ConnectDisplayAsync([peer, source], invocation) {
+        try {
+            this._check();
+            if (!this.onDisplay || !/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$/.test(peer) ||
+                !/^[0-9.]{7,15}$/.test(source))
+                throw new Error('DENIED');
+            const state = this.onDisplay(peer, source);
+            invocation.return_value(new GLib.Variant('(s)', [state]));
+        } catch (error) {
+            reject(invocation, error.message);
+        }
     }
 
     ListAsync(_args, invocation) {

@@ -10,3 +10,5 @@
 .dd-current { background-color: rgba(46,194,126,0.18); padding: 4px 10px; border-radius: 10px; }
 .dd-monitor { background-color: #284877; color: white; border: 1px solid #729fcf; border-radius: 8px; font-size: 0.86em; font-weight: bold; }
 .dd-virtual { background-color: #11594f; border-color: #56dcc1; }
+.dd-extend { background-color: #215b9e; color: white; border-radius: 12px; padding: 10px 16px; margin: 3px 8px 6px; font-weight: bold; }
+.dd-extend:hover, .dd-extend:focus { background-color: #286fc0; }

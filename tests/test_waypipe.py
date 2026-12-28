@@ -138,6 +138,15 @@ class Waypipe(unittest.TestCase):
                     backend._start(["waypipe", "ssh", "test@host"])
                 spawn.assert_called_once()
 
+    def test_catalog_x11_negotiation(self):
+        request = dict(v=1, id="demo", op="app.prepare", app="other.desktop", profile="auto")
+        with patch("dd.backend._exchange", AsyncMock(return_value={"ticket": "a"*64, "use_xwls": True})), \
+                patch("dd.backend._start") as start, patch("dd.backend.shutil.which") as which:
+            for binary in (None, "/usr/bin/xwayland-satellite"):
+                which.return_value = binary
+                backend.call("pc", request)
+                self.assertEqual("--xwls" in start.call_args.args[0], bool(binary))
+
     def test_client_forwards_opaque_desktop_ids(self):
         with patch("dd.backend._exchange", AsyncMock(return_value={"ticket": "a"*64})), \
                 patch("dd.backend._start") as start:

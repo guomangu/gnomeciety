@@ -91,6 +91,16 @@ results.find('Page précédente').activate();
 check(results.find('Row 99') && !results.find('Page précédente'), 'previous page');
 """)
 
+    def test_overview_is_optional(self):
+        self.run_menu(SCENARIO + """
+shell.mode.toggle();
+check(!shell.activities && shell.imported.find('Alpha'), 'panel depends on overview');
+shell.overviewToggle.toggle();
+check(Boolean(shell.activities), 'opt in');
+shell.overviewToggle.toggle();
+check(!shell.activities && shell.imported.find('Alpha'), 'overview still attached');
+""")
+
     def test_panel_return(self):
         self.run_menu(SCENARIO + """
 check(shell.returnLabel.visible && shell.returnLabel.text.includes('acer'), 'missing shortcut');
@@ -152,6 +162,7 @@ import GLib from 'gi://GLib';
 const _ = text => text;
 const GObject = {registerClass: klass => klass};
 const notifications = [];
+class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}
 const Main = {notify: (_title, message) => notifications.push(message)};
@@ -376,7 +387,10 @@ shell.refresh();
 menu = shell.list.items[0].menu;
 results = menu.items.find(row => row instanceof Menu);
 menu.find('Applications').activate();
-check(!results.find('Unknown').action, 'unsupported launcher');
+check(results.find('Unknown').action, 'generic launcher missing');
+results.find('Unknown').activate();
+check(results.find('Lancer avec Waypipe'), 'generic consent missing');
+results.find('Annuler').activate();
 results.find('Calculator').activate();
 check(results.find('Waypipe · lan'), 'missing route');
 results.find('Annuler').activate();

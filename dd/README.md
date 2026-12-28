@@ -2,8 +2,7 @@
 
 `core.py` gère le catalogue Gio, les autorisations, les requêtes et la simulation.
 `backend.py` applique les contrôles de transport et sélectionne les adaptateurs.
-Le catalogue décrit les applications visibles. Seules celles disposant d’un adaptateur
-peuvent être lancées. Les autorisations absentes sont refusées.
+Le catalogue décrit les applications visibles. Le pair résout les entrées graphiques via `catalog_launch.py` à la préparation et à la consommation du ticket. Les arguments sont issus du lanceur local. Les autorisations absentes sont refusées.
 
 ## État local
 
@@ -191,3 +190,7 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 `suggest-interface IP` interroge uniquement la table de routage locale pour une IPv4 privée sur liaison directe. Une valeur nulle laisse la saisie manuelle disponible. Le transport vérifie encore la route au moment de la connexion.
 
 `screen-addresses` donne l’alias du pair et l’IPv4 locale des interfaces LAN ayant une seule adresse privée. Cette commande locale ne vérifie pas le service RDP. Sa sortie est destinée au panneau, à exclure des diagnostics publics.
+
+## Extension RDP
+
+`extend-display ID` transmet une demande unique via le canal de contrôle LAN. `display_link.py` prend la source dans SSH_CONNECTION et appelle ConnectDisplay sur le pont déverrouillé. Après accord, le Shell démarre `screen-client` localement pour joindre le profil Remmina correspondant ou ouvrir une URI RDP. Plusieurs profils correspondants imposent une sélection manuelle.

@@ -185,6 +185,8 @@ export class Screens {
         const outputs = state ? layout(state) : [];
         const remote = outputs.filter(o => o.virtual);
         const target = remote[0]?.names[0];
+        this.virtual = remote.length > 0;
+        this.onChange?.();
         const title = outputs.length ? _('Écrans') + ' · ' + outputs.length : _('Écrans');
         this.item.label.text = remote.some(o => o.names.length === 1) && outputs.length > 1
             ? title + ' · ' + _('Étendu') : title;

@@ -17,3 +17,5 @@ consentement. Comparer les empreintes directement sur le poste émetteur.
 Les changements de configuration et de clés ne constituent pas une
 transaction unique. Après une interruption, contrôler les deux fichiers.
 Une révocation ne ferme pas les sessions existantes.
+
+Le droit de lancement s’applique au catalogue graphique du compte distant. Les fichiers desktop et programmes installés sur ce compte doivent être de confiance. Une session D-Bus dédiée ne confine pas les binaires. La demande d’écran n’accepte ni URI ni commande. L’Acer détermine la cible par la source SSH privée et conserve un accord révocable par alias et adresse. Révoquer cet accord avant de réattribuer un alias ou une adresse. N’utiliser que des profils Remmina locaux de confiance.

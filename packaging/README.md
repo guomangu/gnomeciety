@@ -18,3 +18,5 @@ Les modules JS de l’assistant et des bureaux hybrides sont inclus dans
 le ZIP et le RPM, les modules Python dans le RPM.
 
 Les listes défilantes, les cartes Activités, la feuille de style et le guide de placement sont distribués dans les deux archives. Le RPM fournit aussi la commande de suggestion d’interface utilisée pour la création du profil.
+
+La version 0.9.0 doit être installée des deux côtés pour tester le catalogue étendu et la nouvelle méthode du pont. Le ZIP seul ne met pas à jour les compagnons.

@@ -1,3 +1,4 @@
+import {DisplayLink} from './displayLink.js';
 import {Screens} from './screens.js';
 import {Activities} from './activities.js';
 import {describeError} from './errors.js';
@@ -125,13 +126,23 @@ export default class Computers extends Extension {
         menu.addMenuItem(this.shortcuts);
         this.list = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.list);
-        this.activities = new Activities(this, clean);
+        this.overviewToggle = new PopupMenu.PopupSwitchMenuItem(_('Cartes dans Activités'),
+            this.settings.get_boolean('overview-cards'));
+        const options = new PopupMenu.PopupSubMenuMenuItem(_('Options'), true);
+        options.icon.icon_name = 'preferences-system-symbolic';
+        options.menu.addMenuItem(this.overviewToggle);
+        this.overviewToggle.connect('toggled', (_item, enabled) => {
+            this.settings.set_boolean('overview-cards', enabled);
+            this.syncOverview();
+        });
+        this.syncOverview();
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        menu.addAction(_('Actualiser'), () => {
+        menu.addMenuItem(options);
+        options.menu.addAction(_('Actualiser'), () => {
             this.refresh(true);
             this.screens.refresh();
         }, 'view-refresh-symbolic');
-        menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences(), 'preferences-system-symbolic');
+        options.menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences(), 'preferences-system-symbolic');
         Main.panel.addToStatusArea(this.uuid, this.button);
         menu.connect('open-state-changed', (_menu, open) => {
             if (open) {
@@ -182,6 +193,7 @@ export default class Computers extends Extension {
                 this.returns.clear();
                 this.updateShortcuts();
                 this.hybrid.links.clear();
+                this.link.sync([]);
                 this.list.removeAll();
                 this.status.text = _('Compagnon indisponible');
                 this.reconnectService();
@@ -222,6 +234,15 @@ export default class Computers extends Extension {
         });
     }
 
+    syncOverview() {
+        if (this.mode.state && this.overviewToggle.state) {
+            this.activities ??= new Activities(this, clean);
+        } else {
+            this.activities?.destroy();
+            this.activities = null;
+        }
+    }
+
     initImports(menu) {
         this.serviceAttempt = 0;
         this.auto = new WorkspaceImports(
@@ -233,8 +254,13 @@ export default class Computers extends Extension {
             }), timer => GLib.Source.remove(timer));
         this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
             this.settings.get_boolean('hybrid-mode'));
+        const controls = new PopupMenu.PopupMenuSection();
+        this.screens = new Screens(controls, ScrollSection, NavigationItem);
+        this.link = new DisplayLink(this, menu, NavigationItem);
+        this.bridge.onDisplay = (peer, ip) => this.link.receive(peer, ip);
+        this.screens.onChange = () => this.link.draw();
+        menu.addMenuItem(controls);
         menu.addMenuItem(this.mode);
-        this.screens = new Screens(menu, ScrollSection, NavigationItem);
         this.imported = new ScrollSection(0.22);
         this.screens.item.menu.connect('open-state-changed', (_menu, open) => {
             if (this.imported)
@@ -243,6 +269,7 @@ export default class Computers extends Extension {
         menu.addMenuItem(this.imported);
         this.mode.connect('toggled', (_row, enabled) => {
             this.settings.set_boolean('hybrid-mode', enabled);
+            this.syncOverview();
             if (enabled) {
                 this.refresh(true);
                 this.pollImports();
@@ -562,6 +589,7 @@ export default class Computers extends Extension {
                 this.auto.sync(hosts, force);
                 this.pollImports();
             }
+            this.link.sync(hosts);
             this.hostIds = hosts.filter(row => row[3].includes('app.prepare')).map(row => row[0]);
             for (const [window, owner] of this.hybrid.links) {
                 if (!this.hostIds.includes(owner))
@@ -612,8 +640,7 @@ export default class Computers extends Extension {
                             if (!permissions.includes('app.prepare') && items.length)
                                 results.addAction(_('Configurer le lancement Waypipe…'), () => this.openPreferences());
                             for (const [app, text] of items) {
-                                const supported = ['org.gnome.Calculator.desktop', 'steam.desktop'].includes(app);
-                                if (!permissions.includes('app.prepare') || !supported) {
+                                if (!permissions.includes('app.prepare')) {
                                     label(results, clean(text) + ' · ' + _('Catalogue uniquement'));
                                     continue;
                                 }
@@ -803,6 +830,8 @@ export default class Computers extends Extension {
 
     disable() {
         this.stopImports();
+        this.link?.destroy();
+        this.link = this.overviewToggle = null;
         this.screens?.destroy();
         this.screens = null;
         this.activities?.destroy();

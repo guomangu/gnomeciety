@@ -182,9 +182,11 @@ def peer_permissions():
 
 def validate(request):
     _require(isinstance(request, dict) and type(request.get("v")) is int and request["v"] == 1
-             and _id(request.get("id")) and (request.get("op") in PERMISSIONS or request.get("op") == "pair.request"))
+             and _id(request.get("id")) and (request.get("op") in PERMISSIONS or request.get("op") in ("pair.request", "display.connect")))
     _require(len(json.dumps(request, ensure_ascii=False, allow_nan=False).encode()) <= MAX_MESSAGE)
     op = request["op"]
+    if op == "display.connect":
+        _require(set(request) == {"id", "op", "v"})
     if op == "pair.request":
         _require(isinstance(request.get("invitation"), str) and len(request["invitation"]) <= 16384)
     if op == "app.prepare":

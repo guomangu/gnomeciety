@@ -61,6 +61,13 @@ pub fn plan(fields: &[String]) -> Result<Vec<String>, &'static str> {
     if !allowed_address(address, network) || !valid_interface(interface) {
         return Err("ROUTE_MISMATCH");
     }
+    if operation == "display.connect"
+        && (mode != "control"
+            || network != "lan"
+            || !grants.split(',').any(|p| p == "workspaces.list"))
+    {
+        return Err("DENIED");
+    }
     if operation == "pair.request"
         && (mode != "control"
             || network != "lan"
@@ -72,10 +79,13 @@ pub fn plan(fields: &[String]) -> Result<Vec<String>, &'static str> {
     }
     if !valid_user(user)
         || !valid_key(control)
-        || (operation != "pair.request" && !operation_known(operation))
+        || (!matches!(operation.as_str(), "pair.request" | "display.connect")
+            && !operation_known(operation))
         || (!grants.is_empty() && !grants.split(',').all(operation_known))
-        || (!matches!(operation.as_str(), "hello" | "status" | "pair.request")
-            && !grants.split(',').any(|entry| entry == operation))
+        || (!matches!(
+            operation.as_str(),
+            "hello" | "status" | "pair.request" | "display.connect"
+        ) && !grants.split(',').any(|entry| entry == operation))
     {
         return Err("DENIED");
     }

@@ -1,11 +1,19 @@
-# Dell et Acer · passer à la version 0.8.0
+# Dell et Acer · passer à la version 0.9.0
 
-## Déjà associé ? Mettre à jour le Dell uniquement
+## Déjà associé
 
-Pour réutiliser le contrôle des bureaux depuis un Dell déjà associé, conserver
-le profil `acer`, la clé de contrôle et le droit entrant `dell`. L’Acer en
-0.6.0 peut rester installé. Sur le Dell, depuis le dépôt, lancer
-`make install-rpm` puis rouvrir la session GNOME après avoir enregistré son travail.
+Installer le [même RPM sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes), puis rouvrir les deux sessions GNOME. Conserver profils et clés. Les anciennes versions peuvent encore piloter les bureaux mais ne gèrent pas la nouvelle demande d’écran ni tous les lanceurs.
+
+### Étendre en un clic
+
+1. Sur le Dell, configurer une fois le **Partage du bureau** GNOME sur le réseau de confiance. Sur l’Acer, conserver un seul profil Remmina RDP pointant vers l’adresse privée du Dell. Tester sa connexion et vérifier le certificat puis fermer cette vue. Le bureau de l’Acer doit être déverrouillé et partagé avec le Dell par Ordinateurs.
+2. Dans le panneau du Dell, sélectionner **Étendre sur Acer**. Le mode étendu est choisi automatiquement. Si le partage est inactif, la page de configuration s’ouvre. Après activation, sélectionner à nouveau le bouton.
+3. Sur l’Acer, dans les deux minutes, ouvrir **Ordinateurs** puis vérifier le nom et l’adresse du Dell. **Autoriser et connecter** ouvre Remmina en plein écran et mémorise l’accord pour ce pair et cette adresse. **Refuser** ne modifie rien. Sans profil, Remmina propose une connexion directe sur le port standard. L’authentification et les certificats restent gérés par Remmina.
+4. Les fois suivantes, cliquer sur **Étendre sur Acer** depuis le Dell. Vérifier que le nouvel écran apparaît dans **Écrans**. Fermer Remmina sur l’Acer pour déconnecter. Pour retirer le droit des prochaines ouvertures, choisir **Écrans → Révoquer l’accès écran** sur l’Acer.
+
+Le bouton nécessite un profil LAN avec lecture des bureaux. Lorsqu’un écran virtuel est déjà détecté, passer par **Écrans**. Ne pas ouvrir de capture dans l’autre sens simultanément.
+
+### Contrôler les bureaux de l’Acer
 
 1. Dans le panneau **Ordinateurs**, activer **Mode bureau hybride** une fois.
 2. Les bureaux partagés apparaissent directement sous le nom du poste dès
@@ -23,14 +31,14 @@ associées séparément dans **Fenêtres Waypipe**.
 cause observée. Déverrouiller la session de l’Acer si nécessaire. La reprise
 automatique des lectures attend progressivement jusqu’à 30 secondes entre
 tentatives et se suspend après cinq minutes. Rouvrir le menu ou sélectionner
-**Réessayer** pour relancer la lecture. Une empreinte modifiée ou une clé refusée
+**Options → Actualiser** pour relancer la lecture. Une empreinte modifiée ou une clé refusée
 exige une vérification sur l’hôte. Ne pas supprimer les clés.
 Les commandes suivantes concernent une première installation ou une mise à
 jour des deux machines pour les invitations et Waypipe.
 
 ## Utiliser Activités et l’écran de l’Acer
 
-Appuyer sur **Super**. Les cartes à droite représentent les bureaux distants autorisés avec leur nom et leur nombre de fenêtres. Elles ouvrent une confirmation après relecture. Elles ne transfèrent ni les fenêtres existantes ni des images en direct. Le mode lecture seule laisse les cartes visibles.
+Activer **Mode bureau hybride** et **Options → Cartes dans Activités**, puis appuyer sur **Super**. Laisser cette dernière option désactivée pour limiter les interactions avec les extensions qui réorganisent la vue. Les cartes à droite représentent les bureaux distants autorisés avec leur nom et leur nombre de fenêtres. Elles ouvrent une confirmation après relecture. Elles ne transfèrent ni les fenêtres existantes ni des images en direct. Le mode lecture seule laisse les cartes visibles.
 
 ### Depuis le menu Ordinateurs en haut à droite
 
@@ -56,7 +64,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.8.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.9.0-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -71,7 +79,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.8.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.9.0-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -83,7 +91,7 @@ distributed-desktops --version
 ```
 
 Enregistrer le travail en cours et rouvrir les deux sessions GNOME. Sur chaque
-machine ouvrir **Ordinateurs → Gérer les ordinateurs** ou utiliser
+machine ouvrir **Ordinateurs → Options → Gérer les ordinateurs** ou utiliser
 `gnome-extensions prefs distributed-desktops@example.org`.
 
 ## Étendre l’accès existant à Waypipe
@@ -135,9 +143,7 @@ La fenêtre associée peut être rappelée, déplacée vers un bureau ou un écr
 local, ou dissociée sans fermeture. Le processus reste sur l’Acer. Rien n’est
 capturé. Les associations sont temporaires et disparaissent avec l’extension.
 
-Les applications proposées au lancement sont Calculatrice GNOME et Steam natif
-avec Xwayland-Satellite. Pour Steam, vérifier qu’aucune autre instance ne tourne
-sur l’Acer. Les autres entrées restent consultables dans le catalogue.
+Les entrées du catalogue sont sélectionnables avec le droit de lancement. Les lanceurs graphiques sont relus sur l’Acer à chaque demande. Les entrées en terminal, les commandes shell explicites et les formats non pris en charge sont refusés. Les applications à instance unique ou confinées peuvent ne pas ouvrir de nouvelle fenêtre. Xwayland Satellite est utilisé si négocié pour les applications génériques et reste requis pour Steam. Pour Steam, fermer toute autre instance sur l’Acer.
 Le son, les manettes, les performances GPU et les sessions de jeu restent à vérifier.
 
 La recherche `bureaux acer` ouvre le menu de contrôle. Les cartes récemment

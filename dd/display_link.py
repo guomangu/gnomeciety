@@ -1,0 +1,76 @@
+"""Request a reverse RDP connection over an existing, authenticated LAN channel."""
+from ipaddress import IPv4Address
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+
+from gi.repository import Gio, GLib
+
+from . import core
+
+
+def address(raw):
+    try:
+        ip = IPv4Address(raw)
+    except ValueError:
+        raise ValueError("DENIED") from None
+    core._require(any(ip in net for net in core.NETWORKS[:3]), "DENIED")
+    return str(ip)
+
+
+def request(host):
+    from . import backend
+    response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)))
+    return {"state": response["state"]}
+
+
+def receive():
+    from . import backend
+    peer = os.getenv("DD_PEER_ID", "")
+    ssh = os.getenv("SSH_CONNECTION", "").split()
+    core._require(len(ssh) == 4 and core._id(peer)
+                  and "workspaces.list" in core.peer_permissions(), "DENIED")
+    source = address(ssh[0])
+    try:
+        state, = backend._session_bus().call_sync(
+            "org.gnome.Shell", "/org/example/DistributedDesktops1/Bridge",
+            "org.example.DistributedDesktops1.Bridge1", "ConnectDisplay",
+            GLib.Variant("(ss)", (peer, source)), GLib.VariantType.new("(s)"),
+            Gio.DBusCallFlags.NO_AUTO_START, 3500, None).unpack()
+    except GLib.Error as exc:
+        code = backend._BRIDGE_ERRORS.get(Gio.DBusError.get_remote_error(exc), "BRIDGE_ERROR")
+        raise ValueError(code) from None
+    return {"state": state}
+
+
+def destination(ip, directory):
+    # Inspect only locally saved profiles. No path, login or server supplied in the RPC.
+    target = address(ip)
+    matches = []
+    for path in directory.glob("*.remmina"):
+        try:
+            if path.is_symlink() or not path.is_file() or path.stat().st_uid != os.getuid():
+                continue
+            data = GLib.KeyFile()
+            data.load_from_file(str(path), GLib.KeyFileFlags.NONE)
+            server = data.get_string("remmina", "server").strip()
+            if (data.get_string("remmina", "protocol") == "RDP"
+                    and server in (target, target + ":3389", target + ":3390")):
+                matches.append(path)
+        except (OSError, GLib.Error):
+            continue
+    if len(matches) > 1:
+        raise ValueError("AMBIGUOUS_PROFILE")
+    return str(matches[0]) if matches else "rdp://" + target
+
+
+def start(ip):
+    binary = shutil.which("remmina")
+    core._require(binary and os.getenv("WAYLAND_DISPLAY"), "BACKEND_MISSING")
+    target = destination(ip, Path(GLib.get_user_data_dir()) / "remmina")
+    subprocess.Popen([binary, "--enable-fullscreen", "--connect", target],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+    return {"state": "START_REQUESTED"}

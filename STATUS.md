@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 167 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 183 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.8.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.9.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -78,8 +78,8 @@ Les préférences, le schéma et les modules se chargent hors écran. Reprendre
 par le commutateur du Dell selon le [guide](docs/ASSISTANT.md). README des
 modules modifiés, schéma, traductions et index relus.
 
-## Validation 0.8.0
+## Validation 0.9.0
 
-Le Dell est en 0.7.2. Service démarré, aucune nouvelle erreur StScrollView relevée. Un refus WAYPIPE_INVITATION_REQUIRED figure au journal et l’utilisateur confirme avoir ouvert Calculatrice sur le Dell. Ne pas renouveler les clés sur cette seule trace. Le profil Remmina local vise l’Acer. Le stockage de Mutter contient une disposition antérieure avec Meta-0, sans preuve d’écran virtuel actif. Partage et état réel du RDP inaccessibles ici. Journaux de l’Acer non disponibles.
+Sur le Dell installé en 0.8.0, le journal montre des rappels sur un objet Dash to Dock détruit. Les modules Panel et Dash de V-Shell se désactivent en présence des extensions correspondantes selon le code installé. Aucun message ne prouve que le projet désactive ces extensions. Le panneau fonctionne désormais sans ajout dans Activités par défaut. Vérifier sur GNOME 51.2 les cycles de veille, branchement, retour du dock et masquage de la barre, d’abord sans les cartes puis avec.
 
-Les tests hors session vérifient le schéma, les quatre côtés, les transformations et le déplacement de fenêtre, y compris après débranchement. Les variants utilisent les signatures de Mutter. Le courtier privé ne peut pas ouvrir son socket et le test graphique ne peut pas ouvrir l’affichage. Contrôler le rendu, le sens du RDP et la confirmation du placement selon [le guide](docs/ASSISTANT.md).
+Résolution locale à blanc de 68 lanceurs sur 69 sans exécution. Ce chiffre concerne le Dell. Les tests simulent la demande RDP et couvrent le pont GJS sur D-Bus privé par tubes, le verrouillage, le consentement, la révocation et le refus de cible fournie. Les essais GNOME, RDP, SSH et Waypipe sur les deux machines restent à faire avec [l’assistant](docs/ASSISTANT.md).

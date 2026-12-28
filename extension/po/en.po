@@ -905,3 +905,48 @@ msgstr "Check the layout and confirm in GNOME."
 
 msgid "Placement indisponible. Ouvrez les réglages Écrans de GNOME."
 msgstr "Placement unavailable. Open Displays in GNOME Settings."
+
+msgid "Autoriser et connecter"
+msgstr "Allow and connect"
+
+msgid "Accès indisponible. Vérifiez le partage de bureaux."
+msgstr "Access unavailable. Check workspace sharing."
+
+msgid "Impossible de mémoriser cet accord."
+msgstr "Could not remember this authorization."
+
+msgid "Étendre sur"
+msgstr "Extend to"
+
+msgid "Activez le partage du bureau sur ce poste, puis relancez l’extension d’écran."
+msgstr "Enable desktop sharing on this computer, then try extending the display again."
+
+msgid "Sur l’autre poste, ouvrez Ordinateurs et choisissez Autoriser et connecter."
+msgstr "On the other computer open Computers and choose Allow and connect."
+
+msgid "Connexion demandée. Vérifiez Remmina sur l’autre poste."
+msgstr "Connection requested. Check Remmina on the other computer."
+
+msgid "Vérifiez la connexion sur l’autre poste."
+msgstr "Check the connection on the other computer."
+
+msgid "Autoriser ce poste à ouvrir son bureau ici avec Remmina ? Accord mémorisé dans Écrans."
+msgstr "Allow this computer to show its desktop here using Remmina? Authorization will be saved in Displays."
+
+msgid "Révoquer l’accès écran"
+msgstr "Revoke display access"
+
+msgid "Cette entrée nécessite un terminal ou une commande incompatible. Vérifiez aussi la version du compagnon distant."
+msgstr "This entry requires a terminal or an unsupported command. Also check the remote companion version."
+
+msgid "Plusieurs profils Remmina correspondent. Ouvrez celui du bon écran manuellement."
+msgstr "Multiple matching Remmina profiles. Open the correct one manually."
+
+msgid "Cartes dans Activités"
+msgstr "Cards in Activities"
+
+msgid "Options"
+msgstr "Options"
+
+msgid "Applications graphiques du catalogue"
+msgstr "Graphical applications in the catalog"

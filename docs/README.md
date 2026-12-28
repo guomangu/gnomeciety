@@ -41,3 +41,5 @@ Pour le placement de l’écran RDP et la distinction entre bureaux et écrans, 
 [L’audit UX](AUDIT_UX.md) rassemble les parcours corrigés, les limites et la recette visuelle.
 
 Pour déplacer une fenêtre ou étendre le Dell vers l’Acer, suivre la section **Depuis le menu Ordinateurs en haut à droite** du [guide](ASSISTANT.md). Le partage est hébergé sur le Dell.
+
+[Étendre en un clic](ASSISTANT.md#étendre-en-un-clic) décrit la première autorisation sur l’Acer et les connexions suivantes.

@@ -71,6 +71,12 @@ class SSHPlanTests(unittest.TestCase):
             with self.subTest(grants=grants):
                 self.reject(encode(permissions=grants), b"DENIED")
 
+    def test_display_requires_workspace_and_direct_control(self):
+        fields = dict(operation="display.connect", permissions="workspaces.list")
+        self.plan(**fields)
+        for changes in [dict(mode="waypipe"), dict(network="wan"), dict(permissions="catalog.list")]:
+            self.reject(encode(**(fields | changes)), b"DENIED")
+
     def test_invitations_need_authorized_lan_control(self):
         self.plan(operation="pair.request", permissions="workspaces.list")
         for changes in [dict(mode="waypipe"), dict(network="wan"), dict(permissions="app.prepare")]:

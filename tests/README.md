@@ -118,3 +118,5 @@ l’authentification refusée et un ancien compagnon sont simulés sans réseau.
 `test_scroll_signals_installed_shell` vérifie les signaux du défilement contre St 51 installé sans lancer le Shell. Test ignoré si le typelib est absent.
 
 `test_placement.py` couvre le menu Écrans avec et sans écran virtuel, les quatre géométries, les refus de Mutter et le changement de moniteur pendant une action. Les appels de configuration sont simulés et les variants GJS sont réels.
+
+`test_display_link.py` vérifie consentement et profil RDP sans connexion. `test_bridge.py` traverse le pont GJS et teste le verrouillage. `test_catalog_launch.py` utilise des entrées desktop synthétiques et `test_waypipe.py` contrôle la négociation Xwayland.
