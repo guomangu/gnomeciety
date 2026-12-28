@@ -1,27 +1,12 @@
 # Guide des postes et dépannage
 
 ## Premier essai
-Après configuration, utiliser le [contrôle de préparation](../README.fr.md#vérifier-un-pair-configuré) avant une première activation.
 
-1. Sur chaque poste, exécuter `distributed-desktops doctor --json`. Vérifier la route avec `distributed-desktops doctor --route IP_PRIVÉE INTERFACE` en remplaçant les paramètres pour chaque sens. Attendre interface_matches et direct vrais. Aucun changement de disposition, pare-feu, VPN ou pilote.
-2. Comparer sur l’Acer `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` à l’empreinte présentée au Dell pour la même clé. Utiliser uniquement une identité déjà vérifiée dans known_hosts. Le compagnon ignore ~/.ssh/config. Les clés privées de contrôle et Waypipe restent sur le Dell. Déverrouiller les clés dans l’agent local si nécessaire.
-3. Sur l’Acer, réserver une ligne authorized_keys à la clé publique de contrôle avec le préfixe ci-dessous, suivi d’une espace puis de la clé publique. Adapter le chemin pour une installation personnelle. La clé Waypipe distincte reste interactive. Son accès est puissant, lire [les limites](../SECURITY.md) avant usage.
+Suivre le [guide Dell et Acer](CONNEXION.md) pour installer le RPM, vérifier les empreintes et appairer les postes en lecture seule. Les exemples [client](client.json) et [hôte](hote.json) décrivent le schéma pour une configuration manuelle. La commande configure --apply remplace le document entier. Préférer l’éditeur graphique pour une modification ciblée.
 
-```text
-restrict,command="DD_PEER_ID=dell /usr/bin/distributed-desktops peer --stdio"
-```
+## Étendre les droits après la recette
 
-4. Copier [client.json](client.json) sur le Dell et [hote.json](hote.json) sur l’Acer dans des fichiers de travail privés. Adapter les utilisateurs, chemins absolus des identités, interface et adresse. Sauvegarder avant remplacement. Depuis chaque poste avec le fichier correspondant nommé profil.json
-
-```sh
-distributed-desktops backup avant.json
-distributed-desktops configure profil.json
-distributed-desktops configure profil.json --apply
-systemctl --user restart distributed-desktops.service
-```
-
-5. Dans les préférences de l’Acer, autoriser le partage des bureaux. Tester `distributed-desktops apps list acer` et `distributed-desktops workspaces list acer`. Le menu Ordinateurs permet de choisir un bureau. La recherche « calculatrice Acer » peut nécessiter une seconde saisie après chargement du catalogue.
-6. Pour activer les bureaux, ajouter workspace.activate aux deux listes de droits et autoriser l’activation dans les préférences de l’Acer. Pour lancer une application, ajouter app.prepare aux deux listes. Réappliquer les profils. Sur un bureau de test, utiliser les valeurs de session, d’identifiant et de révision de la dernière liste.
+Pour activer les bureaux, ajouter workspace.activate aux deux listes de droits et autoriser l’activation dans les préférences de l’Acer. Le changement peut masquer Remmina. Le lancement nécessite app.prepare sur les deux postes et une identité SSH Waypipe interactive séparée. Cette dernière peut donner un shell complet. Lire les [limites](../SECURITY.md) avant de poursuivre. Utiliser les valeurs de session, de bureau et de révision de la dernière liste.
 
 ```sh
 distributed-desktops activate acer SESSION BUREAU REVISION

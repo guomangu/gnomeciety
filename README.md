@@ -1,4 +1,5 @@
-# Ordinateurs pour GNOME 51 · 0.3.0 expérimentale
+# Ordinateurs pour GNOME 51 · 0.4.0 expérimentale
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.4.0](README.fr.md)
 
 Ouvrir une application sur un autre poste personnel et piloter ses bureaux depuis le menu GNOME. **Bus privé validé sur le Dell avec des hôtes simulés. Essai sur deux postes en attente.** Le compagnon utilise Python et Gio avec une sonde et une politique de transport SSH en Rust. Les deux seuls adaptateurs de lancement sont Calculatrice GNOME et Steam natif. La connexion et la fermeture de Remmina ou Moonlight restent manuelles. Aucune garantie de capture isolée, de son ou de performances. Garder la capture désactivée tant que la source reste incertaine.
 

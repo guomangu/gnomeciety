@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.3.0
+Version: 0.4.0
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -13,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Mon Dec 28 2026 Projet local <codex@localhost> - 0.4.0-1
+- Préférences GNOME et premier appairage en lecture seule.
+
 * Mon Dec 28 2026 Projet local <codex@localhost> - 0.3.0-1
 - Préparation du transport OpenSSH et vérification des prérequis du pair.
 
@@ -24,6 +27,7 @@ cp -a "%{stage}/." %{buildroot}/usr/
 
 %files
 /usr/bin/distributed-desktops
+/usr/bin/distributed-desktops-pair
 /usr/libexec/distributed-desktops
 /usr/lib/systemd/user/distributed-desktops.service
 /usr/share/gnome-shell/extensions/distributed-desktops@example.org

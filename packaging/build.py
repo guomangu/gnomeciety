@@ -43,6 +43,8 @@ for src in Path("dd").glob("*.py"):
 binary = root / "bin" / name
 binary.parent.mkdir(exist_ok=True)
 binary.symlink_to("../libexec/distributed-desktops/distributed-desktops")
+copy(Path("packaging/distributed-desktops-pair"), lib / "distributed-desktops-pair")
+(binary.parent / "distributed-desktops-pair").symlink_to("../libexec/distributed-desktops/distributed-desktops-pair")
 for src in Path("data").iterdir():
     if src.suffix not in (".service", ".desktop", ".ini"):
         continue

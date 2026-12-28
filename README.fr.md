@@ -1,4 +1,5 @@
 # Installer sur Ultramarine 45, GNOME 51 sous Wayland
+Pour le premier essai à deux postes, suivre les [commandes Dell et Acer](docs/CONNEXION.md). Le RPM installe aussi distributed-desktops-pair. L’extension propose Gérer les ordinateurs pour ajouter, modifier et tester les profils.
 
 Les commandes DNF nécessitent un administrateur. Les paquets présents sont conservés par DNF. Aucun pilote, service réseau ou VPN à activer pour la simulation.
 
@@ -23,8 +24,8 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.3.0-1*.rpm
-sudo dnf install ./dist/distributed-desktops-0.3.0-1.um45.x86_64.rpm
+rpm -qpl dist/distributed-desktops-0.4.0-1*.rpm
+sudo dnf install ./dist/distributed-desktops-0.4.0-1.um45.x86_64.rpm
 ```
 
 Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.

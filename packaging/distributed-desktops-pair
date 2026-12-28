@@ -1,0 +1,131 @@
+#!/usr/bin/python3 -I
+"""Initial read-only pairing. Requires explicit local operation on each machine."""
+import argparse
+import base64
+import fcntl
+import ipaddress
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+
+LIB = Path(__file__).resolve().parent
+sys.path.insert(0, str(LIB if (LIB / "dd").is_dir() else LIB.parent))
+from dd import core
+
+READ = ["catalog.list", "workspaces.list"]
+MARK = "distributed-desktops-control"
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def public_key(path):
+    require(path.is_file() and path.stat().st_size < 4096, "Fichier public invalide")
+    fields = path.read_text().strip().split()
+    require(len(fields) >= 2 and fields[0] == "ssh-ed25519", "Clé publique Ed25519 requise")
+    blob = base64.b64decode(fields[1], validate=True)
+    require(len(blob) == 51 and blob.startswith(b"\0\0\0\x0bssh-ed25519\0\0\0\x20"),
+            "Clé Ed25519 invalide")
+    key = "ssh-ed25519 " + base64.b64encode(blob).decode()
+    result = subprocess.run(["/usr/bin/ssh-keygen", "-E", "sha256", "-lf", "-"],
+                            input=key + "\n", text=True, capture_output=True, check=True)
+    return key, result.stdout.split()[1]
+
+
+def private_address(value):
+    ip = ipaddress.IPv4Address(value)
+    require(any(ip in net for net in core.NETWORKS[:3]), "Adresse LAN privée requise")
+    return str(ip)
+
+
+def client(args):
+    key = args.key.absolute()
+    info = key.stat()
+    require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and not info.st_mode & 0o077,
+            "Vérifier le propriétaire et les droits de la clé privée")
+    _, fingerprint = public_key(Path(str(key) + ".pub"))
+    profile = dict(name=args.name, user=args.user, address=private_address(args.address),
+                   interface=args.interface, permissions=READ, control_key=str(key),
+                   wan_enabled=False, validated_source="")
+    with core._edit() as config:
+        existing = config["hosts"].get(args.id)
+        require(existing is None or existing == profile,
+                "Profil différent déjà présent. Utiliser les préférences pour le modifier.")
+        config["hosts"][args.id] = profile
+    print("Profil client enregistré en lecture seule. Empreinte de la clé de contrôle", fingerprint)
+
+
+def host(args):
+    require(re.fullmatch(r"[a-zA-Z0-9_-]{1,48}", args.id), "Identifiant de pair invalide")
+    key, fingerprint = public_key(args.public_key)
+    source = private_address(args.source)
+    # A fixed absolute executable avoids reliance on an interactive SSH PATH.
+    exe = LIB / "distributed-desktops"
+    require(exe.is_file() and re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(exe)),
+            "Chemin du compagnon incompatible")
+    line = (f'from="{source}",restrict,command="DD_PEER_ID={args.id} {exe} peer --stdio" '
+            f'{key} {MARK}-{args.id}')
+    print("Empreinte de la clé reçue", fingerprint, flush=True)
+    expected = input("Recopier l’empreinte SHA256 complète affichée sur le client pour autoriser la lecture : ")
+    require(expected.strip() == fingerprint, "Empreinte différente. Aucune autorisation.")
+    ssh = Path.home() / ".ssh"
+    ssh.mkdir(mode=0o700, exist_ok=True)
+    require(not ssh.is_symlink() and ssh.stat().st_uid == os.getuid() and not ssh.stat().st_mode & 0o022,
+            "Vérifier le propriétaire et les droits du répertoire SSH")
+    path = ssh / "authorized_keys"
+    flags = os.O_RDWR | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+    with core._edit() as config:
+        grants = config.setdefault("peer_permissions", {})
+        require(grants.get(args.id, READ) == READ, "Droits différents déjà présents")
+        grants[args.id] = READ
+        core.check_config(config)
+        with os.fdopen(os.open(path, flags, 0o600), "a+b") as stream:
+            info = os.fstat(stream.fileno())
+            require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                    and info.st_nlink == 1 and not info.st_mode & 0o022,
+                    "Fichier authorized_keys non sûr")
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            stream.seek(0)
+            before = stream.read()
+            related = [row for row in before.splitlines() if key.split()[1].encode() in row
+                       or row.endswith(f" {MARK}-{args.id}".encode())]
+            require(not related or related == [line.encode()],
+                    "Clé ou identifiant déjà utilisé avec des options différentes")
+            if not related:
+                prefix = b"\n" if before and not before.endswith(b"\n") else b""
+                stream.write(prefix + line.encode() + b"\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+    print("Contrôle autorisé depuis le client indiqué. Catalogue et liste des bureaux uniquement.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(required=True)
+    c = sub.add_parser("client")
+    for field in ("id", "name", "address", "interface", "user"):
+        c.add_argument("--" + field, required=True)
+    c.add_argument("--key", type=Path, required=True)
+    c.set_defaults(action=client)
+    h = sub.add_parser("host")
+    h.add_argument("--id", required=True)
+    h.add_argument("--source", required=True)
+    h.add_argument("--public-key", required=True, type=Path)
+    h.set_defaults(action=host)
+    args = parser.parse_args()
+    require(os.geteuid() != 0, "Exécuter sans sudo dans le compte GNOME")
+    require(os.environ.get("DD_SIMULATE") != "1", "Quitter la simulation avant l’appairage")
+    os.umask(0o077)
+    args.action(args)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, EOFError, subprocess.SubprocessError) as exc:
+        sys.exit(str(exc) or "Opération annulée")
