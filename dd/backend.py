@@ -1,0 +1,268 @@
+"""Transport de session. Aucun service TCP, aucune commande fournie par le pair."""
+import asyncio
+import ipaddress
+import json
+import os
+import re
+import secrets
+import shutil
+import subprocess as sp
+import sys
+import threading
+
+from gi.repository import Gio, GLib
+from . import core
+
+LIMIT = 1024 * 1024
+APPS = {
+    'org.gnome.Calculator.desktop': ['gnome-calculator'],
+    'steam.desktop': ['steam'],
+}
+GPU = {
+    'auto': {},
+    'intel': {'DRI_PRIME': '0'},
+    'mesa-secondary': {'DRI_PRIME': '1'},
+    'nvidia-prime': {'__NV_PRIME_RENDER_OFFLOAD': '1',
+                     '__GLX_VENDOR_LIBRARY_NAME': 'nvidia',
+                     '__VK_LAYER_NV_optimus': 'NVIDIA_only'},
+}
+
+
+def _bridge(q):
+    activating = q['op'] == 'workspace.activate'
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        result = bus.call_sync(
+            'org.gnome.Shell', '/org/example/DistributedDesktops1/Bridge',
+            'org.example.DistributedDesktops1.Bridge1',
+            'Activate' if activating else 'List',
+            GLib.Variant('(sst)', (q['session'], q['workspace'], q['revision']))
+            if activating else None,
+            GLib.VariantType.new('(b)' if activating else '(sta(ssbu))'),
+            Gio.DBusCallFlags.NO_AUTO_START, 3000, None).unpack()
+    except GLib.Error as e:
+        for code in ('STALE_WORKSPACE', 'SESSION_LOCKED', 'DENIED'):
+            if code in str(e):
+                raise ValueError(code) from None
+        raise ValueError('BACKEND_MISSING') from None
+    if activating:
+        if not result[0]:
+            raise ValueError('STALE_WORKSPACE')
+        return {'active': q['workspace']}
+    session, revision, rows = result
+    return {'session': session, 'revision': revision, 'workspaces': [
+        dict(id=i, name=n, active=a, windows=w) for i, n, a, w in rows]}
+
+
+def _dispatch(q):
+    op = q['op']
+    permissions = core.peer_permissions()
+    if op in ('hello', 'status'):
+        return {'capabilities': sorted(set(permissions) & {
+            'catalog.list', 'workspaces.list', 'workspace.activate', 'app.prepare'})}
+    if op not in permissions:
+        raise ValueError('DENIED')
+    if op == 'catalog.list':
+        return {'apps': core.catalog()}
+    if op == 'workspaces.list':
+        return _bridge(q)
+
+    def action():
+        if op == 'workspace.activate':
+            return _bridge(q)
+        if op == 'app.prepare' and q['app'] in APPS:
+            return {'ticket': core.prepare(q)}
+        raise ValueError('DENIED')
+
+    return core.once(os.environ.get('DD_PEER_ID', ''), q, action)
+
+
+def _line(obj):
+    data = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode() + b'\n'
+    if len(data) > LIMIT:
+        raise ValueError('MESSAGE_TOO_LARGE')
+    return data
+
+
+def peer():
+    stream = sys.stdin.buffer
+    while raw := stream.readline(LIMIT + 1):
+        rid = ''
+        try:
+            if len(raw) > LIMIT or not raw.endswith(b'\n'):
+                return 2
+            q = json.loads(raw.decode('utf8'))
+            core.validate(q)
+            rid = q['id']
+            out = _line(dict(v=1, id=rid, ok=True, **_dispatch(q)))
+        except (ValueError, TypeError, KeyError, RecursionError, OSError) as e:
+            code = str(e) if re.fullmatch('[A-Z_]{2,48}', str(e)) else 'INVALID_MESSAGE'
+            out = _line(dict(v=1, id=rid, ok=False, error=code))
+        sys.stdout.buffer.write(out)
+        sys.stdout.buffer.flush()
+    return 0
+
+
+def _route(h):
+    addr = ipaddress.IPv4Address(h['address'])
+    iface = h['interface']
+    lan = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16')
+    networks = lan + (('100.64.0.0/10',) if h.get('wan_enabled') else ())
+    if (not any(addr in ipaddress.ip_network(n) for n in networks)
+            or not re.fullmatch(r'[\w][\w.-]{0,14}', iface, re.ASCII)):
+        raise ValueError('ROUTE_MISMATCH')
+    route = sp.run(['ip', '-j', 'route', 'get', str(addr)], timeout=3,
+                   stdout=sp.PIPE, stderr=sp.DEVNULL)
+    rows = json.loads(route.stdout) if route.returncode == 0 else []
+    if not rows or rows[0].get('dev') != iface or rows[0].get('gateway'):
+        raise ValueError('ROUTE_MISMATCH')
+    if not h.get('wan_enabled') and not os.path.exists('/sys/class/net/' + iface + '/device'):
+        raise ValueError('ROUTE_MISMATCH')
+
+
+def _ssh(h, interactive=False):
+    _route(h)
+    if not re.fullmatch('[a-zA-Z_][a-zA-Z0-9_-]*', h['user']):
+        raise ValueError('DENIED')
+    args = ['-F', '/dev/null', '-a', '-T', '-B', h['interface'],
+            '-oBatchMode=yes', '-oStrictHostKeyChecking=yes',
+            '-oUpdateHostKeys=no', '-oConnectTimeout=8', '-oControlMaster=no']
+    key = h.get('waypipe_key' if interactive else 'control_key')
+    if key:
+        if not os.path.isabs(key):
+            raise ValueError('DENIED')
+        args.extend(['-oIdentitiesOnly=yes', '-i', key])
+    return args + [h['user'] + '@' + h['address']]
+
+
+async def _exchange(args, q):
+    proc = await asyncio.create_subprocess_exec(
+        'ssh', *args, 'distributed-desktops', 'peer', '--stdio',
+        stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE, limit=LIMIT)
+    try:
+        async with asyncio.timeout(15):
+            for request in [{'v': 1, 'id': secrets.token_hex(8), 'op': 'hello'}, q]:
+                proc.stdin.write(_line(request))
+                await proc.stdin.drain()
+                raw = await proc.stdout.readline()
+                if not raw:
+                    err = await proc.stderr.read(8192)
+                    if b'HOST IDENTIFICATION HAS CHANGED' in err or b'Host key verification failed' in err:
+                        raise ValueError('HOST_KEY_CHANGED')
+                    raise ValueError('HOST_OFFLINE')
+                if len(raw) > LIMIT or not raw.endswith(b'\n'):
+                    raise ValueError('INVALID_MESSAGE')
+                reply = json.loads(raw.decode('utf8'))
+                if not isinstance(reply, dict) or reply.get('id') != request['id'] or reply.get('v') != 1:
+                    raise ValueError('INVALID_MESSAGE')
+                if reply.get('ok') is not True:
+                    code = reply.get('error')
+                    raise ValueError(code if isinstance(code, str) and re.fullmatch('[A-Z_]{2,48}', code)
+                                     else 'DENIED')
+                if request is not q and q['op'] not in ('hello', 'status'):
+                    if q['op'] not in reply.get('capabilities', []):
+                        raise ValueError('DENIED')
+            return reply
+    finally:
+        proc.stdin.close()
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+        await proc.communicate()
+
+
+def _start(args):
+    child = sp.Popen(args, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
+                     stderr=sp.DEVNULL, start_new_session=True)
+    try:
+        if child.wait(timeout=0.3):
+            raise ValueError('BACKEND_MISSING')
+    except sp.TimeoutExpired:
+        threading.Thread(target=child.wait, daemon=True).start()
+
+
+def _view(h, q):
+    # Only open the native chooser. Never inject a profile or authorize capture.
+    _route(h)
+    if q['mode'] == 'moonlight':
+        cmd = ['moonlight'] if shutil.which('moonlight') else [
+            'flatpak', 'run', 'com.moonlight_stream.Moonlight']
+    elif q['mode'] == 'remmina':
+        cmd = ['remmina']
+    else:
+        raise ValueError('DENIED')
+    _start(cmd)
+    return {'ok': True, 'viewId': 'external-' + secrets.token_hex(16),
+            'state': 'CLIENT_OPENED'}
+
+
+def close(view_id):
+    # A native chooser may belong to an existing process with unrelated views.
+    if view_id.startswith('sim-'):
+        return True
+    raise ValueError('MANUAL_DISCONNECT')
+
+
+def call(host_id, request):
+    core.validate(request)
+    h = core.hosts().get(host_id)
+    op = request['op']
+    if not h or (op not in ('hello', 'status') and op not in h['permissions']):
+        raise ValueError('DENIED')
+    if op == "view.open":
+        if not request.get("source") or h.get("validated_source") != request["source"]:
+            raise ValueError("CAPTURE_LOOP")
+        if request.get("mode") not in ("moonlight", "remmina"):
+            raise ValueError("DENIED")
+    if h.get('simulated'):
+        if op == 'view.open':
+            return {'ok': True, 'viewId': 'sim-' + request['id'], 'simulated': True}
+        return core.simulate(host_id, request)
+    try:
+        if op == 'view.open':
+            return _view(h, request)
+        response = asyncio.run(_exchange(_ssh(h), request))
+        if op != 'app.prepare':
+            return response
+        ticket = response.get('ticket')
+        if not isinstance(ticket, str) or not re.fullmatch('[0-9a-f]{64}', ticket):
+            raise ValueError('INVALID_MESSAGE')
+        cmd = ['waypipe']
+        if request['app'] == 'steam.desktop':
+            cmd.append('--xwls')
+        _start(cmd + ['ssh', *_ssh(h, True), 'distributed-desktops', 'redeem', ticket])
+        return {'ok': True, 'state': 'START_REQUESTED'}
+    except (TimeoutError, sp.TimeoutExpired, ConnectionError):
+        raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate')
+                         else 'HOST_OFFLINE') from None
+    except OSError:
+        raise ValueError('BACKEND_MISSING') from None
+
+
+def redeem(ticket):
+    if not re.fullmatch('[0-9a-f]{64}', ticket):
+        raise ValueError('DENIED')
+    q = core.consume(ticket)
+    app = q['app']
+    if app not in APPS or not any(row['id'] == app for row in core.catalog()):
+        raise ValueError('DENIED')
+    if not os.getenv('WAYLAND_DISPLAY'):
+        raise ValueError('BACKEND_MISSING')
+    cmd = APPS[app]
+    if app == 'steam.desktop':
+        if not os.getenv('DISPLAY'):
+            raise ValueError('DISPLAY_BUSY')
+        if sp.run(['pgrep', '-u', str(os.getuid()), '-x', 'steam'],
+                  stdout=sp.DEVNULL, timeout=3).returncode != 1:
+            raise ValueError('APP_ALREADY_RUNNING')
+    env = os.environ.copy()
+    if app == 'org.gnome.Calculator.desktop':
+        env.pop('DISPLAY', None)
+        env['GDK_BACKEND'] = 'wayland'
+        cmd = ['dbus-run-session', '--', *cmd]
+    if q['profile'] == 'nvidia-prime' and not os.path.exists('/dev/nvidiactl'):
+        raise ValueError('GPU_UNAVAILABLE')
+    env.update(GPU[q['profile']])
+    return sp.call(cmd, env=env)
