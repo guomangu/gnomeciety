@@ -70,3 +70,8 @@ le refus de la simulation et le rapport privé après interruption.
 `test_identity.py` remplace le nom de machine, le compte, les interfaces et
 l’empreinte publique SSH par des données fictives. Il contrôle le filtrage
 IPv4 privé et distingue une liste vide d’une sonde indisponible.
+
+`test_profile_form.py` exécute la validation et le bouton Enregistrer sous
+GJS avec des widgets et une commande simulés. Il vérifie les messages par
+champ, les chemins de clés et la modification sans Waypipe. Aucun écran,
+fichier de clé ou profil réel n’est utilisé.
