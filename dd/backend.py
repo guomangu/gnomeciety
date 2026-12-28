@@ -3,6 +3,7 @@ import asyncio
 import ipaddress
 import json
 import os
+from pathlib import Path
 import re
 import secrets
 import shutil
@@ -120,19 +121,42 @@ def _route(h):
         raise ValueError('ROUTE_MISMATCH')
 
 
-def _ssh(h, interactive=False):
-    _route(h)
-    if not re.fullmatch('[a-zA-Z_][a-zA-Z0-9_-]*', h['user']):
+def _planner():
+    root = Path(__file__).resolve().parents[1]
+    binary = root / 'dd-preflight'
+    if not binary.exists() and (root / 'Cargo.toml').is_file():
+        binary = root / 'target/release/dd-preflight'
+    return binary
+
+
+def _ssh(h, interactive=False, operation='app.prepare'):
+    binary = _planner()
+    if not binary.is_file():
+        raise ValueError('BACKEND_MISSING')
+    control, waypipe = h.get('control_key', ''), h.get('waypipe_key', '')
+    if not control or ((interactive or operation == 'app.prepare') and
+                       (not waypipe or os.path.realpath(control) == os.path.realpath(waypipe))):
         raise ValueError('DENIED')
-    args = ['-F', '/dev/null', '-a', '-T', '-B', h['interface'],
-            '-oBatchMode=yes', '-oStrictHostKeyChecking=yes',
-            '-oUpdateHostKeys=no', '-oConnectTimeout=8', '-oControlMaster=no']
-    key = h.get('waypipe_key' if interactive else 'control_key')
-    if key:
-        if not os.path.isabs(key):
-            raise ValueError('DENIED')
-        args.extend(['-oIdentitiesOnly=yes', '-i', key])
-    return args + [h['user'] + '@' + h['address']]
+    fields = ['waypipe' if interactive else 'control', h['address'], h['interface'],
+              h['user'], 'wan' if h.get('wan_enabled') else 'lan', control, waypipe,
+              operation, ','.join(h['permissions'])]
+    if any('\0' in field for field in fields):
+        raise ValueError('DENIED')
+    payload = ('\0'.join(fields) + '\0').encode('utf8')
+    try:
+        result = sp.run([binary, 'ssh-plan'], input=payload, capture_output=True, timeout=3)
+    except (OSError, sp.TimeoutExpired):
+        raise ValueError('BACKEND_MISSING') from None
+    if result.returncode:
+        raise ValueError('ROUTE_MISMATCH' if result.stderr.strip() == b'ROUTE_MISMATCH'
+                         else 'DENIED')
+    if not result.stdout.endswith(b'\0'):
+        raise ValueError('DENIED')
+    args = result.stdout[:-1].decode('utf8').split('\0')
+    if not all(args) or args[-1] != h['user'] + '@' + h['address']:
+        raise ValueError('DENIED')
+    _route(h)
+    return args
 
 
 async def _exchange(args, q):
@@ -223,7 +247,7 @@ def call(host_id, request):
     try:
         if op == 'view.open':
             return _view(h, request)
-        response = asyncio.run(_exchange(_ssh(h), request))
+        response = asyncio.run(_exchange(_ssh(h, operation=op), request))
         if op != 'app.prepare':
             return response
         ticket = response.get('ticket')
@@ -232,7 +256,7 @@ def call(host_id, request):
         cmd = ['waypipe']
         if request['app'] == 'steam.desktop':
             cmd.append('--xwls')
-        _start(cmd + ['ssh', *_ssh(h, True), 'distributed-desktops', 'redeem', ticket])
+        _start(cmd + ['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket])
         return {'ok': True, 'state': 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate')
