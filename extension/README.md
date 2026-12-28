@@ -108,3 +108,10 @@ toutes les 15 secondes. Les échecs transitoires utilisent des délais de 1 à 3
 secondes pendant cinq minutes. Une perte de service invalide les cartes.
 Les actions de navigation sont différées jusqu’à la fin de l’événement GNOME
 et annulées si le bouton est détruit entre-temps.
+
+En cas de lancement refusé, ouvrir **Tester la connexion SSH**, puis
+**Tester Waypipe**. Le premier contrôle distingue le droit de lancement
+sur le pair des droits de lecture. Le second teste l’identité interactive
+et les applications détectées sans lancer de fenêtre. Une invitation
+Waypipe autorise un accès shell complet au compte de l’hôte. Ne l’accepter
+que si cet accès est voulu.

@@ -169,3 +169,19 @@ Vérifier les droits effectifs avant toute action et tester séparément la
 connexion interactive. `SSH_AUTH_DENIED` indique une authentification
 refusée, `SSH_REFUSED` un refus de connexion et `HOST_OFFLINE` un hôte
 injoignable. Aucun texte brut de SSH ne figure dans ces codes.
+
+## Diagnostic des lancements
+
+Le droit sortant manquant donne `PAIR_WAYPIPE_FIRST`. Une absence de
+`app.prepare` dans les capacités annoncées donne
+`WAYPIPE_INVITATION_REQUIRED`. Réutiliser le profil et vérifier les droits
+du pair avant d’envoyer une nouvelle invitation. Une ancienne version qui
+ne reconnaît pas `waypipe-tools` peut produire `PEER_UPGRADE_REQUIRED`.
+Une application prise en charge mais absente du catalogue de l’hôte
+donne `APP_NOT_FOUND`, sans création de ticket.
+
+Le client surveille la sortie initiale de Waypipe pendant trois secondes
+et ne retourne que des codes fixes. Un processus encore actif à cette
+échéance ne garantit pas l’apparition d’une fenêtre. Un échec ultérieur
+ne provoque aucune relance. Les tests de `test_waypipe.py` remplacent le
+transport, les processus et le catalogue par des doublures locales.
