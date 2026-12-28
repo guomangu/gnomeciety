@@ -1,0 +1,94 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: distributed-desktops 1\n"
+"PO-Revision-Date: 2026-12-28 00:00+0000\n"
+"Last-Translator: Distributed Desktops\n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Applications"
+msgstr "Applications"
+
+msgid "Après déconnexion dans le client, retirer la vue"
+msgstr "After disconnecting in the client, dismiss the view"
+
+msgid "Aucun hôte configuré"
+msgstr "No hosts configured"
+
+msgid "Aucune application"
+msgstr "No applications"
+
+msgid "Autoriser le changement de bureau"
+msgstr "Allow workspace switching"
+
+msgid "Bureau"
+msgstr "Workspace"
+
+msgid "Bureaux"
+msgstr "Workspaces"
+
+msgid "Chargement…"
+msgstr "Loading…"
+
+msgid "Compagnon indisponible"
+msgstr "Companion unavailable"
+
+msgid "Demande en cours…"
+msgstr "Request in progress…"
+
+msgid "Fermer la vue"
+msgstr "Close view"
+
+msgid "Identifiant de source vérifiée"
+msgstr "Verified source ID"
+
+msgid "Indiquez uniquement une source isolée vérifiée sans Remmina visible. Effacez-la si la disposition change."
+msgstr "Only enter an isolated source verified without Remmina visible. Clear it if the layout changes."
+
+msgid "Jouer · Moonlight"
+msgstr "Play · Moonlight"
+
+msgid "Le compagnon doit aussi autoriser chaque action. Une bascule peut masquer Remmina."
+msgstr "The companion must also allow each action. Switching may hide Remmina."
+
+msgid "Ordinateurs"
+msgstr "Computers"
+
+msgid "Page suivante"
+msgstr "Next page"
+
+msgid "Partager la liste des bureaux"
+msgstr "Share workspace list"
+
+msgid "Profil graphique Waypipe"
+msgstr "Waypipe graphics profile"
+
+msgid "Préférences"
+msgstr "Preferences"
+
+msgid "Réessayer"
+msgstr "Retry"
+
+msgid "Sur cet ordinateur"
+msgstr "On this computer"
+
+msgid "Sur les hôtes distants"
+msgstr "On remote hosts"
+
+msgid "Terminé"
+msgstr "Done"
+
+msgid "Voir · Remmina"
+msgstr "View · Remmina"
+
+msgid "Vérifiez la source dans les préférences"
+msgstr "Check the source in preferences"
+
+msgid "actif"
+msgstr "active"
+
+msgid "fenêtre(s)"
+msgstr "window(s)"
