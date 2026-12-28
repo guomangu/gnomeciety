@@ -34,6 +34,21 @@ check(!shell.returnLabel.visible && !shell.shortcuts.items.length, 'stale shortc
     def test_launch(self):
         self.run_menu(SCENARIO + LAUNCH)
 
+    def test_restores_saved_mode(self):
+        self.run_menu(SCENARIO.replace("let enabled = false;", "let enabled = true;") + """
+check(shell.imported.find('Beta').label.text.includes('actif'), 'mode lost on startup');
+check(enabled && sent === 1, 'unexpected activation on startup');
+""")
+
+    def test_automatic_mode(self):
+        self.run_menu(SCENARIO + AUTOMATIC)
+
+    def test_reconnection(self):
+        self.run_menu(RECONNECT)
+
+    def test_navigation_lifetime(self):
+        self.run_menu(LIFETIME)
+
     def test_workspace_consent(self):
         self.run_menu(SCENARIO)
 
@@ -53,7 +68,7 @@ check(!shell.returnLabel.visible && !shell.shortcuts.items.length, 'stale shortc
         with tempfile.TemporaryDirectory() as directory:
             module = Path(directory) / "menu.js"
             hybrid = (source.parent / "hybrid.js").read_text()
-            module.write_text(STUBS + hybrid + code + scenario)
+            module.write_text(STUBS + hybrid + code + DRAIN + scenario)
             result = subprocess.run(["gjs", "-m", module], capture_output=True,
                                     timeout=5, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -76,11 +91,13 @@ const Gio = {
     Cancellable: class {cancel() {} is_cancelled() {return false;}},
     DBus: {session: {signal_subscribe() {}}},
     DBusSignalFlags: {}, BusType: {}, BusNameWatcherFlags: {},
+    NetworkMonitor: {get_default: () => ({connect() { return 1; }, disconnect() {}})},
     bus_watch_name(type, name, flags, appeared, lost) { vanish = lost; },
 };
 class Item {
     constructor(...args) { this._init(...args); }
     _init(text) { this.label = {text}; }
+    connect(name, callback) {this[name] = callback;}
     grab_key_focus() {}
 }
 class Menu {
@@ -95,6 +112,10 @@ class Menu {
 const PopupMenu = {
     PopupSeparatorMenuItem: Item,
     PopupMenuItem: Item,
+    PopupSwitchMenuItem: class extends Item {
+        constructor(text, state) { super(text); this.state = state; }
+        toggle() { this.state = !this.state; this.toggled(this, this.state); }
+    },
     PopupSubMenuMenuItem: class extends Item {menu = new Menu();},
     PopupMenuSection: Menu,
 };
@@ -104,7 +125,8 @@ const PopupMenu = {
 SCENARIO = """
 function check(value, msg) { if (!value) throw new Error(msg); }
 const shell = new Computers();
-shell.getSettings = () => ({});
+let enabled = false;
+shell.getSettings = () => ({get_boolean: () => enabled, set_boolean: (_, v) => enabled = v});
 const rights = ['workspaces.list', 'catalog.list', 'route:lan'];
 let session = 'session';
 let active = 'w1';
@@ -234,7 +256,7 @@ const win = {get_title: () => 'Alpha', is_on_all_workspaces: () => false,
 Main.layoutManager = {monitors: [{index: 0}, {index: 1}]};
 shell.windows = () => [win];
 shell.localSpaces = () => spaces;
-menu.find('Bureaux hybrides').activate();
+menu.find('Fenêtres Waypipe').activate();
 results.find('Associer une fenêtre').activate();
 results.find('Alpha').activate();
 check(shell.hybrid.links.size === 0, 'no implicit association');
@@ -289,4 +311,83 @@ results.find('Calculator').activate();
 rights.splice(rights.indexOf('app.prepare'), 1);
 results.find('Lancer avec Waypipe').activate();
 check(launches === 1, 'revoked permission');
+"""
+
+DRAIN = """
+const defer = NavigationItem.prototype.activate;
+function drain() {
+    const loop = GLib.MainContext.default();
+    while (loop.pending())
+        loop.iteration(false);
+}
+NavigationItem.prototype.activate = function () {
+    defer.call(this);
+    drain();
+};
+"""
+
+LIFETIME = """
+let clicks = 0;
+const row = new NavigationItem('row', () => clicks++);
+defer.call(row);
+defer.call(row);
+if (clicks) throw Error('actor destroyed during click');
+drain();
+if (clicks !== 1) throw Error('duplicate callback');
+defer.call(row);
+row.destroy();
+drain();
+if (clicks !== 1) throw Error('ran after disposal');
+"""
+
+AUTOMATIC = """
+const initial = listed;
+shell.mode.toggle();
+check(enabled && listed === initial + 1, 'single toggle must import');
+check(shell.imported.find('Alpha') && shell.imported.find('Beta').label.text.includes('actif'),
+    'missing remote cards');
+shell.refresh();
+check(listed === initial + 1, 'duplicate import');
+shell.imported.find('Alpha').activate();
+results = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(sent === 1 && results.find('Annuler'), 'import must not activate');
+shell.mode.toggle();
+check(!enabled && !shell.imported.items.length && !shell.auto.entries.size, 'toggle off');
+rights.splice(rights.indexOf('workspace.activate'), 1);
+shell.mode.toggle();
+check(!shell.imported.find('Alpha').action && shell.imported.find('Lecture seule'), 'read-only');
+vanish();
+check(!shell.imported.items.length, 'stale cards after service loss');
+"""
+
+RECONNECT = """
+const tasks = new Map();
+const queue = [];
+let now = 10;
+const imports = new WorkspaceImports((id, done, fail) => queue.push({id, done, fail}), () => {},
+    () => now, (ms, cb) => { tasks.set(ms, cb); return ms; }, ms => tasks.delete(ms));
+const hosts = [['lan', 'LAN', '', ['route:lan', 'workspaces.list']],
+    ['wan', 'WAN', '', ['route:wan', 'workspaces.list']],
+    ['no', 'NO', '', ['route:lan', 'app.prepare']]];
+imports.sync(hosts);
+imports.sync(hosts, true);
+if (queue.length !== 1 || queue[0].id !== 'lan') throw Error('duplicate or wrong route');
+for (const delay of [1000, 2000, 4000, 8000, 16000, 30000]) {
+    queue.shift().fail('HOST_OFFLINE');
+    const cb = tasks.get(delay);
+    if (!cb) throw Error('backoff ' + delay);
+    tasks.delete(delay);
+    now += delay;
+    cb();
+}
+queue.shift().fail('HOST_KEY_CHANGED');
+if (tasks.size) throw Error('host key retry');
+imports.sync(hosts, true);
+imports.stop();
+queue.shift().done('session', 1, []);
+if (imports.entries.size) throw Error('late response');
+imports.sync(hosts);
+queue.shift().fail('SSH_REFUSED');
+imports.sync([]);
+if (tasks.size) throw Error('stale timer');
 """

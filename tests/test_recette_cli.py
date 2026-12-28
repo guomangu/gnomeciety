@@ -29,13 +29,18 @@ class Acceptance(unittest.TestCase):
         self.peer.assert_not_called()
 
     def test_compatible_peer_report(self):
-        for version in ("0.5.2", "0.5.3", "0.5.4", cli.__version__):
+        for version in ("0.5.2", "0.5.3", "0.5.4", "0.6.0", cli.__version__):
             self.peer.return_value["peer_version"] = version
             stages = {}
             with patch.object(cli.roundtrip, "run", return_value=True) as run:
                 self.assertTrue(cli.attempt(2, stages.__setitem__))
                 run.assert_called_once()
             self.assertEqual(stages["preflight"], dict(state="READY", ready=True, peer_version=version))
+
+    def test_waypipe_optional(self):
+        self.peer.return_value.update(ready=False, control_ready=True, missing=["app.prepare"])
+        with patch.object(cli.roundtrip, "run", return_value=True):
+            self.assertTrue(cli.attempt(2, lambda *_: None))
 
     def test_wrong_peer(self):
         for key, value in (("effective", []), ("peer_version", "0.4.0"), ("simulation", True)):

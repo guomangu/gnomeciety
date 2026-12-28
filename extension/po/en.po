@@ -480,8 +480,8 @@ msgstr "No supported application detected."
 msgid "Bureau local"
 msgstr "Local workspace"
 
-msgid "Bureaux hybrides"
-msgstr "Hybrid workspaces"
+msgid "Fenêtres Waypipe"
+msgstr "Waypipe windows"
 
 msgid "Catalogue uniquement"
 msgstr "Catalog only"
@@ -594,8 +594,8 @@ msgstr "Check the LAN profile and its address."
 msgid "Vérifiez les droits sur le poste distant."
 msgstr "Check permissions on the remote computer."
 
-msgid "Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Bureaux hybrides."
-msgstr "Waypipe started. Check for the window and associate it under Hybrid workspaces."
+msgid "Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Fenêtres Waypipe."
+msgstr "Waypipe started. Check for the window and associate it under Waypipe windows."
 
 msgid "Waypipe indisponible"
 msgstr "Waypipe unavailable"
@@ -650,3 +650,54 @@ msgstr "Control ready for an SSH test"
 
 msgid "Pour lancer des applications, vérifiez Waypipe et ses droits séparément."
 msgstr "To launch applications, check Waypipe and its permissions separately."
+
+msgid "Activez Ordinateurs sur le poste distant."
+msgstr "Enable Computers on the remote computer."
+
+msgid "Applications et réglages"
+msgstr "Applications and settings"
+
+msgid "Aucun poste local autorisé à partager ses bureaux"
+msgstr "No authorized LAN computer shares its workspaces"
+
+msgid "Autorisez le partage des bureaux sur le poste distant."
+msgstr "Allow workspace sharing on the remote computer."
+
+msgid "Clé SSH refusée. Vérifiez les accès entrants."
+msgstr "SSH key refused. Check incoming permissions."
+
+msgid "Configurer un ordinateur"
+msgstr "Configure a computer"
+
+msgid "Connexion indisponible"
+msgstr "Connection unavailable"
+
+msgid "Connexion…"
+msgstr "Connecting…"
+
+msgid "Déverrouillez le poste distant."
+msgstr "Unlock the remote computer."
+
+msgid "Identité du serveur modifiée. Connexion bloquée."
+msgstr "Server identity changed. Connection blocked."
+
+msgid "Mode bureau hybride"
+msgstr "Hybrid desktop mode"
+
+msgid "Ouvrez la session GNOME distante."
+msgstr "Sign in to GNOME on the remote computer."
+
+msgid "Poste hors ligne"
+msgstr "Computer offline"
+
+msgid "Reconnexion automatique…"
+msgstr "Reconnecting automatically…"
+
+msgid "Serveur SSH indisponible"
+msgstr "SSH server unavailable"
+
+msgid "Vérifiez le câble et l’interface locale."
+msgstr "Check the cable and local interface."
+
+msgid "bureaux"
+msgstr "workspaces"

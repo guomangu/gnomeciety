@@ -95,6 +95,16 @@ Voir le [parcours GNOME](../docs/ASSISTANT.md).
 Pour une invitation, seule l’IPv4 privée de l’interface du profil est
 proposée. Si cette interface a plusieurs adresses ou si elle est absente,
 renseigner la source explicitement. Le préremplissage ne modifie aucun
-droit. Après un redémarrage, commencer par **Tester la connexion SSH**.
+droit. Après un redémarrage, le mode hybride reprend les lectures. **Tester la connexion SSH** complète le diagnostic.
 Si le contrôle fonctionne mais que Waypipe manque, les bureaux conservent
 leurs autorisations. Utiliser **Tester Waypipe** pour isoler le lancement.
+
+## Import automatique
+
+Le commutateur du panneau mémorise le choix dans GSettings. `WorkspaceImports`
+dans `hybrid.js` lit uniquement les profils LAN ayant le droit de liste.
+Une seule lecture par poste est en vol. Le menu ouvert réactualise les cartes
+toutes les 15 secondes. Les échecs transitoires utilisent des délais de 1 à 30
+secondes pendant cinq minutes. Une perte de service invalide les cartes.
+Les actions de navigation sont différées jusqu’à la fin de l’événement GNOME
+et annulées si le bouton est détruit entre-temps.

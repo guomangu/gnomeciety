@@ -1,6 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
-import {HybridWindows} from './hybrid.js';
+import {HybridWindows, WorkspaceImports} from './hybrid.js';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -21,10 +21,24 @@ const NavigationItem = GObject.registerClass(class NavigationItem extends PopupM
     _init(text, action) {
         super._init(text);
         this.action = action;
+        this.pending = 0;
+        this.connect('destroy', () => {
+            if (this.pending)
+                GLib.Source.remove(this.pending);
+            this.pending = 0;
+            this.action = null;
+        });
     }
 
     activate() {
-        this.action();
+        // GNOME still reads the clicked actor after activate() returns.
+        if (this.pending || !this.action)
+            return;
+        this.pending = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this.pending = 0;
+            this.action?.();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 });
 
@@ -64,18 +78,23 @@ export default class Computers extends Extension {
         this.returnLabel = new St.Label({y_align: Clutter.ActorAlign.CENTER, visible: false});
         panel.add_child(this.returnLabel);
         const menu = this.button.menu;
+        this.initImports(menu);
         this.shortcuts = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.shortcuts);
         this.status = label(menu, _('Ordinateurs'));
         this.list = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.list);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        menu.addAction(_('Réessayer'), () => this.refresh());
+        menu.addAction(_('Réessayer'), () => this.refresh(true));
         menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
         Main.panel.addToStatusArea(this.uuid, this.button);
         menu.connect('open-state-changed', (_menu, open) => {
-            if (open)
+            if (open) {
                 this.refresh();
+                this.pollImports();
+            } else {
+                this.endPoll();
+            }
             if (!open && this.dirty && this.cancel && !this.cancel.is_cancelled()) {
                 this.dirty = false;
                 this.refresh();
@@ -100,10 +119,17 @@ export default class Computers extends Extension {
                 if (name === 'OperationChanged')
                     this.finish(...args.deepUnpack());
             });
-        this.watch = Gio.bus_watch_name(Gio.BusType.SESSION, bus, Gio.BusNameWatcherFlags.NONE,
-            () => this.refresh(), () => {
+        this.watch = Gio.bus_watch_name(Gio.BusType.SESSION, bus, Gio.BusNameWatcherFlags.AUTO_START,
+            () => {
+                this.serviceAttempt = 0;
+                if (this.serviceTimer)
+                    GLib.Source.remove(this.serviceTimer);
+                this.serviceTimer = 0;
+                this.refresh();
+            }, () => {
                 this.reveal = null;
                 this.generation = null;
+                this.stopImports();
                 this.cancel.cancel();
                 this.cancel = new Gio.Cancellable();
                 this.returns.clear();
@@ -111,6 +137,7 @@ export default class Computers extends Extension {
                 this.hybrid.links.clear();
                 this.list.removeAll();
                 this.status.text = _('Compagnon indisponible');
+                this.reconnectService();
                 this.resetOperations();
                 this.views.clear();
             });
@@ -123,13 +150,149 @@ export default class Computers extends Extension {
             null, Gio.DBusCallFlags.NONE, 15000, token, (connection, result) => {
                 if (token.is_cancelled())
                     return;
+                let values;
                 try {
-                    reply(...connection.call_finish(result).deepUnpack());
+                    values = connection.call_finish(result).deepUnpack();
                 } catch (error) {
-                    this.status.text = clean(error.message.split(': ').pop());
-                    onError?.();
+                    const code = Gio.DBusError.get_remote_error(error)?.split('.').pop() ?? 'UNKNOWN_OUTCOME';
+                    if (method !== 'ListWorkspaces' || !this.mode.state)
+                        this.status.text = method === 'ListWorkspaces' ? this.accessMessage(code) : clean(code);
+                    onError?.(code);
+                    return;
                 }
+                reply(...values);
             });
+    }
+
+    reconnectService() {
+        if (!this.mode.state || this.serviceTimer || this.serviceAttempt >= 6)
+            return;
+        const seconds = Math.min(30, 2 ** this.serviceAttempt++);
+        this.serviceTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
+            this.serviceTimer = 0;
+            this.refresh();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    initImports(menu) {
+        this.serviceAttempt = 0;
+        this.auto = new WorkspaceImports(
+            (id, done, fail) => this.call('ListWorkspaces', '(s)', [id], done, fail),
+            () => this.drawImports(), () => GLib.get_monotonic_time() / 1000,
+            (ms, callback) => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+                callback();
+                return GLib.SOURCE_REMOVE;
+            }), timer => GLib.Source.remove(timer));
+        this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
+            this.settings.get_boolean('hybrid-mode'));
+        menu.addMenuItem(this.mode);
+        this.imported = new PopupMenu.PopupMenuSection();
+        menu.addMenuItem(this.imported);
+        this.mode.connect('toggled', (_row, enabled) => {
+            this.settings.set_boolean('hybrid-mode', enabled);
+            if (enabled) {
+                this.refresh(true);
+                this.pollImports();
+            } else {
+                this.stopImports();
+                this.status.text = _('Ordinateurs');
+            }
+        });
+        this.network = Gio.NetworkMonitor.get_default();
+        this.networkSignal = this.network.connect('network-changed', () => {
+            if (!this.mode.state || this.networkTimer)
+                return;
+            this.networkTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
+                this.networkTimer = 0;
+                this.refresh(true);
+                return GLib.SOURCE_REMOVE;
+            });
+        });
+    }
+
+    endPoll() {
+        if (this.poll)
+            GLib.Source.remove(this.poll);
+        this.poll = 0;
+    }
+
+    pollImports() {
+        if (this.poll || !this.mode.state || !this.button.menu.isOpen)
+            return;
+        this.poll = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
+            for (const entry of this.auto.entries.values()) {
+                if (!entry.error && !entry.loading)
+                    this.auto.fetch(entry);
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    }
+
+    stopImports() {
+        this.endPoll();
+        if (this.serviceTimer)
+            GLib.Source.remove(this.serviceTimer);
+        this.serviceTimer = 0;
+        this.auto?.stop();
+        this.imported?.removeAll();
+        if (this.networkTimer)
+            GLib.Source.remove(this.networkTimer);
+        this.networkTimer = 0;
+    }
+
+    drawImports() {
+        this.imported.removeAll();
+        if (!this.mode.state)
+            return;
+        if (!this.auto.entries.size) {
+            label(this.imported, _('Aucun poste local autorisé à partager ses bureaux'));
+            this.imported.addAction(_('Configurer un ordinateur'), () => this.openPreferences());
+            return;
+        }
+        for (const entry of this.auto.entries.values()) {
+            const name = clean(entry.name);
+            if (!entry.data) {
+                const message = entry.loading ? _('Connexion…') : this.accessMessage(entry.error);
+                label(this.imported, name + ' · ' + message);
+                if (entry.error && !entry.timer)
+                    this.imported.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
+                if (entry.timer)
+                    label(this.imported, _('Reconnexion automatique…'));
+                continue;
+            }
+            const {session, cards} = entry.data;
+            label(this.imported, name + ' · ' + cards.length + ' ' + _('bureaux') +
+                (entry.activate ? '' : ' · ' + _('Lecture seule')));
+            for (const [key, text, active, count] of cards) {
+                const title = clean(text) + ' · ' + count + ' ' + _('fenêtre(s)');
+                if (active || !entry.activate) {
+                    label(this.imported, active ? '● ' + title + ' · ' + _('actif') : title);
+                    continue;
+                }
+                this.imported.addMenuItem(new NavigationItem(title, () => {
+                    if (this.auto.entries.get(entry.id) !== entry || entry.data?.session !== session)
+                        return;
+                    this.reveal = [entry.id, session, key];
+                    this.refresh();
+                }));
+            }
+        }
+    }
+
+    accessMessage(code) {
+        return ({
+            HOST_OFFLINE: _('Poste hors ligne'),
+            SSH_REFUSED: _('Serveur SSH indisponible'),
+            SSH_AUTH_DENIED: _('Clé SSH refusée. Vérifiez les accès entrants.'),
+            HOST_KEY_CHANGED: _('Identité du serveur modifiée. Connexion bloquée.'),
+            ROUTE_MISMATCH: _('Vérifiez le câble et l’interface locale.'),
+            SESSION_LOCKED: _('Déverrouillez le poste distant.'),
+            SHELL_UNAVAILABLE: _('Ouvrez la session GNOME distante.'),
+            SESSION_BUS_UNAVAILABLE: _('Ouvrez la session GNOME distante.'),
+            BRIDGE_UNAVAILABLE: _('Activez Ordinateurs sur le poste distant.'),
+            DENIED: _('Autorisez le partage des bureaux sur le poste distant.'),
+        })[code] ?? _('Connexion indisponible');
     }
 
     updateShortcuts() {
@@ -175,7 +338,7 @@ export default class Computers extends Extension {
         this.status.text = result;
         if (op.method === 'Launch' && ok) {
             const message = detail === 'SIMULATED' ? _('Lancement simulé') :
-                _('Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Bureaux hybrides.');
+                _('Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Fenêtres Waypipe.');
             this.status.text = message;
             Main.notify(_('Ordinateurs'), clean(op.values[0]) + ' · ' + message);
         } else if (op.method === 'ActivateWorkspace') {
@@ -193,6 +356,13 @@ export default class Computers extends Extension {
                 const message = !ok ? result : verified
                     ? _('Bureau actif confirmé') : _('Activation non confirmée');
                 this.status.text = message;
+                const entry = this.auto.entries.get(host);
+                if (entry) {
+                    this.auto.remove(host);
+                    this.auto.entries.set(host, {id: host, name: entry.name, activate: entry.activate,
+                        failures: 0, timer: 0, last: this.auto.clock(), data: {session: current, revision, cards}});
+                    this.drawImports();
+                }
                 op.render?.(current, revision, cards);
                 Main.notify(_('Ordinateurs'), host + ' · ' + message);
             }, () => {
@@ -323,11 +493,15 @@ export default class Computers extends Extension {
         show();
     }
 
-    refresh() {
+    refresh(force = false) {
         const generation = this.generation = {};
         this.call('GetSnapshot', '(t)', [0], (_revision, hosts) => {
             if (generation !== this.generation)
                 return;
+            if (this.mode.state) {
+                this.auto.sync(hosts, force);
+                this.pollImports();
+            }
             this.hostIds = hosts.filter(row => row[3].includes('app.prepare')).map(row => row[0]);
             for (const [window, owner] of this.hybrid.links) {
                 if (!this.hostIds.includes(owner))
@@ -342,10 +516,11 @@ export default class Computers extends Extension {
             this.list.removeAll();
             const reveal = this.reveal;
             this.reveal = null;
-            this.status.text = hosts.length ? _('Ordinateurs') : _('Aucun hôte configuré');
+            this.status.text = hosts.length ? (this.mode.state ? _('Applications et réglages') :
+                _('Ordinateurs')) : _('Aucun hôte configuré');
             for (const [id, name, state, permissions] of hosts) {
                 const route = permissions.find(p => p.startsWith('route:'))?.slice(6) ?? '?';
-                const title = `${clean(name)} (${clean(id)}) · ${clean(route)} · ${clean(state)}`;
+                const title = clean(name) + ' · ' + (route === 'lan' ? _('Réseau local') : clean(route));
                 const sub = new PopupMenu.PopupSubMenuMenuItem(title);
                 this.list.addMenuItem(sub);
                 const menu = sub.menu;
@@ -487,7 +662,10 @@ export default class Computers extends Extension {
                                 destination = null;
                             }
                         };
-                        this.call('ListWorkspaces', '(s)', [id], render, ready);
+                        this.call('ListWorkspaces', '(s)', [id], render, code => {
+                            if (ready())
+                                label(results, this.accessMessage(code));
+                        });
                     }
                 };
                 for (const [text, apps] of [[_('Applications'), true], [_('Bureaux'), false]]) {
@@ -497,7 +675,7 @@ export default class Computers extends Extension {
                     menu.addMenuItem(item);
                 }
                 if (permissions.includes('app.prepare')) {
-                    menu.addMenuItem(new NavigationItem(_('Bureaux hybrides'), () => {
+                    menu.addMenuItem(new NavigationItem(_('Fenêtres Waypipe'), () => {
                         const request = current = {};
                         this.hybridMenu(id, results, () => generation === this.generation && request === current);
                     }));
@@ -532,10 +710,20 @@ export default class Computers extends Extension {
                     }
                 }
             }
+        }, () => {
+            if (generation !== this.generation)
+                return;
+            this.status.text = _('Compagnon indisponible');
+            this.reconnectService();
         });
     }
 
     disable() {
+        this.stopImports();
+        if (this.networkSignal)
+            this.network.disconnect(this.networkSignal);
+        this.networkSignal = 0;
+        this.network = this.mode = this.imported = this.auto = null;
         this.reveal = null;
         this.cancel?.cancel();
         this.returns.clear();

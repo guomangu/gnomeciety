@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 134 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 146 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.6.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.6.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -62,3 +62,18 @@ mais make check-ui et make check-session restent à exécuter sur le Dell.
 Le [guide des deux postes](docs/ASSISTANT.md) décrit le contrôle réel
 des invitations, du transfert graphique et de l’association. Les README
 des modules, les index et le contrat D-Bus ont été revus.
+
+## Redémarrage et mode hybride 0.6.1
+
+Au démarrage observé sur le Dell 0.6.0, NetworkManager a activé la liaison
+directe et le service utilisateur a démarré. Quatre erreurs GNOME Shell
+concernent un NavigationItem déjà détruit. Le traitement différé du clic
+est testé avec GLib. L’import après reconnexion, les réponses tardives et
+la séparation du diagnostic Waypipe sont couverts hors ligne.
+
+Le réseau du bac à sable refuse Netlink. Le diagnostic local s’arrête avant
+le contact SSH. La cause précise de l’indisponibilité distante et la restauration
+sur matériel restent à confirmer. Aucun changement de clés ni de droits.
+Les préférences, le schéma et les modules se chargent hors écran. Reprendre
+par le commutateur du Dell selon le [guide](docs/ASSISTANT.md). README des
+modules modifiés, schéma, traductions et index relus.

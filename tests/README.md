@@ -101,3 +101,8 @@ et les changements de droits. La simulation ne démontre pas un rendu Wayland.
 `test_reconnect.py` isole le diagnostic du canal de contrôle des prérequis
 Waypipe. Les identités, la route et le processus SSH sont simulés. Les tests
 vérifient les erreurs renvoyées sans divulgation ni nouvel essai automatique.
+
+`test_menu.py` exécute les callbacks différés via GLib et vérifie le double
+clic, la destruction d’un bouton, la reprise après démarrage, les cartes en
+lecture seule et le rejet des réponses tardives. Les délais et routes LAN
+sont testés sans connexion ni modification des préférences réelles.

@@ -1,8 +1,32 @@
-# Dell et Acer · passer à la version 0.6.0
+# Dell et Acer · passer à la version 0.6.1
 
-Le Dell pilote déjà les bureaux de l’Acer. Conserver le profil `acer`, la clé
-de contrôle et l’autorisation entrante `dell`. Les deux compagnons doivent
-être à jour pour recevoir une invitation dans GNOME.
+## Déjà associé ? Mettre à jour le Dell uniquement
+
+Pour réutiliser le contrôle des bureaux depuis un Dell déjà associé, conserver
+le profil `acer`, la clé de contrôle et le droit entrant `dell`. L’Acer en
+0.6.0 peut rester installé. Sur le Dell, depuis le dépôt, lancer
+`make install-rpm` puis rouvrir la session GNOME après avoir enregistré son travail.
+
+1. Dans le panneau **Ordinateurs**, activer **Mode bureau hybride** une fois.
+2. Les bureaux partagés apparaissent directement sous le nom du poste dès
+   sa réponse. Le point indique le bureau actif. La liste est restaurée
+   automatiquement à chaque ouverture de session.
+3. Sélectionner un autre bureau pour voir la confirmation. Une bascule peut
+   masquer Remmina. Utiliser ↩ pour retrouver le bureau précédent.
+
+Ce mode lit les cartes des profils LAN autorisés. Il ne lance pas de capture,
+ne change pas de bureau à la connexion et n’exige pas Waypipe. Les applications
+déjà ouvertes sur l’Acer restent sur l’Acer. Les fenêtres Waypipe peuvent être
+associées séparément dans **Fenêtres Waypipe**.
+
+**Si l’accès est indisponible**, le message sous le nom du poste indique la
+cause observée. Déverrouiller la session de l’Acer si nécessaire. La reprise
+automatique des lectures attend progressivement jusqu’à 30 secondes entre
+tentatives et se suspend après cinq minutes. Rouvrir le menu ou sélectionner
+**Réessayer** pour relancer la lecture. Une empreinte modifiée ou une clé refusée
+exige une vérification sur l’hôte. Ne pas supprimer les clés.
+Les commandes suivantes concernent une première installation ou une mise à
+jour des deux machines pour les invitations et Waypipe.
 
 ## Installer le même RPM sur les deux postes
 
@@ -11,7 +35,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.6.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.6.1-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -26,7 +50,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.6.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.6.1-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -83,7 +107,7 @@ La recherche GNOME accepte aussi `calculatrice acer` après chargement du catalo
 Sélectionner un résultat d’application dans la recherche lance directement
 l’application avec le profil automatique.
 
-Sous **Acer → Bureaux hybrides**, sélectionner **Associer une fenêtre**, choisir
+Sous **Acer → Fenêtres Waypipe**, sélectionner **Associer une fenêtre**, choisir
 la fenêtre affichée localement et confirmer. L’association est manuelle.
 L’extension ne garantit pas l’origine d’une fenêtre à partir de son titre.
 La fenêtre associée peut être rappelée, déplacée vers un bureau ou un écran
