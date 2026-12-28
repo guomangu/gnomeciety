@@ -6,6 +6,34 @@ import unittest
 
 
 class MenuTests(unittest.TestCase):
+    def test_search_only_shows_prompt(self):
+        self.run_menu(SCENARIO + """
+shell.reveal = ['acer', 'session', 'w1'];
+shell.refresh();
+results = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(results.find('Annuler') && sent === 1, 'search activated without consent');
+shell.reveal = ['acer', 'obsolete', 'w1'];
+shell.refresh();
+results = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(!results.find('Annuler') && sent === 1, 'obsolete session offered');
+""")
+
+    def test_panel_return(self):
+        self.run_menu(SCENARIO + """
+check(shell.returnLabel.visible && shell.returnLabel.text.includes('acer'), 'missing shortcut');
+shell.shortcuts.items[0].activate();
+const prompt = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(prompt.find('Annuler') && sent === 1, 'panel skipped consent');
+vanish();
+check(!shell.returnLabel.visible && !shell.shortcuts.items.length, 'stale shortcut');
+""")
+
+    def test_hybrid(self):
+        self.run_menu(SCENARIO + HYBRID)
+
+    def test_launch(self):
+        self.run_menu(SCENARIO + LAUNCH)
+
     def test_workspace_consent(self):
         self.run_menu(SCENARIO)
 
@@ -24,7 +52,8 @@ class MenuTests(unittest.TestCase):
                          if not line.startswith("import "))
         with tempfile.TemporaryDirectory() as directory:
             module = Path(directory) / "menu.js"
-            module.write_text(STUBS + code + scenario)
+            hybrid = (source.parent / "hybrid.js").read_text()
+            module.write_text(STUBS + hybrid + code + scenario)
             result = subprocess.run(["gjs", "-m", module], capture_output=True,
                                     timeout=5, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -41,7 +70,8 @@ class WorkspaceBridge {}
 let vanish;
 Main.panel = {addToStatusArea() {}};
 const PanelMenu = {Button: class {menu = new Menu(); add_child() {}}};
-const St = {Icon: class {}};
+const Clutter = {ActorAlign: {CENTER: 0}};
+const St = {Icon: class {}, Label: class {}, BoxLayout: class {add_child() {}}};
 const Gio = {
     Cancellable: class {cancel() {} is_cancelled() {return false;}},
     DBus: {session: {signal_subscribe() {}}},
@@ -54,6 +84,7 @@ class Item {
     grab_key_focus() {}
 }
 class Menu {
+    open() {}
     connect() {}
     items = [];
     addMenuItem(item) { this.items.push(item); }
@@ -187,4 +218,75 @@ reopen().activate();
 revision++;
 results.find('Activer ce bureau').activate();
 check(sent === 1, 'return sent after revision changed during confirmation');
+"""
+
+HYBRID = """
+rights.push('app.prepare');
+shell.refresh();
+menu = shell.list.items[0].menu;
+results = menu.items.find(row => row instanceof Menu);
+const spaces = [{}, {}];
+let moved = null;
+let placed = null;
+const win = {get_title: () => 'Alpha', is_on_all_workspaces: () => false,
+    get_workspace: () => spaces[0], change_workspace: space => moved = space,
+    get_monitor: () => 0, move_to_monitor: index => placed = index};
+Main.layoutManager = {monitors: [{index: 0}, {index: 1}]};
+shell.windows = () => [win];
+shell.localSpaces = () => spaces;
+menu.find('Bureaux hybrides').activate();
+results.find('Associer une fenêtre').activate();
+results.find('Alpha').activate();
+check(shell.hybrid.links.size === 0, 'no implicit association');
+results.find('Associer cette fenêtre').activate();
+check(shell.hybrid.links.get(win) === 'acer', 'missing association');
+results.find('Alpha').activate();
+results.find('Déplacer vers le bureau local 2').activate();
+check(moved === spaces[1], 'wrong workspace');
+results.find('Alpha').activate();
+results.find('Déplacer vers l’écran local 2').activate();
+check(placed === 1, 'wrong monitor');
+check(!shell.hybrid.move('other', win, [win], spaces[0], spaces), 'wrong host');
+check(!shell.hybrid.move('acer', win, [], spaces[0], spaces), 'closed window');
+results.find('Alpha').activate();
+results.find('Dissocier').activate();
+check(shell.hybrid.links.size === 0, 'unlink failed');
+"""
+
+LAUNCH = """
+rights.push('app.prepare');
+shell.settings = {get_string: () => 'auto'};
+const original = shell.call;
+let launches = 0;
+shell.call = (method, sig, args, reply) => {
+    if (method === 'ListApps')
+        reply([['org.gnome.Calculator.desktop', 'Calculator'], ['other.desktop', 'Unknown']], '');
+    else if (method === 'Launch') {
+        check(args.slice(0, 4).join() === 'acer,org.gnome.Calculator.desktop,auto,current', 'bad launch');
+        launches++;
+        reply('launch');
+    } else
+        original(method, sig, args, reply);
+};
+shell.refresh();
+menu = shell.list.items[0].menu;
+results = menu.items.find(row => row instanceof Menu);
+menu.find('Applications').activate();
+check(!results.find('Unknown').action, 'unsupported launcher');
+results.find('Calculator').activate();
+check(results.find('Waypipe · lan'), 'missing route');
+results.find('Annuler').activate();
+check(!launches, 'cancel launched');
+results.find('Calculator').activate();
+const confirm = results.find('Lancer avec Waypipe');
+confirm.activate();
+confirm.activate();
+check(launches === 1, 'repeated launch');
+shell.finish('launch', 'DONE', 'START_REQUESTED');
+check(notifications.at(-1).includes('Waypipe'), 'missing feedback');
+menu.find('Applications').activate();
+results.find('Calculator').activate();
+rights.splice(rights.indexOf('app.prepare'), 1);
+results.find('Lancer avec Waypipe').activate();
+check(launches === 1, 'revoked permission');
 """

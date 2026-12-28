@@ -4,7 +4,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-function command(args, body = null) {
+export function command(args, body = null) {
     return new Promise((resolve, reject) => {
         const flags = Gio.SubprocessFlags;
         const child = Gio.Subprocess.new(['distributed-desktops', ...args],
@@ -22,7 +22,7 @@ function command(args, body = null) {
                 }
                 if (args[0] === 'identity' && proc.get_if_exited() && proc.get_exit_status() === 2)
                     return resolve(null);
-                if (!proc.get_successful() && !(args[0] === 'check-host' &&
+                if (!proc.get_successful() && !(['check-host', 'waypipe-check'].includes(args[0]) &&
                     proc.get_if_exited() && proc.get_exit_status() === 2))
                     throw new Error(error.trim().match(/^[A-Z_]+$/)?.[0] ?? 'CLI_ERROR');
                 resolve(JSON.parse(output));
@@ -260,6 +260,28 @@ function checks(section, id) {
         () => test(false), _('Sans connexion à l’hôte')));
     buttons.push(action(section, _('Tester la connexion SSH'), 'network-server-symbolic',
         () => test(true), _('Contacter l’hôte et vérifier les droits')));
+    buttons.push(action(section, _('Tester Waypipe'), 'network-transmit-receive-symbolic', async () => {
+        buttons.forEach(row => row.sensitive = false);
+        report.title = _('Vérification en cours…');
+        report.subtitle = '';
+        try {
+            const result = await command(['waypipe-check', id]);
+            report.title = result.ready ? _('Deux connexions SSH vérifiées') : _('Waypipe indisponible');
+            report.subtitle = result.ready ? result.apps.join(' · ') : ({
+                PAIR_WAYPIPE_FIRST: _('Créez une invitation avec Waypipe.'),
+                LOCAL_WAYPIPE_MISSING: _('Vérifiez Waypipe et la session Wayland locale.'),
+                REMOTE_WAYPIPE_MISSING: _('Installez Waypipe sur le poste distant.'),
+                WAYPIPE_SSH_FAILED: _('Vérifiez la clé Waypipe et la version du compagnon distant.'),
+                NO_SUPPORTED_APP: _('Aucune application compatible détectée.'),
+                MISSING_PERMISSIONS: _('Vérifiez les droits sur le poste distant.'),
+            })[result.error] ?? result.error;
+        } catch (error) {
+            report.title = _('Vérification impossible');
+            report.subtitle = explain(error);
+        } finally {
+            buttons.forEach(row => row.sensitive = true);
+        }
+    }, _('Vérifier les deux clés et les outils sans lancer de fenêtre')));
     section.add(report);
 }
 

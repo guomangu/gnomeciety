@@ -33,7 +33,7 @@ def cli(binary):
                    PATH="/usr/bin:/bin", LC_ALL="C.UTF-8")
         require(output(binary, "--version", env=env) == f"{NAME} {VERSION}",
                 f"Version CLI incorrecte pour {binary}")
-        for action in ("workspace-access", "switch", "identity"):
+        for action in ("workspace-access", "switch", "identity", "pair", "trust", "waypipe-check"):
             help_text = output(binary, action, "--help", env=env)
             require(f"{NAME} {action}" in help_text, f"Commande absente : {action}")
 

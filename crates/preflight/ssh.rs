@@ -61,11 +61,20 @@ pub fn plan(fields: &[String]) -> Result<Vec<String>, &'static str> {
     if !allowed_address(address, network) || !valid_interface(interface) {
         return Err("ROUTE_MISMATCH");
     }
+    if operation == "pair.request"
+        && (mode != "control"
+            || network != "lan"
+            || !grants
+                .split(',')
+                .any(|p| matches!(p, "workspaces.list" | "catalog.list")))
+    {
+        return Err("DENIED");
+    }
     if !valid_user(user)
         || !valid_key(control)
-        || !operation_known(operation)
+        || (operation != "pair.request" && !operation_known(operation))
         || (!grants.is_empty() && !grants.split(',').all(operation_known))
-        || (!matches!(operation.as_str(), "hello" | "status")
+        || (!matches!(operation.as_str(), "hello" | "status" | "pair.request")
             && !grants.split(',').any(|entry| entry == operation))
     {
         return Err("DENIED");

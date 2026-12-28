@@ -25,10 +25,10 @@ class UpgradeTest(unittest.TestCase):
         for file in [ROOT / "distributed-desktops", ROOT / "packaging/distributed-desktops-pair"]:
             shutil.copy2(file, self.lib / file.name)
 
-    def command(self, home, name, *args, data="", ok=True):
+    def command(self, home, name, *args, data="", ok=True, extra=None):
         result = subprocess.run([self.lib / name, *args], input=data, text=True, timeout=8,
                                 capture_output=True, env={"HOME": str(home), "PATH": "/usr/bin",
-                                "XDG_CONFIG_HOME": str(home / ".config"), "LANG": "C.UTF-8"})
+                                "XDG_CONFIG_HOME": str(home / ".config"), "LANG": "C.UTF-8", **(extra or {})})
         self.assertEqual(result.returncode == 0, ok, result.stderr)
         self.assertNotIn("PRIVATE KEY", result.stdout + result.stderr)
         return result.stdout
@@ -67,7 +67,17 @@ class UpgradeTest(unittest.TestCase):
                       **dict(authorization, **wrong))
         self.pair(self.server, "accept", ok=False, allow_shell=False, **authorization)
         self.assertEqual(auth.read_text(), before)
-        self.pair(self.server, "accept", allow_shell=True, **authorization)
+        # Run the real peer and invitation inbox in separate processes.
+        request = dict(v=1, op="pair.request", id="probe", invitation=invite["invitation"])
+        result = self.command(self.server, "distributed-desktops", "peer", "--stdio",
+                              data=json.dumps(request) + "\n", extra=dict(
+                                  DD_PEER_ID="dell", SSH_CONNECTION=source + " 3456 192.168.250.2 22"))
+        self.assertTrue(json.loads(result)["queued"])
+        self.assertEqual(auth.read_text(), before)
+        item, = self.pair(self.server, "list")["pending"]
+        self.assertEqual(item["invitation"], invite["invitation"])
+        self.pair(self.server, "accept", allow_shell=True, token=item["token"], **authorization)
+        self.assertFalse(self.pair(self.server, "list")["pending"])
         after = auth.read_text()
         self.assertIn(before, after)
         self.assertEqual(after.count("DD_PEER_ID=dell"), 1)

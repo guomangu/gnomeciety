@@ -4,10 +4,10 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 108 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 134 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.4*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.6.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -44,10 +44,21 @@ bureaux sur l’Acer. Le Dell 0.5.3 a demandé puis observé les passages
 les trois droits effectifs. Le contrôle du RPM Dell 0.5.3 a réussi.
 Ce résultat valide le [parcours CLI](recette/README.md).
 
-## Menu GNOME 0.5.4
+## Menu et appairage
 
-La vérification graphique de [Revenir au bureau précédent](docs/BASCULE.md)
-reste à effectuer sur le Dell. Les tests GJS utilisent des menus simulés.
-Le formulaire et la copie des informations d’identité restent à vérifier
-à l’écran. Le bac à sable ne fournit pas la session GNOME et interdit la
-création du socket du bus privé. Les README et guides concernés ont été revus.
+Le RPM 0.5.4 du Dell a été vérifié avant compilation. L’utilisateur confirme
+le fonctionnement du parcours de retour. Le scénario T09 complet avec client
+de diffusion reste distinct.
+
+En 0.6.0, les essais isolés couvrent la migration de l’ancien appairage,
+le dépôt d’une invitation via le pair exécuté en processus séparé, les refus
+et la révocation. Les tests Gio et GJS couvrent la recherche, le choix du
+bureau, les deux identités SSH simulées et le déplacement de fenêtres
+fictives. Le test de consommation d’un ticket intercepte le lancement graphique.
+
+Le bac à sable empêche la création du socket D-Bus privé et ne donne pas
+accès à la session graphique. Le chargement des modules GJS fonctionne,
+mais make check-ui et make check-session restent à exécuter sur le Dell.
+Le [guide des deux postes](docs/ASSISTANT.md) décrit le contrôle réel
+des invitations, du transfert graphique et de l’association. Les README
+des modules, les index et le contrat D-Bus ont été revus.

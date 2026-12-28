@@ -11,3 +11,15 @@ Les opérations réutilisent un identifiant pendant dix minutes. Un résultat UN
 En 0.3.0, la sonde native construit aussi les arguments OpenSSH avec ssh-plan. Les appels passent par des champs séparés par NUL, sans interpréteur de commandes. Le compagnon Python contrôle la route puis assure les échanges asynchrones. check-host évalue la préparation locale et, uniquement sur demande, compare les capacités du pair. Le protocole utilise les opérations hello et status existantes.
 
 En 0.4.0 le processus de préférences GTK4/libadwaita lit et modifie les profils via la CLI asynchrone. Le Shell conserve uniquement le menu, le pont et les appels Gio. Les modifications ciblées sont sérialisées sous verrou et le service invalide le cache des hôtes modifiés. L’appairage SSH reste une opération explicite locale sur chaque poste, séparée de l’éditeur. Référence [préférences GNOME](https://gjs.guide/extensions/development/preferences.html), consultée le 28 décembre 2026 pour GNOME 51.
+
+La demande publique `pair.request` passe uniquement sur un canal de contrôle
+LAN déjà autorisé en lecture. Une demande en attente par pair expire après
+600 secondes dans la base SQLite de session. Sa réception ne modifie pas les
+clés SSH. La décision est locale et séparée du transport. Le signal de
+session `RevealWorkspace` transporte hôte, session et bureau pour ouvrir
+le menu GNOME. Les deux dernières valeurs vides demandent la liste.
+Aucun résultat de bureau ne déclenche directement une activation.
+
+Les associations hybrides gardent les références Mutter dans le Shell
+local uniquement. Les titres et PID ne sont ni enregistrés ni utilisés pour
+déduire l’identité d’une application.

@@ -1,4 +1,5 @@
-import {machines} from './machines.js';
+import {serverTrust} from './trust.js';
+import {machines, command} from './machines.js';
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
@@ -39,5 +40,6 @@ export default class Preferences extends ExtensionPreferences {
         });
         gpu.connect('notify::selected', () => settings.set_string('profile', profiles[gpu.selected]));
         remote.add(gpu);
+        serverTrust(window, page, command);
     }
 }

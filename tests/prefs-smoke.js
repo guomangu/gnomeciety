@@ -17,6 +17,9 @@ try {
     Gio.resources_register(Gio.Resource.load('/usr/share/gnome-shell/org.gnome.Shell.Extensions.src.gresource'));
     const {extensionManager} = await import('resource:///org/gnome/Shell/Extensions/js/extensionsService.js');
     const {default: Preferences} = await import(dir.get_child('prefs.js').get_uri());
+    const {pairing} = await import(dir.get_child('pairing.js').get_uri());
+    if (typeof pairing !== 'function')
+        throw new Error('Assistant absent');
     const [, data] = dir.get_child('metadata.json').load_contents(null);
     const metadata = JSON.parse(new TextDecoder().decode(data));
     const extension = extensionManager.createExtensionObject({

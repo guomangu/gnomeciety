@@ -1,0 +1,49 @@
+"""Check both SSH identities explicitly. No ticket, window, or forwarding."""
+import json
+import os
+import shutil
+import subprocess
+
+from . import backend, core, readiness
+
+
+def tools():
+    return {name: bool(shutil.which(name)) for name in
+            ("waypipe", "distributed-desktops", "dbus-run-session", "gnome-calculator",
+             "steam", "xwayland-satellite")}
+
+
+def inspect(name):
+    report = dict(schema=1, ready=False, control=False, interactive=False, apps=[])
+    host = core.hosts().get(name)
+    if not host or host.get("simulated") or "app.prepare" not in host["permissions"]:
+        return dict(report, error="PAIR_WAYPIPE_FIRST")
+    if not os.getenv("WAYLAND_DISPLAY") or not shutil.which("waypipe"):
+        return dict(report, error="LOCAL_WAYPIPE_MISSING")
+    check = readiness.inspect(name, connect=True)
+    if not check["ready"] or "app.prepare" not in check.get("effective", []):
+        return dict(report, error=check.get("error", "DENIED"))
+    report["control"] = True
+    try:
+        if host != core.hosts().get(name):
+            return dict(report, error="PROFILE_CHANGED")
+        args = backend._ssh(host, interactive=True)
+        result = subprocess.run(["ssh", *args, "distributed-desktops", "waypipe-tools"],
+                                stdin=subprocess.DEVNULL, capture_output=True, timeout=12)
+        if result.returncode or len(result.stdout) > 4096:
+            return dict(report, error="WAYPIPE_SSH_FAILED")
+        remote = json.loads(result.stdout)
+        if not isinstance(remote, dict) or any(type(v) is not bool for v in remote.values()):
+            raise ValueError("INVALID_MESSAGE")
+    except (ValueError, OSError, subprocess.TimeoutExpired, RecursionError):
+        return dict(report, error="WAYPIPE_SSH_FAILED")
+    report["interactive"] = True
+    if not remote.get("waypipe"):
+        return dict(report, error="REMOTE_WAYPIPE_MISSING")
+    if remote.get("gnome-calculator") and remote.get("dbus-run-session"):
+        report["apps"].append("org.gnome.Calculator.desktop")
+    if remote.get("steam") and remote.get("xwayland-satellite"):
+        report["apps"].append("steam.desktop")
+    if not report["apps"]:
+        return dict(report, error="NO_SUPPORTED_APP")
+    return dict(report, ready=True)

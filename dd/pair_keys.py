@@ -157,7 +157,7 @@ def _edit(transform, create):
         return True
 
 
-def authorize(peer, source, control, waypipe=None):
+def authorize(peer, source, control, waypipe=None, rollback=None):
     _identity(peer)
     source = _source(source)
     keys = {"control": _public(control)[0]}
@@ -166,7 +166,11 @@ def authorize(peer, source, control, waypipe=None):
         _require(keys["control"] != keys["waypipe"], "KEY_CONFLICT")
     _require(EXE.is_file())
 
+    undo = None
+
     def append(data):
+        nonlocal undo
+        original = data
         for kind, key in keys.items():
             line = _line(peer, source, key, kind)
             marker = line.split()[-1]
@@ -181,9 +185,18 @@ def authorize(peer, source, control, waypipe=None):
                 if data and not data.endswith(b"\n"):
                     data += b"\n"
                 data += line + b"\n"
+        if rollback is not None and original != data:
+            def undo():
+                def restore(current):
+                    _require(current == data, "KEY_CONFLICT")
+                    return original
+                _edit(restore, False)
         return data
 
-    return _edit(append, True)
+    changed = _edit(append, True)
+    if changed and undo is not None:
+        rollback.callback(undo)
+    return changed
 
 
 def revoke(peer, waypipe_only=False):

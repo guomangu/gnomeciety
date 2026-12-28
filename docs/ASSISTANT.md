@@ -1,0 +1,138 @@
+# Dell et Acer · passer à la version 0.6.0
+
+Le Dell pilote déjà les bureaux de l’Acer. Conserver le profil `acer`, la clé
+de contrôle et l’autorisation entrante `dell`. Les deux compagnons doivent
+être à jour pour recevoir une invitation dans GNOME.
+
+## Installer le même RPM sur les deux postes
+
+Depuis le Dell, utiliser le compte personnel pour le transfert. La clé de
+contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
+
+```sh
+cd ~/Documents/ecotonomica-main/workspace/gdm_replica
+rpmfile=distributed-desktops-0.6.0-1.um45.x86_64.rpm
+(cd dist && sha256sum -c SHA256SUMS)
+sha256sum "dist/$rpmfile"
+timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
+  -o BindInterface=enp0s13f0u1 -o StrictHostKeyChecking=yes \
+  -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \
+  "dist/$rpmfile" guom@192.168.250.2:
+make install-rpm && make check-rpm
+```
+
+Sur l’Acer, comparer le SHA256 complet avec le Dell avant l’installation
+du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
+
+```sh
+cd ~
+rpmfile=distributed-desktops-0.6.0-1.um45.x86_64.rpm
+sha256sum "$rpmfile"
+```
+
+Après vérification sur l’Acer, exécuter les commandes suivantes.
+
+```sh
+sudo dnf install "./$rpmfile"
+distributed-desktops --version
+```
+
+Enregistrer le travail en cours et rouvrir les deux sessions GNOME. Sur chaque
+machine ouvrir **Ordinateurs → Gérer les ordinateurs** ou utiliser
+`gnome-extensions prefs distributed-desktops@example.org`.
+
+## Étendre l’accès existant à Waypipe
+
+**Réserver cette option aux appareils personnels de confiance.** La clé Waypipe
+permet de lancer des commandes avec les droits du compte distant et autorise
+les transferts de ports. Les clés générées automatiquement sont sans phrase
+secrète. Le contrôle des bureaux seul ne nécessite pas cet accès.
+
+1. **Dell** — Dans la section `acer`, choisir **Créer une invitation**.
+   Vérifier dans **Mon identité** l’adresse du câble, normalement
+   `192.168.250.1` sur `enp0s13f0u1`. Saisir cette adresse locale, activer
+   **Inclure Waypipe et activer le lancement sortant** puis **Préparer les clés
+   et l’invitation**. Cette étape ajoute le chemin de la seconde clé et la
+   permission sortante au profil. Garder les deux empreintes affichées.
+2. **Dell** — Choisir **Envoyer par la connexion déjà autorisée**. L’invitation
+   publique reste disponible dix minutes. Un nouvel envoi remplace le précédent.
+3. **Acer** — Ouvrir ou rouvrir **Invitations et accès entrants**. Sous
+   **Invitation reçue · dell**, choisir **Examiner sans autoriser** ou **Refuser**.
+   Si elle n’apparaît pas, vérifier les versions, le réseau et le compte.
+   Le transfert manuel du texte public reste possible via **Copier l’invitation**
+   puis **Importer une invitation** sur l’Acer avec l’alias existant `dell`.
+4. **Acer** — Relever directement sur l’écran du Dell son adresse et ses deux
+   empreintes complètes, puis les saisir. Contrôler les permissions, lire
+   l’avertissement d’accès shell et ne cocher l’accord que si cet accès est
+   souhaité. Cliquer sur **Accepter et installer les clés publiques**.
+   Ne jamais transmettre une clé privée. Les droits du profil existant sont
+   conservés. Les options de partage de bureaux dans **Réglages** restent séparées.
+5. **Dell** — Choisir **Tester Waypipe**. Le test examine les deux connexions SSH,
+   les permissions et les exécutables. Il ne crée ni fenêtre ni tunnel graphique.
+   Si la demande a été refusée ou abandonnée, désactiver **Lancer des applications**
+   dans le profil Dell pour revenir aux seuls droits déjà accordés.
+
+## Premier lancement et bureaux hybrides
+
+Depuis le Dell, ouvrir **Ordinateurs → Acer → Applications**, sélectionner
+Calculatrice, vérifier le profil graphique et la route LAN, puis confirmer
+**Lancer avec Waypipe**. Vérifier visuellement l’apparition de la fenêtre.
+**Demande envoyée** ou `START_REQUESTED` ne garantissent pas son affichage.
+Une coupure peut fermer une application Waypipe et perdre le travail non enregistré.
+La recherche GNOME accepte aussi `calculatrice acer` après chargement du catalogue.
+Sélectionner un résultat d’application dans la recherche lance directement
+l’application avec le profil automatique.
+
+Sous **Acer → Bureaux hybrides**, sélectionner **Associer une fenêtre**, choisir
+la fenêtre affichée localement et confirmer. L’association est manuelle.
+L’extension ne garantit pas l’origine d’une fenêtre à partir de son titre.
+La fenêtre associée peut être rappelée, déplacée vers un bureau ou un écran
+local, ou dissociée sans fermeture. Le processus reste sur l’Acer. Rien n’est
+capturé. Les associations sont temporaires et disparaissent avec l’extension.
+
+Les applications proposées au lancement sont Calculatrice GNOME et Steam natif
+avec Xwayland-Satellite. Pour Steam, vérifier qu’aucune autre instance ne tourne
+sur l’Acer. Les autres entrées restent consultables dans le catalogue.
+Le son, les manettes, les performances GPU et les sessions de jeu restent à vérifier.
+
+La recherche `bureaux acer` ouvre le menu de contrôle. Les cartes récemment
+consultées restent recherchables une minute. Leur sélection relit la liste
+et demande confirmation avant tout changement. Après une bascule du menu,
+le panneau affiche ↩ et le nom du poste pour retrouver le retour. Les bureaux
+distants ne diffusent aucune image. Voir [les précautions Remmina](BASCULE.md).
+
+## Vérifications facultatives dans le terminal du Dell
+
+```sh
+cd ~/Documents/ecotonomica-main/workspace/gdm_replica
+unset DD_SIMULATE
+mkdir -p build
+distributed-desktops check-host acer --connect | tee build/controle-060.json
+distributed-desktops waypipe-check acer | tee build/waypipe-060.json
+make check-ui && make check-session
+```
+
+Conserver les informations d’identité, profils, invitations et empreintes hors
+des rapports publiés. Si l’authentification échoue avec une clé protégée,
+vérifier sa disponibilité dans l’agent SSH du compte local.
+
+## Retirer une autorisation
+
+Sur l’Acer, **Invitations et accès entrants → dell** permet de désactiver le
+lancement puis d’enregistrer pour retirer uniquement l’entrée Waypipe gérée.
+La révocation complète demande une confirmation et retire aussi le contrôle
+géré. Vérifier les lignes modifiées manuellement dans `~/.ssh/authorized_keys`.
+Fermer séparément les sessions déjà ouvertes après enregistrement du travail.
+Sur le Dell, ajuster ensuite les autorisations demandées. Le retrait des droits
+ne supprime pas les fichiers de clés privées.
+
+## Premier appairage entre deux autres postes
+
+Créer un profil LAN avec le compte et l’IPv4 du serveur, l’interface locale
+du client et **Créer ou réutiliser une clé de contrôle dédiée**. Demander
+d’abord le catalogue et la liste des bureaux. Pour un serveur encore inconnu,
+utiliser **Réglages → Clé du serveur SSH**. Copier la clé publique du serveur
+vers le client et comparer séparément l’empreinte affichée sur le serveur.
+L’enregistrement refuse les conflits. Transférer ensuite le texte public de
+l’invitation manuellement par un canal de confiance. L’envoi SSH intégré exige
+déjà un accès de lecture sur le câble. Le serveur choisit l’alias et les droits.

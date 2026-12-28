@@ -29,7 +29,7 @@ class Acceptance(unittest.TestCase):
         self.peer.assert_not_called()
 
     def test_compatible_peer_report(self):
-        for version in ("0.5.2", "0.5.3", cli.__version__):
+        for version in ("0.5.2", "0.5.3", "0.5.4", cli.__version__):
             self.peer.return_value["peer_version"] = version
             stages = {}
             with patch.object(cli.roundtrip, "run", return_value=True) as run:

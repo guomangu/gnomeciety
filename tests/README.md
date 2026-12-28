@@ -90,3 +90,10 @@ identité Waypipe et la retire dans deux dossiers personnels temporaires.
 Le contrôle des empreintes et du consentement est aussi exécuté sous GJS
 sans session Shell. `test_pair_keys.py` vérifie notamment la concordance
 de clés OpenSSH chiffrées et de leurs fichiers publics.
+
+`test_inbox.py` isole les invitations, leur remplacement et leur expiration.
+`test_trust.py` protège les entrées connues. `test_pair_upgrade.py` exerce
+le dépôt et la réception dans des processus distincts. `test_waypipe.py`
+intercepte les transports et le lancement du processus distant. Les tests
+de menu et de bus couvrent la recherche, les confirmations, les déplacements
+et les changements de droits. La simulation ne démontre pas un rendu Wayland.

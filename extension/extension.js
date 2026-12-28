@@ -1,3 +1,6 @@
+import Clutter from 'gi://Clutter';
+import Meta from 'gi://Meta';
+import {HybridWindows} from './hybrid.js';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
@@ -33,6 +36,8 @@ function label(menu, text) {
 
 export default class Computers extends Extension {
     returns = new Map();
+    hybrid = new HybridWindows();
+    hostIds = [];
 
     enable() {
         try {
@@ -50,11 +55,17 @@ export default class Computers extends Extension {
         this.views = new Map();
         this.operations = new Map();
         this.button = new PanelMenu.Button(0, _('Ordinateurs'));
-        this.button.add_child(new St.Icon({
+        const panel = new St.BoxLayout({style_class: 'panel-status-menu-box'});
+        this.button.add_child(panel);
+        panel.add_child(new St.Icon({
             icon_name: 'computer-symbolic', style_class: 'system-status-icon',
             accessible_name: _('Ordinateurs'),
         }));
+        this.returnLabel = new St.Label({y_align: Clutter.ActorAlign.CENTER, visible: false});
+        panel.add_child(this.returnLabel);
         const menu = this.button.menu;
+        this.shortcuts = new PopupMenu.PopupMenuSection();
+        menu.addMenuItem(this.shortcuts);
         this.status = label(menu, _('Ordinateurs'));
         this.list = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.list);
@@ -72,6 +83,13 @@ export default class Computers extends Extension {
         });
         this.signal = Gio.DBus.session.signal_subscribe(bus, iface, null, path,
             null, Gio.DBusSignalFlags.NONE, (conn, sender, object, type, name, args) => {
+                if (name === 'RevealWorkspace') {
+                    this.reveal = args.deepUnpack();
+                    if (menu.isOpen)
+                        this.refresh();
+                    else
+                        menu.open();
+                }
                 if (name === 'HostsChanged') {
                     // Avoid destroying a pending list while its host becomes online.
                     if (menu.isOpen)
@@ -84,10 +102,13 @@ export default class Computers extends Extension {
             });
         this.watch = Gio.bus_watch_name(Gio.BusType.SESSION, bus, Gio.BusNameWatcherFlags.NONE,
             () => this.refresh(), () => {
+                this.reveal = null;
                 this.generation = null;
                 this.cancel.cancel();
                 this.cancel = new Gio.Cancellable();
                 this.returns.clear();
+                this.updateShortcuts();
+                this.hybrid.links.clear();
                 this.list.removeAll();
                 this.status.text = _('Compagnon indisponible');
                 this.resetOperations();
@@ -109,6 +130,25 @@ export default class Computers extends Extension {
                     onError?.();
                 }
             });
+    }
+
+    updateShortcuts() {
+        this.shortcuts.removeAll();
+        const names = [];
+        for (const [host, previous] of this.returns) {
+            if (previous.pending)
+                continue;
+            names.push(clean(host).slice(0, 16));
+            this.shortcuts.addMenuItem(new NavigationItem(
+                clean(host) + ' · ' + _('Vérifier le retour au bureau précédent'), () => {
+                    if (this.returns.get(host) === previous) {
+                        this.reveal = [host, previous.session, previous.source, previous];
+                        this.refresh();
+                    }
+                }));
+        }
+        this.returnLabel.text = names.length ? '↩ ' + names.join(', ').slice(0, 24) : '';
+        this.returnLabel.visible = names.length > 0;
     }
 
     resetOperations() {
@@ -133,7 +173,12 @@ export default class Computers extends Extension {
         }
         const result = ok ? _('Terminé') : clean(detail || state);
         this.status.text = result;
-        if (op.method === 'ActivateWorkspace') {
+        if (op.method === 'Launch' && ok) {
+            const message = detail === 'SIMULATED' ? _('Lancement simulé') :
+                _('Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Bureaux hybrides.');
+            this.status.text = message;
+            Main.notify(_('Ordinateurs'), clean(op.values[0]) + ' · ' + message);
+        } else if (op.method === 'ActivateWorkspace') {
             const [host, session, target] = op.values;
             this.call('ListWorkspaces', '(s)', [host], (current, revision, cards) => {
                 const verified = current === session && cards.filter(row => row[2]).length === 1 && cards.some(
@@ -144,6 +189,7 @@ export default class Computers extends Extension {
                 }
                 if (this.returns.get(host) === op.pendingReturn)
                     this.returns.delete(host);
+                this.updateShortcuts();
                 const message = !ok ? result : verified
                     ? _('Bureau actif confirmé') : _('Activation non confirmée');
                 this.status.text = message;
@@ -183,17 +229,119 @@ export default class Computers extends Extension {
         });
     }
 
+    windows() {
+        return global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null)
+            .filter(window => !window.is_skip_taskbar());
+    }
+
+    localSpaces() {
+        const manager = global.workspace_manager;
+        return Array.from({length: manager.n_workspaces}, (_, i) => manager.get_workspace_by_index(i));
+    }
+
+    hybridMenu(host, results, valid) {
+        const show = () => {
+            if (!valid())
+                return;
+            results.removeAll();
+            const windows = this.windows();
+            this.hybrid.prune(windows, this.hostIds);
+            label(results, _('Fenêtres locales associées manuellement'));
+            for (const [window, owner] of this.hybrid.links) {
+                if (owner !== host)
+                    continue;
+                const text = clean(window.get_title() || _('Sans titre'));
+                results.addMenuItem(new NavigationItem(text, () => {
+                    if (!valid())
+                        return;
+                    results.removeAll();
+                    const live = () => valid() && this.hybrid.links.get(window) === host &&
+                        this.windows().includes(window);
+                    if (!live())
+                        return show();
+                    label(results, text);
+                    results.addAction(_('Afficher la fenêtre'), () => {
+                        if (live())
+                            Main.activateWindow(window);
+                    });
+                    for (const [index, space] of this.localSpaces().entries()) {
+                        if (space === window.get_workspace() || window.is_on_all_workspaces())
+                            continue;
+                        results.addMenuItem(new NavigationItem(
+                            _('Déplacer vers le bureau local') + ' ' + (index + 1), () => {
+                                if (live() && this.localSpaces()[index] === space)
+                                    this.hybrid.move(host, window, this.windows(), space, this.localSpaces());
+                                show();
+                            }));
+                    }
+                    const monitors = [...Main.layoutManager.monitors];
+                    for (const monitor of monitors) {
+                        if (monitor.index === window.get_monitor())
+                            continue;
+                        results.addMenuItem(new NavigationItem(
+                            _('Déplacer vers l’écran local') + ' ' + (monitor.index + 1), () => {
+                                if (live() && Main.layoutManager.monitors.includes(monitor))
+                                    window.move_to_monitor(monitor.index);
+                                show();
+                            }));
+                    }
+                    results.addMenuItem(new NavigationItem(_('Dissocier sans fermer'), () => {
+                        if (live())
+                            this.hybrid.links.delete(window);
+                        show();
+                    }));
+                    results.addMenuItem(new NavigationItem(_('Retour'), show));
+                }));
+            }
+            results.addMenuItem(new NavigationItem(_('Associer une fenêtre'), () => {
+                if (!valid())
+                    return;
+                results.removeAll();
+                label(results, _('Choisissez vous-même la fenêtre Waypipe'));
+                results.addMenuItem(new NavigationItem(_('Annuler'), show));
+                for (const window of this.windows()) {
+                    if (this.hybrid.links.has(window))
+                        continue;
+                    const title = clean(window.get_title() || _('Sans titre'));
+                    const number = this.localSpaces().indexOf(window.get_workspace()) + 1;
+                    const description = number ? title + ' · ' + _('Bureau local') + ' ' + number : title;
+                    results.addMenuItem(new NavigationItem(description, () => {
+                        if (!valid())
+                            return;
+                        results.removeAll();
+                        label(results, clean(host) + ' · ' + description);
+                        results.addMenuItem(new NavigationItem(_('Annuler'), show));
+                        results.addMenuItem(new NavigationItem(_('Associer cette fenêtre'), () => {
+                            if (valid())
+                                this.hybrid.assign(host, window, this.windows());
+                            show();
+                        }));
+                    }));
+                }
+            }));
+        };
+        show();
+    }
+
     refresh() {
         const generation = this.generation = {};
         this.call('GetSnapshot', '(t)', [0], (_revision, hosts) => {
             if (generation !== this.generation)
                 return;
+            this.hostIds = hosts.filter(row => row[3].includes('app.prepare')).map(row => row[0]);
+            for (const [window, owner] of this.hybrid.links) {
+                if (!this.hostIds.includes(owner))
+                    this.hybrid.links.delete(window);
+            }
             for (const host of this.returns.keys()) {
                 if (!hosts.some(([key, , , rights]) => key === host &&
                     rights.includes('workspaces.list') && rights.includes('workspace.activate')))
                     this.returns.delete(host);
             }
+            this.updateShortcuts();
             this.list.removeAll();
+            const reveal = this.reveal;
+            this.reveal = null;
             this.status.text = hosts.length ? _('Ordinateurs') : _('Aucun hôte configuré');
             for (const [id, name, state, permissions] of hosts) {
                 const route = permissions.find(p => p.startsWith('route:'))?.slice(6) ?? '?';
@@ -203,7 +351,7 @@ export default class Computers extends Extension {
                 const menu = sub.menu;
                 const results = new PopupMenu.PopupMenuSection();
                 let current;
-                const load = (apps, cursor = '') => {
+                const load = (apps, cursor = '', destination = null) => {
                     current = {};
                     const request = current;
                     results.removeAll();
@@ -221,11 +369,36 @@ export default class Computers extends Extension {
                             if (!items.length)
                                 label(results, _('Aucune application'));
                             for (const [app, text] of items) {
-                                if (permissions.includes('app.prepare'))
-                                    results.addAction(clean(text), () => this.run('Launch',
-                                        '(sssss)', [id, app, this.settings.get_string('profile'), 'current']));
-                                else
-                                    label(results, clean(text));
+                                const supported = ['org.gnome.Calculator.desktop', 'steam.desktop'].includes(app);
+                                if (!permissions.includes('app.prepare') || !supported) {
+                                    label(results, clean(text) + (supported ? '' : ' · ' + _('Catalogue uniquement')));
+                                    continue;
+                                }
+                                results.addMenuItem(new NavigationItem(clean(text), () => {
+                                    if (!ready())
+                                        return;
+                                    const profile = this.settings.get_string('profile');
+                                    label(results, clean(text) + ' · ' + clean(id));
+                                    label(results, 'Waypipe · ' + clean(route) + ' · ' + clean(profile));
+                                    label(results, _('Une coupure peut fermer la fenêtre et perdre les modifications.'));
+                                    results.addMenuItem(new NavigationItem(_('Annuler'), () => load(true, cursor)));
+                                    let sent = false;
+                                    results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => {
+                                        if (sent || !ready())
+                                            return;
+                                        sent = true;
+                                        label(results, _('Demande en cours…'));
+                                        this.call('GetSnapshot', '(t)', [0], (_rev, latest) => {
+                                            if (!ready())
+                                                return;
+                                            const rights = latest.find(row => row[0] === id)?.[3] ?? [];
+                                            if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
+                                                return label(results, _('Droits ou réseau modifiés'));
+                                            label(results, _('Demande envoyée'));
+                                            this.run('Launch', '(sssss)', [id, app, profile, 'current']);
+                                        }, ready);
+                                    }));
+                                }));
                             }
                             if (next)
                                 results.addMenuItem(new NavigationItem(_('Page suivante'), () => load(true, next)));
@@ -246,8 +419,9 @@ export default class Computers extends Extension {
                             if (!canReturn && !previous?.pending)
                                 this.returns.delete(id);
 
+                            this.updateShortcuts();
                             const choose = (title, key, text, returning) => {
-                                results.addMenuItem(new NavigationItem(title, () => {
+                                const item = new NavigationItem(title, () => {
                                     if (!ready())
                                         return;
                                     label(results, clean(id) + ' · ' + clean(text));
@@ -282,22 +456,35 @@ export default class Computers extends Extension {
                                                     (returning && this.returns.get(id) !== previous))
                                                     return stale();
                                                 this.returns.delete(id);
+                                                this.updateShortcuts();
                                                 this.run('ActivateWorkspace', '(sssts)',
                                                     [id, session, key, revision], render, returning ? null : source);
                                             }, stale);
                                         }, stale);
                                     }));
                                     cancel.grab_key_focus();
-                                }));
+                                });
+                                results.addMenuItem(item);
+                                return item;
                             };
                             if (canReturn)
                                 choose(_('Revenir au bureau précédent'), origin[0], origin[1], true);
+                            let selection;
                             for (const [key, text, active, count] of cards) {
                                 const title = `${clean(text)} · ${count} ${_('fenêtre(s)')}`;
-                                if (active || !canChange || !source)
-                                    label(results, active ? title + ' · ' + _('actif') : title);
-                                else
-                                    choose(title, key, text, canReturn && key === origin[0]);
+                                const item = active || !canChange || !source
+                                    ? label(results, active ? title + ' · ' + _('actif') : title)
+                                    : choose(title, key, text, canReturn && key === origin[0]);
+                                if (destination && destination[1] === session && destination[2] === key)
+                                    selection = item;
+                            }
+                            if (destination?.[2]) {
+                                if (selection instanceof NavigationItem && (!destination[3] ||
+                                    (canReturn && previous === destination[3])))
+                                    selection.activate();
+                                else if (!selection)
+                                    label(results, _('Bureau recherché indisponible. Liste actualisée.'));
+                                destination = null;
                             }
                         };
                         this.call('ListWorkspaces', '(s)', [id], render, ready);
@@ -309,7 +496,17 @@ export default class Computers extends Extension {
                     const item = new NavigationItem(text, () => load(apps));
                     menu.addMenuItem(item);
                 }
+                if (permissions.includes('app.prepare')) {
+                    menu.addMenuItem(new NavigationItem(_('Bureaux hybrides'), () => {
+                        const request = current = {};
+                        this.hybridMenu(id, results, () => generation === this.generation && request === current);
+                    }));
+                }
                 menu.addMenuItem(results);
+                if (reveal?.[0] === id && permissions.includes('workspaces.list')) {
+                    menu.open();
+                    load(false, '', reveal);
+                }
                 if (this.views.get(id)?.startsWith('external-')) {
                     menu.addAction(_('Après déconnexion dans le client, retirer la vue'), () => {
                         this.views.delete(id);
@@ -339,8 +536,10 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.reveal = null;
         this.cancel?.cancel();
         this.returns.clear();
+        this.hybrid.links.clear();
         this.resetOperations();
         if (this.watch)
             Gio.bus_unwatch_name(this.watch);
@@ -351,6 +550,7 @@ export default class Computers extends Extension {
         this.bridge?.destroy();
         this.button?.destroy();
         this.bridge = this.button = this.settings = this.list = this.status = null;
+        this.shortcuts = this.returnLabel = null;
         this.operations = this.views = this.cancel = null;
     }
 }

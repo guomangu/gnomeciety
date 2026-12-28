@@ -35,7 +35,7 @@ METHODS = {
     },
 }
 SIGNALS = dict(HostsChanged="t", CatalogChanged="s", WorkspacesChanged="s",
-               OperationChanged="sss", ViewClosed="s")
+               OperationChanged="sss", ViewClosed="s", RevealWorkspace="sss")
 
 
 def introspection():
@@ -84,6 +84,7 @@ class Manager:
         self.rev = 1
         self.states = {}
         self.catalogs = {}
+        self.desktops = {}
         self.operations = {}
         self.refreshing = set()
         self.retries = {}
@@ -99,6 +100,7 @@ class Manager:
                 if previous.get(host) != hosts.get(host):
                     self.clear_retry(host)
                     self.catalogs.pop(host, None)
+                    self.desktops.pop(host, None)
                     self.states.pop(host, None)
                     self.generation[host] = self.generation.get(host, 0) + 1
             self.rev += 1
@@ -160,7 +162,10 @@ class Manager:
         def finish(future):
             try:
                 result = future.result()
-                entry.update(state="DONE", detail=result.get("viewId", ""))
+                detail = result.get("viewId", "")
+                if name == "Launch":
+                    detail = "START_REQUESTED" if result.get("state") == "START_REQUESTED" else "SIMULATED"
+                entry.update(state="DONE", detail=detail)
                 if name == "ActivateWorkspace":
                     self.signal("WorkspacesChanged", host)
             except Exception as exc:
@@ -222,9 +227,10 @@ class Manager:
                         reply(filtered[start:start+100],
                               str(start+100) if start+100 < len(filtered) else "")
                 else:
-                    reply(value["session"], value["revision"],
-                          [(w["id"], w["name"], w["active"], w["windows"])
-                           for w in value["workspaces"]])
+                    cards = [(w["id"], w["name"], w["active"], w["windows"])
+                             for w in value["workspaces"]]
+                    reply(value["session"], value["revision"], cards)
+                    self.desktops[host] = (value["session"], cards, time.monotonic())
                 self.state(host, "online")
             except Exception as exc:
                 if version == self.generation.get(host, 0):
@@ -242,20 +248,38 @@ class Manager:
 
     def search(self, name, args, reply):
         matches = {}
+        destinations = {}
         for host, config in self.current_hosts().items():
-            if "catalog.list" not in config["permissions"]:
+            if "workspaces.list" in config["permissions"]:
+                # Search never switches a desktop. The Shell re-reads the list
+                # before offering the usual confirmation for a cached identity.
+                key = "desktop/" + host
+                matches[key] = ("Bureaux — " + config["name"], host, None)
+                destinations[key] = (host, "", "")
+                session, cards, updated = self.desktops.get(host, ("", [], 0))
+                if time.monotonic() - updated < 60:
+                    for identity, label, _, _ in cards:
+                        key = f"desktop/{host}/{session}/{identity}"
+                        matches[key] = (f"{label} — {config['name']} · Bureaux", host, None)
+                        destinations[key] = (host, session, identity)
+            if not {"catalog.list", "app.prepare"}.issubset(config["permissions"]):
                 continue
             rows, updated = self.catalogs.get(host, ([], -100))
             stale = time.monotonic() - updated > 60 or self.states.get(host) != "online"
             if stale and host not in self.refreshing and host not in self.retries and name.endswith("ResultSet"):
                 self.read(host, "catalog.list")
             for app, label in rows:
-                title = f"{label} — {config['name']}" + (" (cache)" if stale else "")
+                if app not in backend.APPS:
+                    continue
+                route = "simulation" if config.get("simulated") else "WAN" if config.get("wan_enabled") else "LAN"
+                title = f"{label} — {config['name']} · Waypipe · {route}" + (" (cache)" if stale else "")
                 matches[host + ":" + app] = title, host, app
         if name.endswith("ResultSet"):
             terms = [term.casefold() for term in args[-1]]
-            reply([key for key, (title, _, _) in matches.items()
-                   if all(term in title.casefold() for term in terms)][:30])
+            reply([key for key, (title, _, app) in matches.items()
+                   if all(term in title.casefold() or
+                          (app == "org.gnome.Calculator.desktop" and term in "calculator calculatrice")
+                          for term in terms)][:30])
         elif name == "GetResultMetas":
             reply([{"id": GLib.Variant("s", key),
                     "name": GLib.Variant("s", matches[key][0]),
@@ -264,7 +288,10 @@ class Manager:
         else:
             if name == "ActivateResult" and args[0] in matches:
                 _, host, app = matches[args[0]]
-                self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex))
+                if app is None:
+                    self.signal("RevealWorkspace", *destinations[args[0]])
+                else:
+                    self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex))
             reply()
 
     def dispatch(self, bus, sender, path, interface, name, params, invocation):
@@ -311,6 +338,7 @@ class Manager:
                 self.generation[host] = self.generation.get(host, 0) + 1
                 self.clear_retry(host)
                 self.catalogs.pop(host, None)
+                self.desktops.pop(host, None)
                 for entry in self.operations.values():
                     if entry["host"] == host:
                         entry["future"].cancel()

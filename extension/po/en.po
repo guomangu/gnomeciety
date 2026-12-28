@@ -461,3 +461,159 @@ msgstr "Confirm revocation before continuing."
 
 msgid "Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas)."
 msgstr "Use up to 48 ASCII letters, digits, hyphens and underscores for the alias."
+
+msgid "Adresse IPv4 du serveur"
+msgstr "Server IPv4 address"
+
+msgid "Afficher la fenêtre"
+msgstr "Show window"
+
+msgid "Associer cette fenêtre"
+msgstr "Associate this window"
+
+msgid "Associer une fenêtre"
+msgstr "Associate a window"
+
+msgid "Aucune application compatible détectée."
+msgstr "No supported application detected."
+
+msgid "Bureau local"
+msgstr "Local workspace"
+
+msgid "Bureaux hybrides"
+msgstr "Hybrid workspaces"
+
+msgid "Catalogue uniquement"
+msgstr "Catalog only"
+
+msgid "Choisissez vous-même la fenêtre Waypipe"
+msgstr "Select the Waypipe window yourself"
+
+msgid "Clé du serveur SSH"
+msgstr "SSH server key"
+
+msgid "Clé publique Ed25519 attendue."
+msgstr "Expected an Ed25519 public key."
+
+msgid "Clé publique copiée"
+msgstr "Public key copied"
+
+msgid "Clé publique de ce serveur"
+msgstr "This server’s public key"
+
+msgid "Clé publique du serveur distant"
+msgstr "Remote server public key"
+
+msgid "Conflit avec une clé connue. Vérifiez le serveur."
+msgstr "Conflict with a known key. Check the server."
+
+msgid "Copier la clé publique du serveur"
+msgstr "Copy server public key"
+
+msgid "Créez une invitation avec Waypipe."
+msgstr "Create an invitation with Waypipe."
+
+msgid "Demande envoyée"
+msgstr "Request sent"
+
+msgid "Deux connexions SSH vérifiées"
+msgstr "Both SSH connections verified"
+
+msgid "Dissocier sans fermer"
+msgstr "Unlink without closing"
+
+msgid "Droits ou réseau modifiés"
+msgstr "Permissions or network changed"
+
+msgid "Déplacer vers le bureau local"
+msgstr "Move to local workspace"
+
+msgid "Déplacer vers l’écran local"
+msgstr "Move to local monitor"
+
+msgid "Empreinte SHA256 vérifiée sur le serveur"
+msgstr "SHA256 fingerprint verified on the server"
+
+msgid "Empreinte différente. Aucun ajout."
+msgstr "Fingerprint mismatch. Nothing added."
+
+msgid "Enregistrement du serveur refusé"
+msgstr "Server registration refused"
+
+msgid "Enregistrer ce serveur dans known_hosts"
+msgstr "Save this server in known_hosts"
+
+msgid "Fenêtres locales associées manuellement"
+msgstr "Manually associated local windows"
+
+msgid "Identifiant du profil local"
+msgstr "Local profile ID"
+
+msgid "Installez Waypipe sur le poste distant."
+msgstr "Install Waypipe on the remote computer."
+
+msgid "Lancement simulé"
+msgstr "Simulated launch"
+
+msgid "Lancer avec Waypipe"
+msgstr "Launch with Waypipe"
+
+msgid "Première connexion uniquement. Sur le serveur, copiez sa clé publique. Sur le client, vérifiez séparément son empreinte sur l’écran du serveur."
+msgstr "First connection only. Copy the server’s public key. On the client, independently check its fingerprint on the server screen."
+
+msgid "Retour"
+msgstr "Back"
+
+msgid "Sans titre"
+msgstr "Untitled"
+
+msgid "Serveur déjà connu"
+msgstr "Server already known"
+
+msgid "Serveur enregistré"
+msgstr "Server saved"
+
+msgid "Tester Waypipe"
+msgstr "Test Waypipe"
+
+msgid "Une coupure peut fermer la fenêtre et perdre les modifications."
+msgstr "A disconnection can close the window and lose unsaved changes."
+
+msgid "Vérifier les deux clés et les outils sans lancer de fenêtre"
+msgstr "Check both keys and tools without opening a window"
+
+msgid "Vérifiez Waypipe et la session Wayland locale."
+msgstr "Check Waypipe and your local Wayland session."
+
+msgid "Vérifiez la clé Waypipe et la version du compagnon distant."
+msgstr "Check the Waypipe key and remote companion version."
+
+msgid "Vérifiez le profil LAN et son adresse."
+msgstr "Check the LAN profile and its address."
+
+msgid "Vérifiez les droits sur le poste distant."
+msgstr "Check permissions on the remote computer."
+
+msgid "Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Bureaux hybrides."
+msgstr "Waypipe started. Check for the window and associate it under Hybrid workspaces."
+
+msgid "Waypipe indisponible"
+msgstr "Waypipe unavailable"
+
+msgid "Bureau recherché indisponible. Liste actualisée."
+msgstr "Requested workspace unavailable. List refreshed."
+
+msgid "Envoyer par la connexion déjà autorisée"
+msgstr "Send over the existing authorized connection"
+
+msgid "Invitation déposée pour dix minutes. Ouvrez les accès entrants sur l’autre poste."
+msgstr "Invitation available for ten minutes. Open incoming access on the other computer."
+
+msgid "Invitation reçue"
+msgstr "Invitation received"
+
+msgid "Refuser"
+msgstr "Decline"
+
+msgid "Vérifier le retour au bureau précédent"
+msgstr "Review return to previous workspace"

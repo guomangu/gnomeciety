@@ -75,6 +75,11 @@
 <signal name="ViewClosed">
 <arg type="s"/>
 </signal>
+<signal name="RevealWorkspace">
+<arg type="s"/>
+<arg type="s"/>
+<arg type="s"/>
+</signal>
 </interface>
 <interface name="org.gnome.Shell.SearchProvider2">
 <method name="GetInitialResultSet">

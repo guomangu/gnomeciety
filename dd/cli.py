@@ -41,8 +41,11 @@ def parser():
     command("demo")
     command("configure", "file").add_argument("--apply", action="store_true")
     command("profiles")
+    command("trust").add_argument("action", choices=("public", "pin"))
+    command("waypipe-check", "host")
+    command("waypipe-tools")
     command("pair").add_argument("action", choices=(
-        "key", "list", "invite", "inspect", "accept", "rights", "revoke"))
+        "key", "list", "invite", "send", "dismiss", "inspect", "accept", "rights", "revoke"))
     p = command("workspace-access")
     p.add_argument("direction", choices=("incoming", "outgoing"))
     p.add_argument("identity", metavar="ID")
@@ -102,6 +105,12 @@ def read_profile(stream):
 
 
 def run(a):
+    if a.cmd == "trust":
+        from . import trust
+        return trust.public() if a.action == "public" else trust.pin(read_profile(sys.stdin.buffer))
+    if a.cmd in ("waypipe-check", "waypipe-tools"):
+        from . import waypipe_check
+        return waypipe_check.inspect(a.host) if a.cmd == "waypipe-check" else waypipe_check.tools()
     if a.cmd == "pair":
         from . import pairing
         payload = {} if a.action == "list" else read_profile(sys.stdin.buffer)
@@ -217,7 +226,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("profiles", "save-host", "workspace-access", "pair") and not (
+        if a.cmd in ("profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)

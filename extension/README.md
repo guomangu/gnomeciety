@@ -81,3 +81,13 @@ l’IPv4 privée source et les empreintes par un canal indépendant avant
 d’accepter. L’identité du serveur SSH doit aussi être vérifiée séparément.
 Modifier ensuite les droits dans la section du pair. La révocation vise
 les nouvelles connexions et laisse les sessions déjà ouvertes intactes.
+
+Sur un LAN déjà appairé, envoyer l’invitation depuis le profil. Rouvrir
+les accès entrants pour voir la demande et la refuser ou l’examiner.
+`trust.js` gère l’empreinte du serveur pour les nouveaux profils.
+
+`hybrid.js` associe en mémoire les objets fenêtre choisis par l’utilisateur.
+Le menu vérifie leur présence et celle du bureau avant déplacement. La
+recherche de bureau déclenche une relecture et une confirmation. Le
+raccourci ↩ du panneau propose un retour sans automatiser la bascule.
+Voir le [parcours GNOME](../docs/ASSISTANT.md).

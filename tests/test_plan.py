@@ -71,6 +71,11 @@ class SSHPlanTests(unittest.TestCase):
             with self.subTest(grants=grants):
                 self.reject(encode(permissions=grants), b"DENIED")
 
+    def test_invitations_need_authorized_lan_control(self):
+        self.plan(operation="pair.request", permissions="workspaces.list")
+        for changes in [dict(mode="waypipe"), dict(network="wan"), dict(permissions="app.prepare")]:
+            self.reject(encode(operation="pair.request", **changes), b"DENIED")
+
     def test_private_networks(self):
         for address in ["10.1.2.3", "172.31.0.1", "192.168.250.2"]:
             self.plan(address=address)

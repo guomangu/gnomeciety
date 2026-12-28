@@ -125,7 +125,7 @@ des diagnostics anonymisés. Ne la transmettre qu’au poste de confiance.
 ## Clés clientes et invitations
 
 `pairing.py` traite les actions de `pair`. Les paramètres sont un objet
-JSON sur stdin, sauf pour `pair list`. Les commandes ne contactent aucun
+JSON sur stdin, sauf pour `pair list`. Seule la commande send contacte un
 serveur. `key` prépare une identité de contrôle. `invite` utilise le profil
 sortant existant et l’adresse privée source. `inspect` valide la structure
 publique sans accord. `accept` exige la concordance des empreintes et de
@@ -146,3 +146,15 @@ Le remplacement de authorized_keys et celui de la configuration sont
 deux opérations séparées. Après un échec, vérifier les deux fichiers.
 Les lignes externes ou modifiées ne sont pas retirées automatiquement.
 Ne pas publier les invitations ni les rapports contenant les adresses.
+
+`inbox.py` dépose dans la base de session une demande publique pour dix
+minutes par pair connu. `pair send` utilise le canal de contrôle LAN avec
+droit de lecture. `pair list` lit la boîte et `pair dismiss` rejette une
+demande. L’acceptation locale compare l’invitation et son jeton au dépôt.
+Une erreur d’écriture du profil déclenche une tentative de restauration
+des autorisations ajoutées si le fichier est resté inchangé.
+
+`trust.py` vérifie une clé publique serveur et son empreinte avant ajout
+dans known_hosts, sans remplacement. `waypipe_check.py` teste sur demande
+le contrôle puis le compte interactif avec une commande fixe. Aucune
+fenêtre n’est lancée par le test.

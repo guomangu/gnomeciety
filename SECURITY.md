@@ -7,3 +7,13 @@ La politique vérifie la route avant l’appel. Elle ne constitue pas un pare-fe
 La révocation locale n’interrompt pas une session SSH déjà établie. Fermer les clients, retirer les deux clés dédiées sur l’hôte, retirer les droits du pair et révoquer son appairage dans Sunshine. Les tickets sont à usage unique pendant 60 secondes et visibles temporairement dans les arguments du processus auxiliaire. Ne pas partager les journaux bruts. Le rapport doctor exclut les adresses et les libellés personnels. Les sauvegardes de configuration restent privées.
 
 Le premier appairage du RPM demande une clé Ed25519 dédiée et une comparaison d’empreinte sur le poste hôte. Le programme écrit une ligne limitée par adresse, commande forcée et restrict. Ne pas installer la même clé via ssh-copy-id. Ne jamais copier la clé privée vers l’autre poste. En cas d’interruption entre l’ajout de la ligne et l’écriture du profil, relancer la même commande ou retirer uniquement la ligne dédiée selon le [guide](docs/CONNEXION.md).
+
+La version 0.6.0 distingue la clé du serveur, la clé de contrôle et une
+clé Waypipe interactive. Les clés générées sont sans phrase secrète et
+doivent rester sur le poste client. La clé Waypipe autorise un shell et les
+transferts de ports depuis l’adresse acceptée. Réserver cette option à ses
+propres machines de confiance. Une invitation arrivée par SSH ne vaut pas
+consentement. Comparer les empreintes directement sur le poste émetteur.
+Les changements de configuration et de clés ne constituent pas une
+transaction unique. Après une interruption, contrôler les deux fichiers.
+Une révocation ne ferme pas les sessions existantes.

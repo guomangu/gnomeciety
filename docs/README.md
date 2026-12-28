@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Assistant GNOME, mise à jour et premier lancement Waypipe](ASSISTANT.md)
+
 
 ## Premier essai
 

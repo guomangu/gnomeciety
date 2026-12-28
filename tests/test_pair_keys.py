@@ -121,3 +121,24 @@ class PairKeys(unittest.TestCase):
         Path(str(path) + ".pub").write_text(other)
         with self.assertRaisesRegex(ValueError, "INVALID_KEY"):
             keys.ensure("pc", "control", str(path))
+
+    def test_no_new_shell_on_config_failure(self):
+        import json
+        from dd import pairing, core
+        _, control = keys.ensure("pc", "control")
+        _, waypipe = keys.ensure("pc", "waypipe")
+        keys.authorize("pc", self.source, control)
+        original = self.auth.read_bytes()
+        invite = json.dumps(dict(v=1, source=self.source, control=control, waypipe=waypipe))
+        payload = dict(peer="pc", invitation=invite, allow_shell=True,
+                       permissions=["app.prepare"], **pairing.run("inspect", {"invitation": invite}))
+        replace = os.replace
+
+        def fail_config(src, dest):
+            if Path(dest) == core._file():
+                raise OSError("write failed")
+            return replace(src, dest)
+
+        with patch("os.replace", side_effect=fail_config), self.assertRaises(OSError):
+            pairing.run("accept", payload)
+        self.assertEqual(self.auth.read_bytes(), original)

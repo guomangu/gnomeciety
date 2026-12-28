@@ -21,3 +21,7 @@ local, qui contient le compte, l’adresse et le chemin de l’identité.
 Sur refus, aucun argument et un code court sur stderr. Vérifier avec
 `cargo test --frozen`, `cargo fmt --check` et
 `cargo clippy --all-targets --frozen -- -D warnings`.
+
+Le transport de `pair.request` exige le mode de contrôle, un LAN et une
+permission existante de lecture des bureaux ou du catalogue. Cette opération
+ne peut pas être ajoutée à la liste des droits du profil.

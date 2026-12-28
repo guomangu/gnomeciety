@@ -111,6 +111,11 @@ export function pairing(window, refresh, command, host = null) {
             section.sensitive = false;
             const result = group(_('Invitation publique'),
                 _('Transférez le texte puis communiquez séparément les valeurs de vérification par un canal de confiance.'));
+            button(result, _('Envoyer par la connexion déjà autorisée'), async () => {
+                const response = await call('send', {host, invitation: info.invitation});
+                if (response.queued)
+                    toast(_('Invitation déposée pour dix minutes. Ouvrez les accès entrants sur l’autre poste.'));
+            });
             button(result, _('Copier l’invitation'), async () => {
                 dialog.get_clipboard().set(info.invitation);
                 toast(_('Copié'));
@@ -125,16 +130,14 @@ export function pairing(window, refresh, command, host = null) {
 
     async function incoming() {
         const existingGroups = [];
-        const {peers} = await call('list');
+        const {peers, pending = []} = await call('list');
         const section = group(_('Importer une invitation'),
             _('Collez uniquement le texte public. Aucune autorisation avant validation.'));
         const alias = entry(section, _('Alias local du poste émetteur'));
         const input = entry(section, _('Invitation publique'));
-        button(section, _('Examiner sans autoriser'), async () => {
-            const peer = alias.text.trim();
+        async function examine(peer, invitation, token = null) {
             if (!/^[A-Za-z0-9_-]{1,48}$/.test(peer))
                 return toast(_('Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas).'));
-            const invitation = input.text.trim();
             const info = await call('inspect', {invitation});
             section.sensitive = false;
             existingGroups.forEach(item => page.remove(item));
@@ -154,13 +157,22 @@ export function pairing(window, refresh, command, host = null) {
                 const allow = shell?.active ?? false;
                 if (!verifyInvitation(info, address, first, second, allow))
                     return toast(_('Vérifiez adresse, empreintes et consentement Waypipe.'));
-                await save('accept', {peer, invitation, source: address,
+                await save('accept', {peer, invitation, token, source: address,
                     control_fingerprint: first, waypipe_fingerprint: second,
                     allow_shell: allow, permissions: selected()});
             });
             verify.set_header_suffix(new Gtk.Image({icon_name: 'security-high-symbolic'}));
             source.grab_focus();
-        });
+        }
+        button(section, _('Examiner sans autoriser'), () => examine(alias.text.trim(), input.text.trim()));
+        for (const request of pending) {
+            const received = group(_('Invitation reçue') + ' · ' + request.peer);
+            existingGroups.push(received);
+            button(received, _('Examiner sans autoriser'), () =>
+                examine(request.peer, request.invitation, request.token));
+            button(received, _('Refuser'), () =>
+                save('dismiss', {peer: request.peer, token: request.token}), 'destructive-action');
+        }
         for (const [peer, grants] of Object.entries(peers)) {
             const rights = group(peer, _('Désactiver le lancement retire la clé Waypipe gérée. Vérifiez séparément les autres accès SSH.'));
             existingGroups.push(rights);

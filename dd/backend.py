@@ -13,7 +13,7 @@ import sys
 import threading
 
 from gi.repository import Gio, GLib
-from . import core
+from . import core, inbox
 
 LIMIT = 1024 * 1024
 APPS = {
@@ -110,8 +110,12 @@ def _dispatch(q):
     permissions = core.peer_permissions()
     if op in ('hello', 'status'):
         from . import __version__
-        return {'version': __version__, 'capabilities': sorted(set(permissions) & {
-            'catalog.list', 'workspaces.list', 'workspace.activate', 'app.prepare'})}
+        grants = set(permissions) & {'catalog.list', 'workspaces.list', 'workspace.activate', 'app.prepare'}
+        if inbox.eligible(permissions):
+            grants.add('pair.request')
+        return {'version': __version__, 'capabilities': sorted(grants)}
+    if op == 'pair.request':
+        return inbox.receive(q['invitation'])
     if op not in permissions:
         raise ValueError('DENIED')
     if op == 'catalog.list':
@@ -301,13 +305,18 @@ def call(host_id, request):
     core.validate(request)
     h = core.hosts().get(host_id)
     op = request['op']
-    if not h or (op not in ('hello', 'status') and op not in h['permissions']):
+    if op == 'pair.request' and (not h or h.get('wan_enabled') or h.get('simulated')
+                                 or not inbox.eligible(h['permissions'])):
+        raise ValueError('DENIED')
+    if not h or (op not in ('hello', 'status', 'pair.request') and op not in h['permissions']):
         raise ValueError('DENIED')
     if op == "view.open":
         if not request.get("source") or h.get("validated_source") != request["source"]:
             raise ValueError("CAPTURE_LOOP")
         if request.get("mode") not in ("moonlight", "remmina"):
             raise ValueError("DENIED")
+    if op == 'app.prepare' and request['app'] not in APPS:
+        raise ValueError('UNSUPPORTED_APP')
     if h.get('simulated'):
         if op == 'view.open':
             return {'ok': True, 'viewId': 'sim-' + request['id'], 'simulated': True}
@@ -321,6 +330,8 @@ def call(host_id, request):
         ticket = response.get('ticket')
         if not isinstance(ticket, str) or not re.fullmatch('[0-9a-f]{64}', ticket):
             raise ValueError('INVALID_MESSAGE')
+        if core.hosts().get(host_id) != h:
+            raise ValueError('DENIED')
         cmd = ['waypipe']
         if request['app'] == 'steam.desktop':
             cmd.append('--xwls')

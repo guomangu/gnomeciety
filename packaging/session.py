@@ -22,6 +22,13 @@ def scenario():
         assert {row[0] for row in hosts} == {"acer", "dell"}
         assert all("route:simulation" in row[3] for row in hosts)
         assert cli("apps", "list", "acer", "--filter", "calc")["apps"]
+        launch = cli("launch", "acer", "org.gnome.Calculator.desktop")["operation"]
+        for _ in range(30):
+            result = cli("status", launch)
+            if result["state"] != "PENDING":
+                break
+            time.sleep(.05)
+        assert result == {"state": "DONE", "detail": "SIMULATED"}, result
         before = cli("workspaces", "list", "acer")
         args = ["activate", "acer", before["session"], "w2", str(before["revision"]),
                 "--request-id", "session-test"]
@@ -41,7 +48,7 @@ def scenario():
         back = json.loads(subprocess.check_output(
             [binary, "switch", "acer", "1", "--apply"], input="oui\n", text=True, timeout=10))
         assert back["route"] == "simulation" and back["state"] == "VERIFIED" and back["active"] == 1
-        print("Bus privé, CLI, catalogue et activation simulée vérifiés")
+        print("Bus privé, CLI, catalogue, lancement et activation simulés vérifiés")
     finally:
         daemon.terminate()
         try:
