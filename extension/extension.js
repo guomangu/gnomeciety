@@ -32,6 +32,8 @@ function label(menu, text) {
 }
 
 export default class Computers extends Extension {
+    returns = new Map();
+
     enable() {
         try {
             this._start();
@@ -82,6 +84,10 @@ export default class Computers extends Extension {
             });
         this.watch = Gio.bus_watch_name(Gio.BusType.SESSION, bus, Gio.BusNameWatcherFlags.NONE,
             () => this.refresh(), () => {
+                this.generation = null;
+                this.cancel.cancel();
+                this.cancel = new Gio.Cancellable();
+                this.returns.clear();
                 this.list.removeAll();
                 this.status.text = _('Compagnon indisponible');
                 this.resetOperations();
@@ -130,24 +136,37 @@ export default class Computers extends Extension {
         if (op.method === 'ActivateWorkspace') {
             const [host, session, target] = op.values;
             this.call('ListWorkspaces', '(s)', [host], (current, revision, cards) => {
-                const verified = current === session && cards.some(
+                const verified = current === session && cards.filter(row => row[2]).length === 1 && cards.some(
                     ([key, , active]) => key === target && active);
+                if (ok && verified && op.source && cards.some(([key]) => key === op.source) &&
+                    this.returns.get(host) === op.pendingReturn) {
+                    this.returns.set(host, {session, source: op.source, target, revision});
+                }
+                if (this.returns.get(host) === op.pendingReturn)
+                    this.returns.delete(host);
                 const message = !ok ? result : verified
                     ? _('Bureau actif confirmé') : _('Activation non confirmée');
                 this.status.text = message;
                 op.render?.(current, revision, cards);
                 Main.notify(_('Ordinateurs'), host + ' · ' + message);
-            }, () => Main.notify(_('Ordinateurs'), host + ' · ' +
-                (ok ? _('Activation non confirmée') : result)));
+            }, () => {
+                if (this.returns.get(host) === op.pendingReturn)
+                    this.returns.delete(host);
+                Main.notify(_('Ordinateurs'), host + ' · ' +
+                    (ok ? _('Activation non confirmée') : result));
+            });
         } else if (!ok) {
             Main.notify(_('Ordinateurs'), result);
         }
     }
 
-    run(method, signature, values, render = null) {
+    run(method, signature, values, render = null, source = null) {
+        const pendingReturn = {pending: true};
+        if (source)
+            this.returns.set(values[0], pendingReturn);
         this.status.text = _('Demande en cours…');
         this.call(method, signature, [...values, GLib.uuid_string_random()], id => {
-            const op = {method, values, render};
+            const op = {method, values, render, source, pendingReturn};
             this.operations.set(id, op);
             // Recover a missed signal without repeating the operation.
             op.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, method === 'Launch' ? 95 : 15, () => {
@@ -157,7 +176,11 @@ export default class Computers extends Extension {
                 () => this.finish(id, 'UNKNOWN_OUTCOME', ''));
                 return GLib.SOURCE_REMOVE;
             });
-        }, () => Main.notify(_('Ordinateurs'), this.status.text));
+        }, () => {
+            if (this.returns.get(values[0]) === pendingReturn)
+                this.returns.delete(values[0]);
+            Main.notify(_('Ordinateurs'), this.status.text);
+        });
     }
 
     refresh() {
@@ -165,6 +188,11 @@ export default class Computers extends Extension {
         this.call('GetSnapshot', '(t)', [0], (_revision, hosts) => {
             if (generation !== this.generation)
                 return;
+            for (const host of this.returns.keys()) {
+                if (!hosts.some(([key, , , rights]) => key === host &&
+                    rights.includes('workspaces.list') && rights.includes('workspace.activate')))
+                    this.returns.delete(host);
+            }
             this.list.removeAll();
             this.status.text = hosts.length ? _('Ordinateurs') : _('Aucun hôte configuré');
             for (const [id, name, state, permissions] of hosts) {
@@ -209,12 +237,16 @@ export default class Computers extends Extension {
                             const canChange = permissions.includes('workspace.activate');
                             if (!canChange)
                                 label(results, _('Lecture seule'));
-                            for (const [key, text, active, count] of cards) {
-                                const title = `${clean(text)} · ${count} ${_('fenêtre(s)')}`;
-                                if (active || !canChange) {
-                                    label(results, active ? title + ' · ' + _('actif') : title);
-                                    continue;
-                                }
+                            const activeCards = cards.filter(card => card[2]);
+                            const source = activeCards.length === 1 ? activeCards[0][0] : null;
+                            const previous = this.returns.get(id);
+                            const origin = cards.find(card => card[0] === previous?.source);
+                            const canReturn = canChange && origin && previous.session === session &&
+                                previous.target === source;
+                            if (!canReturn && !previous?.pending)
+                                this.returns.delete(id);
+
+                            const choose = (title, key, text, returning) => {
                                 results.addMenuItem(new NavigationItem(title, () => {
                                     if (!ready())
                                         return;
@@ -222,14 +254,50 @@ export default class Computers extends Extension {
                                     label(results, _('Ce changement peut masquer Remmina.'));
                                     const cancel = new NavigationItem(_('Annuler'), () => load(false));
                                     results.addMenuItem(cancel);
+                                    let submitted = false;
                                     results.addMenuItem(new NavigationItem(_('Activer ce bureau'), () => {
-                                        if (!ready())
+                                        if (submitted || !ready())
                                             return;
-                                        this.run('ActivateWorkspace', '(sssts)',
-                                            [id, session, key, revision], render);
+                                        submitted = true;
+                                        const stale = () => {
+                                            if (!ready())
+                                                return;
+                                            this.returns.delete(id);
+                                            label(results, _('Bureaux ou droits modifiés. Rechargez la liste.'));
+                                        };
+                                        label(results, _('Chargement…'));
+                                        this.call('GetSnapshot', '(t)', [0], (_rev, hosts) => {
+                                            if (!ready())
+                                                return;
+                                            const rights = hosts.find(row => row[0] === id)?.[3];
+                                            if (!rights?.includes('workspaces.list') ||
+                                                !rights.includes('workspace.activate'))
+                                                return stale();
+                                            this.call('ListWorkspaces', '(s)', [id], (sid, rev, rows) => {
+                                                if (!ready())
+                                                    return;
+                                                const active = rows.filter(row => row[2]);
+                                                if (sid !== session || rev !== revision || active.length !== 1 ||
+                                                    active[0][0] !== source || !rows.some(row => row[0] === key && !row[2]) ||
+                                                    (returning && this.returns.get(id) !== previous))
+                                                    return stale();
+                                                this.returns.delete(id);
+                                                this.run('ActivateWorkspace', '(sssts)',
+                                                    [id, session, key, revision], render, returning ? null : source);
+                                            }, stale);
+                                        }, stale);
                                     }));
                                     cancel.grab_key_focus();
                                 }));
+                            };
+                            if (canReturn)
+                                choose(_('Revenir au bureau précédent'), origin[0], origin[1], true);
+                            for (const [key, text, active, count] of cards) {
+                                const title = `${clean(text)} · ${count} ${_('fenêtre(s)')}`;
+                                if (active || !canChange || !source)
+                                    label(results, active ? title + ' · ' + _('actif') : title);
+                                else
+                                    choose(title, key, text, canReturn && key === origin[0]);
                             }
                         };
                         this.call('ListWorkspaces', '(s)', [id], render, ready);
@@ -272,6 +340,7 @@ export default class Computers extends Extension {
 
     disable() {
         this.cancel?.cancel();
+        this.returns.clear();
         this.resetOperations();
         if (this.watch)
             Gio.bus_unwatch_name(this.watch);

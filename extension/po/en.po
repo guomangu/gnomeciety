@@ -344,3 +344,9 @@ msgstr "Choose separate keys for control and Waypipe."
 
 msgid "Vérifiez la source isolée (256 caractères maximum)."
 msgstr "Check the isolated source (up to 256 characters)."
+
+msgid "Revenir au bureau précédent"
+msgstr "Return to previous workspace"
+
+msgid "Bureaux ou droits modifiés. Rechargez la liste."
+msgstr "Workspaces or permissions changed. Reload the list."
