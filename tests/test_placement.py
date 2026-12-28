@@ -38,6 +38,16 @@ for (const side of ['left', 'right', 'top', 'bottom']) {
 }
 """)
 
+    def test_physical_units(self):
+        self.simulate("""
+const input = state();
+input[3]['layout-mode'] = new GLib.Variant('u', 2);
+input[2][1][0] = 1920;
+input[2][2][0] = 2640;
+const result = apply(input, 'right');
+check(result[2][0] === 2640, 'physical width must ignore scale');
+""")
+
     def test_ambiguous_and_invalid_layouts(self):
         self.simulate("""
 function reject(label, mutate) {
@@ -47,6 +57,8 @@ function reject(label, mutate) {
     catch (error) { if (error instanceof Error) return; throw error; }
     throw new Error('accepted ' + label);
 }
+reject('disconnected', s => s[2][1][0] += 1);
+reject('overlap', s => s[2][1][0] -= 1);
 reject('mirror', s => s[2][0][5].push(s[2][1][5][0]));
 reject('two virtual displays', s => {
     s[1][1][0][0] = 'Meta-2';
