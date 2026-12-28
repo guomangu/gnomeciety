@@ -1,6 +1,7 @@
 """Read-only host checks. The default never opens a connection to a peer."""
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import subprocess
@@ -24,6 +25,8 @@ def known_host(address):
 
 def inspect(host_id, connect=False):
     result = {"schema": 1, "peer": "not_contacted", "checks": {}, "ready": False}
+    if connect:
+        result["peer_version"] = None
     try:
         host = core.hosts().get(host_id)
     except (ValueError, OSError):
@@ -67,6 +70,9 @@ def inspect(host_id, connect=False):
     except (ValueError, OSError, subprocess.SubprocessError, TimeoutError) as exc:
         code = str(exc)
         return dict(result, peer="failed", error=code if code in ERRORS else "UNKNOWN_OUTCOME")
+    version = response.get("version")
+    if isinstance(version, str) and re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,3}){2}", version):
+        result["peer_version"] = version
     missing = sorted(requested.difference(caps))
     result.update(peer="simulated" if simulated else "responded",
                   effective=sorted(requested.intersection(caps)), missing=missing)

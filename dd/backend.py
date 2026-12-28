@@ -109,7 +109,8 @@ def _dispatch(q):
     op = q['op']
     permissions = core.peer_permissions()
     if op in ('hello', 'status'):
-        return {'capabilities': sorted(set(permissions) & {
+        from . import __version__
+        return {'version': __version__, 'capabilities': sorted(set(permissions) & {
             'catalog.list', 'workspaces.list', 'workspace.activate', 'app.prepare'})}
     if op not in permissions:
         raise ValueError('DENIED')
