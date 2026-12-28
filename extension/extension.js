@@ -125,7 +125,12 @@ class ScrollSection extends PopupMenu.PopupMenuSection {
         // At the ends let the surrounding menu move focus out of this section.
         if (!rows[next] || index === next)
             return Clutter.EVENT_PROPAGATE;
-        rows[next].grab_key_focus();
+        this.keyboardTarget = rows[next];
+        try {
+            this.keyboardTarget.grab_key_focus();
+        } finally {
+            this.keyboardTarget = null;
+        }
         return Clutter.EVENT_STOP;
     }
 
@@ -134,6 +139,12 @@ class ScrollSection extends PopupMenu.PopupMenuSection {
         this.rows.splice(position ?? this.rows.length, 0, item);
         item.connect('key-focus-in', () => {
             this.focused = item;
+            // GNOME also grabs key focus when the pointer enters a row.
+            // Revealing a clipped row then moves the next row under the pointer.
+            const event = Clutter.get_current_event?.();
+            if (this.keyboardTarget !== item &&
+                (event ? event.type() !== Clutter.EventType.KEY_PRESS : item.hover))
+                return;
             const box = item.get_allocation_box();
             this.actor.vadjustment.clamp_page(box.y1, box.y2);
         });
