@@ -30,6 +30,7 @@ def parser():
         return p
 
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
+    command("suggest-interface", "address")
     p = command("doctor")
     p.add_argument("--json", action="store_true")
     p.add_argument("--bridge", action="store_true", help="Interroger le pont GNOME local en lecture seule")
@@ -115,6 +116,9 @@ def run(a):
         from . import pairing
         payload = {} if a.action == "list" else read_profile(sys.stdin.buffer)
         return pairing.run(a.action, payload)
+    if a.cmd == "suggest-interface":
+        from .doctor import direct_interface
+        return {"interface": direct_interface(a.address)}
     if a.cmd == "identity":
         from .identity import report
         return report()

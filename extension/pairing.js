@@ -2,6 +2,10 @@ import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import {gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+export function validAlias(text) {
+    return /^[A-Za-z0-9_][A-Za-z0-9_-]{0,47}$/.test(text);
+}
+
 export function verifyInvitation(info, source, control, waypipe, allowShell) {
     return Boolean(source && control && source === info.source && control === info.control_fingerprint &&
         (info.waypipe_fingerprint
@@ -156,8 +160,8 @@ export function pairing(window, refresh, command, host = null, device = null, ex
         const alias = entry(section, _('Alias local du poste émetteur'));
         const input = entry(section, _('Invitation publique'));
         async function examine(peer, invitation, token = null) {
-            if (!/^[A-Za-z0-9_-]{1,48}$/.test(peer))
-                return toast(_('Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas).'));
+            if (!validAlias(peer))
+                return toast(_('Alias de 1 à 48 lettres ASCII, chiffres, tirets ou tirets bas, sans tiret initial.'));
             const info = await call('inspect', {invitation});
             section.sensitive = false;
             existingGroups.forEach(item => page.remove(item));

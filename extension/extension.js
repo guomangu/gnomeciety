@@ -44,6 +44,40 @@ const NavigationItem = GObject.registerClass(class NavigationItem extends PopupM
     }
 });
 
+// The Shell submenu decides whether to scroll before the asynchronous reply.
+// Keep its actions fixed while the result section handles its own overflow.
+class ScrollSection extends PopupMenu.PopupMenuSection {
+    constructor(fraction) {
+        super();
+        const viewport = new St.ScrollView({child: this.box, overlay_scrollbars: false,
+            enable_mouse_scrolling: true, enable_touch_scrolling: true});
+        this.actor = viewport;
+        viewport._delegate = this;
+        viewport.set_policy(St.PolicyType.NEVER, St.PolicyType.AUTOMATIC);
+        const resize = () => {
+            const monitor = Main.layoutManager?.primaryMonitor;
+            const scale = monitor ? St.ThemeContext.get_for_stage(global.stage).scale_factor : 1;
+            const height = Math.floor((monitor?.height ?? 900) * fraction / scale);
+            viewport.set_style('max-height: ' + Math.max(80, height) + 'px;');
+        };
+        resize();
+        viewport.connect('map', resize);
+    }
+
+    addMenuItem(item, position) {
+        super.addMenuItem(item, position);
+        item.connect('key-focus-in', () => {
+            const box = item.get_allocation_box();
+            this.actor.vadjustment.clamp_page(box.y1, box.y2);
+        });
+    }
+
+    removeAll() {
+        this.actor.vadjustment.value = 0;
+        super.removeAll();
+    }
+}
+
 function label(menu, text) {
     const row = new PopupMenu.PopupMenuItem(text, {reactive: false, can_focus: false});
     menu.addMenuItem(row);
@@ -161,7 +195,7 @@ export default class Computers extends Extension {
                 } catch (error) {
                     const code = Gio.DBusError.get_remote_error(error)?.split('.').pop() ?? 'UNKNOWN_OUTCOME';
                     if (method !== 'ListWorkspaces' || !this.mode.state)
-                        this.status.text = method === 'ListWorkspaces' ? this.accessMessage(code) : clean(code);
+                        this.status.text = method === 'ListWorkspaces' ? this.accessMessage(code) : describeError(new Error(code), _);
                     onError?.(code);
                     return;
                 }
@@ -192,7 +226,7 @@ export default class Computers extends Extension {
         this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
             this.settings.get_boolean('hybrid-mode'));
         menu.addMenuItem(this.mode);
-        this.imported = new PopupMenu.PopupMenuSection();
+        this.imported = new ScrollSection(0.22);
         menu.addMenuItem(this.imported);
         this.mode.connect('toggled', (_row, enabled) => {
             this.settings.set_boolean('hybrid-mode', enabled);
@@ -306,7 +340,7 @@ export default class Computers extends Extension {
             SESSION_BUS_UNAVAILABLE: _('Ouvrez la session GNOME distante.'),
             BRIDGE_UNAVAILABLE: _('Activez Ordinateurs sur le poste distant.'),
             DENIED: _('Autorisez le partage des bureaux sur le poste distant.'),
-        })[code] ?? _('Connexion indisponible');
+        })[code] ?? (code ? describeError(new Error(code), _) : _('Connexion indisponible'));
     }
 
     updateShortcuts() {
@@ -541,7 +575,8 @@ export default class Computers extends Extension {
                 const sub = new PopupMenu.PopupSubMenuMenuItem(title);
                 this.list.addMenuItem(sub);
                 const menu = sub.menu;
-                const results = new PopupMenu.PopupMenuSection();
+                const results = new ScrollSection(this.mode.state ? 0.30 : 0.46);
+                const pages = [];
                 let current;
                 const load = (apps, cursor = '', destination = null) => {
                     current = {};
@@ -558,12 +593,17 @@ export default class Computers extends Extension {
                         this.call('ListApps', '(sss)', [id, '', cursor], (items, next) => {
                             if (!ready())
                                 return;
+                            if (pages.length)
+                                results.addMenuItem(new NavigationItem(_('Page précédente'), () =>
+                                    load(true, pages.pop())));
                             if (!items.length)
                                 label(results, _('Aucune application'));
+                            if (!permissions.includes('app.prepare') && items.length)
+                                results.addAction(_('Configurer le lancement Waypipe…'), () => this.openPreferences());
                             for (const [app, text] of items) {
                                 const supported = ['org.gnome.Calculator.desktop', 'steam.desktop'].includes(app);
                                 if (!permissions.includes('app.prepare') || !supported) {
-                                    label(results, clean(text) + (supported ? '' : ' · ' + _('Catalogue uniquement')));
+                                    label(results, clean(text) + ' · ' + _('Catalogue uniquement'));
                                     continue;
                                 }
                                 results.addMenuItem(new NavigationItem(clean(text), () => {
@@ -573,7 +613,9 @@ export default class Computers extends Extension {
                                     label(results, clean(text) + ' · ' + clean(id));
                                     label(results, 'Waypipe · ' + clean(route) + ' · ' + clean(profile));
                                     label(results, _('Une coupure peut fermer la fenêtre et perdre les modifications.'));
-                                    results.addMenuItem(new NavigationItem(_('Annuler'), () => load(true, cursor)));
+                                    const cancel = new NavigationItem(_('Annuler'), () => load(true, cursor));
+                                    results.addMenuItem(cancel);
+                                    cancel.grab_key_focus();
                                     let sent = false;
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => {
                                         if (sent || !ready())
@@ -593,8 +635,16 @@ export default class Computers extends Extension {
                                 }));
                             }
                             if (next)
-                                results.addMenuItem(new NavigationItem(_('Page suivante'), () => load(true, next)));
-                        }, ready);
+                                results.addMenuItem(new NavigationItem(_('Page suivante'), () => {
+                                    pages.push(cursor);
+                                    load(true, next);
+                                }));
+                        }, code => {
+                            if (ready()) {
+                                label(results, describeError(new Error(code), _));
+                                results.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
+                            }
+                        });
                     } else {
                         const render = (session, revision, cards) => {
                             if (!ready())
@@ -688,7 +738,10 @@ export default class Computers extends Extension {
                 for (const [text, apps] of [[_('Applications'), true], [_('Bureaux'), false]]) {
                     if (!permissions.includes(apps ? 'catalog.list' : 'workspaces.list'))
                         continue;
-                    const item = new NavigationItem(text, () => load(apps));
+                    const item = new NavigationItem(text, () => {
+                        pages.length = 0;
+                        load(apps);
+                    });
                     menu.addMenuItem(item);
                 }
                 if (permissions.includes('app.prepare')) {

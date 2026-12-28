@@ -93,6 +93,8 @@ class ConsentTest(unittest.TestCase):
         source = (ROOT / "extension/pairing.js").read_text()
         body = "\n".join(line for line in source.splitlines() if not line.startswith("import "))
         test = """
+if (validAlias('-dell') || validAlias('a'.repeat(49)) || !validAlias('dell-1'))
+    throw new Error('Alias');
 const identity = {addresses: [
     {interface: 'eth0', address: '192.168.250.1'},
     {interface: 'wifi', address: '10.0.0.1'},

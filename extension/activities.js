@@ -50,10 +50,17 @@ export class Activities {
             return;
         let rows = 0;
         for (const entry of auto.entries.values()) {
-            if (!entry.data)
-                continue;
-            const {session, cards} = entry.data;
             const name = this.clean(entry.name);
+            if (!entry.data) {
+                const message = entry.loading ? _('Connexion…') : this.shell.accessMessage(entry.error);
+                const row = new St.Label({style_class: 'dd-host', text: name + '\n' + message});
+                row.clutter_text.line_wrap = true;
+                row.clutter_text.ellipsize = 0;
+                this.list.add_child(row);
+                rows++;
+                continue;
+            }
+            const {session, cards} = entry.data;
             this.list.add_child(new St.Label({style_class: 'dd-host',
                 text: name + (entry.activate ? '' : ' · ' + _('Lecture seule'))}));
             rows++;

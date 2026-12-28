@@ -794,3 +794,60 @@ msgstr "Layout unavailable"
 
 msgid "Ouvrez Écrans dans les paramètres GNOME."
 msgstr "Open Displays in GNOME Settings."
+
+msgid "Vérifiez les prérequis de connexion."
+msgstr "Check the connection requirements."
+
+msgid "Vérifiez le compagnon et l’extension sur les deux postes."
+msgstr "Check the companion and extension on both computers."
+
+msgid "Résultat inconnu. Vérifiez le poste distant avant de réessayer."
+msgstr "Outcome unknown. Check the remote computer before trying again."
+
+msgid "Réponse du compagnon invalide. Vérifiez les versions installées."
+msgstr "Invalid companion response. Check the installed versions."
+
+msgid "Page précédente"
+msgstr "Previous page"
+
+msgid "Configurer le lancement Waypipe…"
+msgstr "Set up Waypipe launching…"
+
+msgid "Décochez « Lancer des applications », enregistrez puis créez une invitation avec Waypipe."
+msgstr "Uncheck Launch applications, save and create an invitation with Waypipe."
+
+msgid "Pour changer de bureau, cochez aussi « Lister les bureaux »."
+msgstr "To switch workspaces, also select List workspaces."
+
+msgid "Nom affiché · identifiant si vide"
+msgstr "Display name · defaults to identifier"
+
+msgid "Interface locale · automatique si vide"
+msgstr "Local interface · automatic if blank"
+
+msgid "Alias de 1 à 48 lettres ASCII, chiffres, tirets ou tirets bas, sans tiret initial."
+msgstr "Use 1 to 48 ASCII letters, digits, hyphens or underscores. A hyphen cannot be first."
+
+msgid "Pour ajouter Waypipe, enregistrez le profil puis choisissez « Créer une invitation »."
+msgstr "To add Waypipe, save the profile and choose Create an invitation."
+
+msgid "Diagnostic avancé"
+msgstr "Advanced diagnostics"
+
+msgid "Vérifiez l’empreinte du serveur dans Réglages avant de vous connecter."
+msgstr "Verify the server fingerprint in Settings before connecting."
+
+msgid "Installez le client OpenSSH sur ce poste."
+msgstr "Install the OpenSSH client on this computer."
+
+msgid "Consultez le diagnostic avancé."
+msgstr "See advanced diagnostics."
+
+msgid "Détails de la connexion"
+msgstr "Connection details"
+
+msgid "Version locale"
+msgstr "Local version"
+
+msgid "Modifier le profil"
+msgstr "Edit profile"

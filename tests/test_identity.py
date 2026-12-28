@@ -20,6 +20,22 @@ def interface(name, *addresses):
         dict(family="inet", local=ip, scope="global") for ip in addresses])
 
 
+class DirectInterface(unittest.TestCase):
+    def test_direct_route_only(self):
+        from dd.doctor import direct_interface
+        with patch("dd.doctor.probe") as probe:
+            for value in ("192.0.2.1", "127.0.0.1", "bad", "::1", "8.8.8.8"):
+                self.assertIsNone(direct_interface(value))
+            probe.assert_not_called()
+            for rows in ([], [{"dev":"lo"}], [{"dev":"eth0", "gateway":"10.0.0.1"}],
+                         [{"dev":"eth0"}, {"dev":"eth1"}], [{"dev":"eth0", "type":"local"}]):
+                probe.return_value = json.dumps(rows)
+                self.assertIsNone(direct_interface("10.0.0.2"))
+            probe.return_value = '[{"dev":"eth0"}]'
+            self.assertEqual(direct_interface("10.0.0.2"), "eth0")
+            probe.assert_called_with("ip", "-j", "route", "get", "10.0.0.2")
+
+
 class Identity(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.object(identity.socket, "gethostname", return_value="test-pc"))

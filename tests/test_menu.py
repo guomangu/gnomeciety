@@ -18,6 +18,52 @@ results = shell.list.items[0].menu.items.find(row => row instanceof Menu);
 check(!results.find('Annuler') && sent === 1, 'obsolete session offered');
 """)
 
+    def test_catalog_guidance(self):
+        self.run_menu(SCENARIO + """
+const prior = shell.call;
+let failure = false;
+shell.call = (method, sig, args, reply, fail) => {
+    if (method !== 'ListApps') return prior(method, sig, args, reply);
+    if (failure) return fail('CONTROL_KEY_MISSING');
+    reply([['org.gnome.Calculator.desktop', 'Calculator']], '');
+};
+shell.refresh();
+menu = shell.list.items[0].menu;
+results = menu.items.find(row => row instanceof Menu);
+menu.find('Applications').activate();
+check(results.find('Configurer le lancement') && results.find('Catalogue uniquement'), 'no guidance');
+failure = true;
+menu.find('Applications').activate();
+check(results.find('clé privée') && results.find('Gérer les ordinateurs'), 'error lost');
+check(shell.accessMessage('CONTROL_KEY_MISSING').includes('clé privée'), 'wrong message');
+""")
+
+    def test_scroll_catalog(self):
+        self.run_menu(SCENARIO + """
+const prior = shell.call;
+shell.call = (method, sig, args, reply) => {
+    if (method !== 'ListApps') return prior(method, sig, args, reply);
+    if (args[2]) return reply([['steam.desktop','Steam']], '');
+    reply(Array.from({length:100}, (_,i)=> ['other.desktop','Row '+i]), '100');
+};
+shell.refresh();
+menu = shell.list.items[0].menu;
+results = menu.items.find(row => row instanceof Menu);
+menu.find('Applications').activate();
+const viewport = results.actor;
+check(viewport.policy.join() === '0,1' && viewport.style.includes('max-height'), 'overflow');
+check(results.find('Row 99') && viewport.enable_touch_scrolling, 'missing rows');
+const next = results.find('Page suivante');
+next.get_allocation_box = () => ({y1:3000,y2:3030});
+next['key-focus-in']();
+check(viewport.vadjustment.focus.join() === '3000,3030', 'keyboard');
+viewport.vadjustment.value = 2500;
+next.activate();
+check(viewport.vadjustment.value === 0 && results.find('Steam'), 'reset page');
+results.find('Page précédente').activate();
+check(results.find('Row 99') && !results.find('Page précédente'), 'previous page');
+""")
+
     def test_panel_return(self):
         self.run_menu(SCENARIO + """
 check(shell.returnLabel.visible && shell.returnLabel.text.includes('acer'), 'missing shortcut');
@@ -87,7 +133,13 @@ let vanish;
 Main.panel = {addToStatusArea() {}};
 const PanelMenu = {Button: class {menu = new Menu(); add_child() {}}};
 const Clutter = {ActorAlign: {CENTER: 0}};
-const St = {Icon: class {}, Label: class {}, BoxLayout: class {add_child() {}}};
+const St = {PolicyType: {NEVER: 0, AUTOMATIC: 1}, ScrollView: class {
+    constructor(props) { Object.assign(this, props); }
+    vadjustment = {clamp_page(a, b) { this.focus = [a,b]; }};
+    set_policy(x, y) { this.policy = [x,y]; }
+    set_style(style) { this.style = style; }
+    connect() {}
+}, Icon: class {}, Label: class {}, BoxLayout: class {add_child() {}}};
 const Gio = {
     Cancellable: class {cancel() {} is_cancelled() {return false;}},
     DBus: {session: {signal_subscribe() {}}},

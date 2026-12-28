@@ -107,6 +107,27 @@ def link(interface, root=Path("/sys/class/net")):
             "speed_mbps": speed if speed and speed > 0 else None}
 
 
+def direct_interface(address):
+    """Only suggest a single, directly connected private route. Never contact a peer."""
+    try:
+        ip = ipaddress.IPv4Address(address)
+        if not any(ip in ipaddress.ip_network(block) for block in
+                   ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+            return None
+        rows = json.loads(probe("ip", "-j", "route", "get", str(ip)))
+        if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+            return None
+        row = rows[0]
+        device = row.get("dev")
+        if ("gateway" in row or "via" in row or row.get("type", "unicast") != "unicast"
+                or device == "lo" or not isinstance(device, str)
+                or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}", device)):
+            return None
+        return device
+    except (ValueError, TypeError):
+        return None
+
+
 def route(address, interface):
     ip = ipaddress.ip_address(address)
     if not (ip.is_private or ip in ipaddress.ip_network("100.64.0.0/10")):

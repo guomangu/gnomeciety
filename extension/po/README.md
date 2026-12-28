@@ -5,3 +5,5 @@ Les chaînes source sont en français. Vérifier avec `msgfmt --check en.po -o /
 Depuis la racine, contrôler la couverture des modules de l’assistant et du menu avec
 `xgettext --language=JavaScript --from-code=UTF-8 -k_ -o build/messages.pot extension/*.js`
 puis `msgcmp extension/po/en.po build/messages.pot`.
+
+Les appels de traduction de `errors.js` sont partagés entre les processus Shell et préférences. Inclure tous les modules JS lors de la vérification des chaînes avec xgettext et msgcmp.

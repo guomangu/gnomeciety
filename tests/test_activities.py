@@ -42,6 +42,7 @@ if (layout(mirror).length) throw Error('removed output');
         self.run_module("activities.js", """
 class Actor {
     children = [];
+    clutter_text = {};
     constructor(props) { Object.assign(this, props); }
     set_policy() {}
     set_child() {}
@@ -67,6 +68,18 @@ const entry = {id:'acer',name:'Acer',activate:true,
 const shell = {mode:{state:true},auto:{entries:new Map([['acer',entry]])},
     button:{menu:{open:()=>opened++}},refresh(){},pollImports(){},endPoll(){}};
 const view = new Activities(shell, s=>s);
+const data = entry.data;
+entry.data = null;
+entry.loading = true;
+shell.accessMessage = code => code;
+Main.overview.showing();
+if (!view.list.children[0].text.includes('Connexion')) throw Error('loading');
+entry.loading = false;
+entry.error = 'HOST_OFFLINE';
+view.draw();
+if (view.list.children.length !== 1 || !view.list.children[0].text.includes('HOST_OFFLINE') ||
+    view.list.children[0].clicked) throw Error('offline');
+entry.data = data;
 Main.overview.showing();
 if (!view.scroll.visible || view.list.children[1].reactive) throw Error('active');
 view.list.children[2].clicked();

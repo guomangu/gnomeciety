@@ -16,3 +16,5 @@ La version 0.6.0 vérifie aussi la présence des commandes pair, trust et
 waypipe-check. Le scénario check-session contrôle un lancement simulé.
 Les modules JS de l’assistant et des bureaux hybrides sont inclus dans
 le ZIP et le RPM, les modules Python dans le RPM.
+
+Les listes défilantes, les cartes Activités, la feuille de style et le guide de placement sont distribués dans les deux archives. Le RPM fournit aussi la commande de suggestion d’interface utilisée pour la création du profil.

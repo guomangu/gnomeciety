@@ -1,4 +1,4 @@
-# Dell et Acer · passer à la version 0.7.0
+# Dell et Acer · passer à la version 0.7.1
 
 ## Déjà associé ? Mettre à jour le Dell uniquement
 
@@ -38,6 +38,12 @@ Sur le Dell, vérifier l’apparition d’un rectangle supplémentaire. Depuis *
 
 Références consultées le 28 décembre 2026 pour GNOME 51.2 — [réglage des écrans](https://help.gnome.org/gnome-help/display-dual-monitors.html), [interface Mutter](https://github.com/GNOME/mutter/blob/main/data/dbus-interfaces/org.gnome.Mutter.DisplayConfig.xml) et [vue Shell](https://github.com/GNOME/gnome-shell/blob/main/js/ui/layout.js).
 
+## Ajouter un ordinateur et parcourir le catalogue
+
+Pour un nouveau profil sur câble, choisir **Ajouter un ordinateur**. Entrer un alias, l’adresse privée et le compte du poste distant. Laisser le nom vide pour conserver l’alias. Sans interface saisie, le Dell cherche une route locale directe à l’enregistrement. Si la détection échoue, utiliser le nom de l’interface du Dell. Choisir ou créer la clé de contrôle et sélectionner les droits souhaités. Pour ajouter ensuite Waypipe, utiliser **Créer une invitation**.
+
+Dans **Applications**, faire défiler la zone avec la molette ou le pavé tactile. Les contrôles **Page suivante** et **Page précédente** changent de lot de 100. **Catalogue uniquement** indique qu’aucun lancement n’est proposé. Vérifier les permissions avant de modifier les clés. Le détail des contrôles locaux se trouve dans **Diagnostic avancé**.
+
 ## Installer le même RPM sur les deux postes
 
 Depuis le Dell, utiliser le compte personnel pour le transfert. La clé de
@@ -45,7 +51,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.7.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.7.1-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -60,7 +66,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.7.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.7.1-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -142,7 +148,7 @@ cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 unset DD_SIMULATE
 mkdir -p build
 distributed-desktops check-host acer --connect | tee build/controle-060.json
-distributed-desktops waypipe-check acer | tee build/waypipe-070.json
+distributed-desktops waypipe-check acer | tee build/waypipe-071.json
 make check-ui && make check-session
 ```
 

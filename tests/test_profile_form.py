@@ -51,6 +51,24 @@ check(data.control_key === GLib.get_home_dir() + '/control', 'control expansion'
 check(data.waypipe_key === GLib.get_home_dir() + '/waypipe', 'waypipe expansion');
 """)
 
+    def test_guided_lan(self):
+        self.run_js("""
+check(validateProfile('pc', {...profile, permissions:['workspace.activate']}).includes('Lister'), 'dependency');
+for (const permissions of [['workspaces.list'], ['workspaces.list', 'workspace.activate']])
+    check(!validateProfile('pc', {...profile, permissions}), 'valid combination');
+let saved;
+command = async (args, data) => {
+    if (args[0] === 'suggest-interface') return {interface: 'lan0'};
+    saved = data;
+    return {saved: true};
+};
+editor(new Widget(), () => {});
+['pc', '', profile.address, '', profile.user, profile.control_key].forEach((v,i)=>entries[i].text=v);
+await click();
+check(saved.name === 'pc' && saved.interface === 'lan0', 'suggestion lost');
+check(!saved.permissions.length, 'granted rights');
+""")
+
     def test_create_and_edit(self):
         self.run_js("""
 let saved;
@@ -96,6 +114,6 @@ class Entry extends Widget {
     constructor(options) { super(options); entries.push(this); }
 }
 const Adw = {PreferencesDialog: Widget, PreferencesPage: Widget, PreferencesGroup: Widget,
-    SwitchRow: Widget, Toast: Widget, EntryRow: Entry};
+    ActionRow: Widget, SwitchRow: Widget, Toast: Widget, EntryRow: Entry};
 const Gtk = {Button: Widget, Align: {CENTER: 0}};
 """

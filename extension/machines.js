@@ -89,7 +89,7 @@ export function validateProfile(target, data) {
             if (key === 'control_key')
                 return _('Indiquez le chemin de la clé de contrôle.');
             if (data.permissions?.includes('app.prepare'))
-                return _('Le lancement d’applications nécessite une clé Waypipe.');
+                return _('Décochez « Lancer des applications », enregistrez puis créez une invitation avec Waypipe.');
             delete data[key];
             continue;
         }
@@ -103,6 +103,8 @@ export function validateProfile(target, data) {
             return title + ' · ' + _('Choisissez la clé privée, sans extension .pub.');
         data[key] = GLib.canonicalize_filename(path, null).replace(/^\/+/u, '/');
     }
+    if (data.permissions?.includes('workspace.activate') && !data.permissions.includes('workspaces.list'))
+        return _('Pour changer de bureau, cochez aussi « Lister les bureaux ».');
     if (data.control_key === data.waypipe_key)
         return _('Choisissez deux clés distinctes pour le contrôle et Waypipe.');
     if (data.validated_source && !printable(data.validated_source))
@@ -124,9 +126,9 @@ function editor(window, refresh, id = '', host = {}) {
         return row;
     }
     field(network, 'id', _('Identifiant unique'), id).editable = !id;
-    field(network, 'name', _('Nom affiché'));
+    field(network, 'name', id ? _('Nom affiché') : _('Nom affiché · identifiant si vide'));
     field(network, 'address', _('Adresse IPv4 privée'));
-    field(network, 'interface', _('Interface réseau locale'));
+    field(network, 'interface', id ? _('Interface réseau locale') : _('Interface locale · automatique si vide'));
     field(network, 'user', _('Compte SSH distant'));
     const wan = new Adw.SwitchRow({title: _('Réseau privé distant'),
         subtitle: _('Aucune bascule automatique'), active: host.wan_enabled ?? false});
@@ -139,10 +141,7 @@ function editor(window, refresh, id = '', host = {}) {
             (key === 'control_key' ? _('Clé de contrôle') : _('Clé Waypipe'))});
         keys.add(choose);
         choose.connect('clicked', () => {
-            if (input.text.trim()) {
-                dialog.add_toast(new Adw.Toast({title: _('Effacez le champ pour choisir une autre clé.')}));
-                return;
-            }
+            const previous = input.text;
             const picker = new Gtk.FileDialog({title});
             picker.set_initial_folder(Gio.File.new_for_path(GLib.get_home_dir() + '/.ssh'));
             picker.open(dialog.get_root(), null, (fileDialog, result) => {
@@ -152,7 +151,7 @@ function editor(window, refresh, id = '', host = {}) {
                         dialog.add_toast(new Adw.Toast({title: _('Choisissez la clé privée, sans extension .pub.')}));
                         return;
                     }
-                    if (!input.text.trim())
+                    if (input.text === previous)
                         input.text = path;
                 } catch (error) {
                     if (!error.matches?.(Gtk.DialogError, Gtk.DialogError.DISMISSED))
@@ -167,8 +166,8 @@ function editor(window, refresh, id = '', host = {}) {
         keys.add(generate);
         generate.connect('clicked', async () => {
             const target = entries.id.text.trim();
-            if (!/^[A-Za-z0-9_-]{1,48}$/.test(target)) {
-                dialog.add_toast(new Adw.Toast({title: _('Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas).')}));
+            if (!/^[A-Za-z0-9_][A-Za-z0-9_-]{0,47}$/.test(target)) {
+                dialog.add_toast(new Adw.Toast({title: _('Alias de 1 à 48 lettres ASCII, chiffres, tirets ou tirets bas, sans tiret initial.')}));
                 return;
             }
             if (entries.control_key.text.trim()) {
@@ -201,6 +200,15 @@ function editor(window, refresh, id = '', host = {}) {
         grants.add(row);
         switches.set(key, row);
     }
+    const help = new Adw.ActionRow({title: _('Pour ajouter Waypipe, enregistrez le profil puis choisissez « Créer une invitation ».')});
+    grants.add(help);
+    const launch = switches.get('app.prepare');
+    const updateHelp = () => {
+        help.visible = !entries.waypipe_key.text.trim() && !launch.active;
+    };
+    entries.waypipe_key.connect('changed', updateHelp);
+    launch.connect('notify::active', updateHelp);
+    updateHelp();
     field(grants, 'validated_source', _('Source isolée vérifiée (facultatif)'));
     const footer = group(page, '');
     const save = new Gtk.Button({label: _('Enregistrer'), css_classes: ['suggested-action', 'pill'],
@@ -222,6 +230,20 @@ function editor(window, refresh, id = '', host = {}) {
         for (const [key, row] of switches) {
             if (row.active)
                 data.permissions.push(key);
+        }
+        if (!id && !data.name)
+            data.name = entries.name.text = target;
+        if (!id && !data.interface && !wan.active && data.address) {
+            page.sensitive = dialog.can_close = false;
+            try {
+                const route = await command(['suggest-interface', data.address]);
+                if (route.interface)
+                    data.interface = entries.interface.text = route.interface;
+            } catch {
+                // Local routing may be inaccessible. Keep the manual field usable.
+            } finally {
+                page.sensitive = dialog.can_close = true;
+            }
         }
         const problem = validateProfile(target, data);
         if (problem) {
@@ -246,13 +268,15 @@ function editor(window, refresh, id = '', host = {}) {
     dialog.present(window);
 }
 
-function checks(section, id) {
+function checks(section, id, host) {
+    const advanced = new Adw.ExpanderRow({title: _('Diagnostic avancé')});
     const report = new Adw.ActionRow({title: _('Aucune vérification effectuée'), use_markup: false});
     const buttons = [];
     async function test(connect) {
         buttons.forEach(row => row.sensitive = false);
         report.title = _('Vérification en cours…');
         report.subtitle = '';
+        technical.visible = false;
         try {
             const result = await command(['check-host', id, ...(connect ? ['--connect'] : [])]);
             report.title = result.simulation ? _('Simulation') : connect ?
@@ -260,6 +284,8 @@ function checks(section, id) {
             const errors = Object.entries(result.checks ?? {})
                 .filter(([, value]) => !['available', 'listed'].includes(value))
                 .map(([key, value]) => key + ' · ' + value);
+            technical.subtitle = [...errors, ...(result.missing ?? [])].join('\n');
+            technical.visible = Boolean(technical.subtitle);
             const details = new Set();
             if (result.control_ready && !result.ready)
                 details.add(connect ? _('Contrôle SSH disponible') : _('Contrôle prêt pour un test SSH'));
@@ -268,6 +294,12 @@ function checks(section, id) {
             if (result.error && !(result.error === 'MISSING_PERMISSIONS' && !missing.length &&
                 result.missing?.includes('app.prepare')))
                 details.add(explain(new Error(result.error)));
+            if (checks.known_hosts && checks.known_hosts !== 'listed')
+                details.add(_('Vérifiez l’empreinte du serveur dans Réglages avant de vous connecter.'));
+            if (checks.ssh === 'missing')
+                details.add(_('Installez le client OpenSSH sur ce poste.'));
+            if (checks.transport === 'unavailable')
+                details.add(_('Vérifiez le câble et l’interface locale.'));
             if (checks.control_key === 'missing')
                 details.add(explain(new Error('CONTROL_KEY_MISSING')));
             if (checks.waypipe_key === 'missing')
@@ -278,8 +310,12 @@ function checks(section, id) {
                 details.add(explain(new Error('LOCAL_WAYPIPE_MISSING')));
             if (result.missing?.includes('app.prepare'))
                 details.add(explain(new Error('WAYPIPE_INVITATION_REQUIRED')));
+            const names = {'catalog.list': _('Consulter le catalogue'),
+                'workspaces.list': _('Lister les bureaux'), 'workspace.activate': _('Changer de bureau')};
+            for (const right of missing)
+                details.add(names[right] ?? _('Vérifiez les droits sur le poste distant.'));
             report.subtitle = result.ready ? _('Vérification réussie') :
-                [...details, ...errors, ...missing].join('\n');
+                [...details].join('\n') || _('Consultez le diagnostic avancé.');
             if (connect && (result.peer === 'responded' || result.peer === 'simulated')) {
                 const version = result.peer_version;
                 const displayed = typeof version === 'string' && /^[0-9][A-Za-z0-9.+_-]{0,63}$/.test(version)
@@ -293,28 +329,35 @@ function checks(section, id) {
             buttons.forEach(row => row.sensitive = true);
         }
     }
-    buttons.push(action(section, _('Vérifier sur ce poste'), 'computer-symbolic',
-        () => test(false), _('Sans connexion à l’hôte')));
+
     buttons.push(action(section, _('Tester la connexion SSH'), 'network-server-symbolic',
         () => test(true), _('Contacter l’hôte et vérifier les droits')));
-    buttons.push(action(section, _('Tester Waypipe'), 'network-transmit-receive-symbolic', async () => {
-        buttons.forEach(row => row.sensitive = false);
-        report.title = _('Vérification en cours…');
-        report.subtitle = '';
-        try {
-            const result = await command(['waypipe-check', id]);
-            report.title = result.ready ? _('Deux connexions SSH vérifiées') : _('Waypipe indisponible');
-            report.subtitle = result.ready ? result.apps.join(' · ') :
-                [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
-                    .filter(Boolean).join('\n');
-        } catch (error) {
-            report.title = _('Vérification impossible');
-            report.subtitle = explain(error);
-        } finally {
-            buttons.forEach(row => row.sensitive = true);
-        }
-    }, _('Vérifier les deux clés et les outils sans lancer de fenêtre')));
+    if (host.permissions.includes('app.prepare')) {
+        buttons.push(action(section, _('Tester Waypipe'), 'network-transmit-receive-symbolic', async () => {
+            buttons.forEach(row => row.sensitive = false);
+            report.title = _('Vérification en cours…');
+            report.subtitle = '';
+            technical.visible = false;
+            try {
+                const result = await command(['waypipe-check', id]);
+                report.title = result.ready ? _('Deux connexions SSH vérifiées') : _('Waypipe indisponible');
+                report.subtitle = result.ready ? result.apps.join(' · ') :
+                    [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
+                        .filter(Boolean).join('\n');
+            } catch (error) {
+                report.title = _('Vérification impossible');
+                report.subtitle = explain(error);
+            } finally {
+                buttons.forEach(row => row.sensitive = true);
+            }
+        }, _('Vérifier les deux clés et les outils sans lancer de fenêtre')));
+    }
     section.add(report);
+    buttons.push(action({add: row => advanced.add_row(row)}, _('Vérifier sur ce poste'), 'computer-symbolic',
+        () => test(false), _('Sans connexion à l’hôte')));
+    const technical = new Adw.ActionRow({title: _('Détails de la connexion'), use_markup: false, visible: false});
+    advanced.add_row(technical);
+    section.add(advanced);
 }
 
 function identitySection(page, window) {
@@ -339,10 +382,14 @@ function identitySection(page, window) {
         section.add(row);
         rows.push(row);
     }
+    let generation;
     return async () => {
+        const request = generation = {};
         rows.splice(0).forEach(row => section.remove(row));
         try {
             const data = await command(['identity']);
+            if (generation !== request)
+                return;
             if (!data) {
                 show(_('Mettez à jour le compagnon pour afficher votre identité.'));
                 return;
@@ -360,7 +407,8 @@ function identitySection(page, window) {
             else
                 show(_('Empreinte SSH Ed25519 indisponible'));
         } catch {
-            show(_('Identité locale indisponible'));
+            if (generation === request)
+                show(_('Identité locale indisponible'));
         }
     };
 }
@@ -368,10 +416,12 @@ function identitySection(page, window) {
 export function machines(window) {
     const page = new Adw.PreferencesPage({title: _('Ordinateurs'), icon_name: 'computer-symbolic'});
     window.add(page);
-    const refreshIdentity = identitySection(page, window);
+    const identityPage = new Adw.PreferencesPage({title: _('Mon identité'), icon_name: 'avatar-default-symbolic'});
+    window.add(identityPage);
+    const refreshIdentity = identitySection(identityPage, window);
     const top = group(page, _('Mes ordinateurs'));
     const cli = new Adw.ActionRow({title: _('Commande locale'), use_markup: false});
-    top.add(cli);
+    group(identityPage, _('Version locale')).add(cli);
     const create = action(top, _('Ajouter un ordinateur'), 'list-add-symbolic',
         () => editor(window, refresh));
     async function openPairing(host = null, device = null) {
@@ -385,7 +435,9 @@ export function machines(window) {
     action(top, _('Invitations et accès entrants'), 'system-users-symbolic', () => openPairing());
     const reload = action(top, _('Actualiser'), 'view-refresh-symbolic', refresh);
     const groups = [];
+    let generation;
     async function refresh() {
+        const request = generation = {};
         create.sensitive = reload.sensitive = false;
         groups.splice(0).forEach(item => page.remove(item));
         top.description = cli.subtitle = _('Chargement…');
@@ -393,26 +445,33 @@ export function machines(window) {
         const identity = refreshIdentity();
         try {
             const {hosts} = await command(['profiles']);
+            if (request !== generation)
+                return;
             const ids = Object.keys(hosts).sort();
             top.description = ids.length ? _('Choisissez un profil à modifier ou à vérifier.') :
                 _('Ajoutez votre premier hôte pour accéder à ses applications et bureaux.');
             for (const id of ids) {
                 const host = hosts[id];
-                const section = group(page, id);
+                const section = group(page, GLib.markup_escape_text(host.name, -1));
                 groups.push(section);
                 const route = host.wan_enabled ? _('Réseau privé distant') : _('Réseau local');
-                action(section, host.name, 'document-edit-symbolic',
-                    () => editor(window, refresh, id, host), route + ' · ' + host.address);
-                action(section, _('Créer une invitation'), 'mail-send-symbolic', () => openPairing(id, host.interface));
-                checks(section, id);
+                action(section, _('Modifier le profil'), 'document-edit-symbolic',
+                    () => editor(window, refresh, id, host), id + ' · ' + route + ' · ' + host.address);
+                action(section, _('Créer une invitation'), 'mail-send-symbolic',
+                    () => openPairing(id, host.interface),
+                    host.permissions.includes('app.prepare') ? '' : _('Configurer le lancement Waypipe…'));
+                checks(section, id, host);
             }
             create.sensitive = true;
         } catch (error) {
-            top.description = explain(error);
+            if (request === generation)
+                top.description = explain(error);
         } finally {
-            cli.subtitle = await version;
-            await identity;
-            reload.sensitive = true;
+            const [local] = await Promise.all([version, identity]);
+            if (request === generation) {
+                cli.subtitle = local;
+                reload.sensitive = true;
+            }
         }
     }
     refresh();
