@@ -1,4 +1,4 @@
-"""Exercise only the pure placement planner with synthetic Mutter snapshots."""
+"""Exercise the Shell menu, placement planner and simulated Mutter calls."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,10 +10,107 @@ class Placement(unittest.TestCase):
         module = Path(__file__).resolve().parents[1] / "extension/placement.js"
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as tmp:
             script = Path(tmp) / "test.js"
-            script.write_text("import {plan} from '" + module.as_uri() + "';\n" + MODEL + scenario)
+            screens = (module.parent / "screens.js").read_text()
+            body = "\n".join(line for line in screens.splitlines() if not line.startswith("import "))
+            script.write_text("import {plan} from '" + module.as_uri() + "';\n" + MODEL + (module.parent / "topology.js").read_text() + body + scenario)
             result = subprocess.run(["gjs", "-m", script], capture_output=True,
                                     text=True, timeout=5, env={"HOME": tmp, "PATH": "/usr/bin"})
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_connected_panel(self):
+        self.simulate("""
+const _ = text => text;
+class Widget {
+    constructor(props) {
+        this.label = {text:props, clutter_text:{}, add_style_class_name(){}};
+    }
+    set_size() {}
+    set_position() {}
+    add_child() {}
+}
+const St = {ThemeContext: {get_for_stage:()=>({scale_factor:2})}, Widget, Bin:Widget, Label:Widget};
+const global = {stage:{},display:{get_focus_window:()=>null}};
+const Clutter = {ActorAlign:{CENTER:1}};
+const PopupMenu = {PopupBaseMenuItem:Widget, PopupMenuItem:Widget};
+const menu = Object.create(Screens.prototype);
+const rows = [];
+menu.item = {menu:{isOpen:false},label:{}};
+menu.body = {removeAll:()=>rows.splice(0),addMenuItem:i=>rows.push(i),
+    addAction:text=>rows.push(new Widget(text))};
+menu.Action = class extends Widget {};
+menu.rdp = {get_string:()=> 'mirror-primary', get_boolean:()=>false};
+const has = text=>rows.some(r=>r.label.text?.includes?.(text));
+const input = state();
+menu.draw(input);
+check(has('À droite') && has('Au-dessus') && menu.item.label.text.includes('3'), 'connected');
+input[2].pop();
+menu.draw(input);
+check(!has('À droite') && has('Partage désactivé') && has('Utiliser un écran'), 'disconnected');
+menu.draw(null);
+check(has('Disposition indisponible') && has('Positionner les écrans'), 'native fallback');
+""")
+
+    def test_verify_before_persist(self):
+        self.simulate("""
+const token = {is_cancelled: () => false};
+const snapshot = state();
+snapshot[1][0][2]['color-mode'] = new GLib.Variant('u', 1);
+snapshot[3]['supports-changing-layout-mode'] = new GLib.Variant('b', true);
+const methods = [];
+await place(snapshot, 'Meta-1', 'left', token, async (name, args) => {
+    if (name === 'GetCurrentState') return snapshot;
+    check(name === 'ApplyMonitorsConfig', name);
+    const [serial, method, rows, props] = args.deepUnpack();
+    check(serial === 12 && props['layout-mode'].unpack() === 1, 'layout mode');
+    check(rows[0][5][0][2]['color-mode'].unpack() === 1, 'color');
+    methods.push(method);
+});
+check(methods.join() === '0,2', 'must verify before persistent request');
+""")
+
+    def test_no_write_after_change_or_rejection(self):
+        self.simulate("""
+for (const kind of ['stale', 'verify', 'cancel']) {
+    let stopped = false;
+    const calls = [];
+    try {
+        await place(state(), 'Meta-1', 'top', {is_cancelled: () => stopped}, async (name, args) => {
+            if (name === 'GetCurrentState') {
+                const next = state();
+                if (kind === 'stale') next[0]++;
+                return next;
+            }
+            calls.push(args.deepUnpack()[1]);
+            if (kind === 'verify') throw Error('rejected');
+            stopped = true;
+        });
+    } catch (err) {
+        check(err.message === (kind === 'stale' ? 'STALE' : 'rejected'), kind);
+    }
+    check(calls.join() === (kind === 'stale' ? '' : '0'), 'unexpected write');
+}
+""")
+
+    def test_move_current_window_with_hotplug(self):
+        self.simulate("""
+const _ = s => s;
+const routes = [{index:0,x:0,y:0,width:960,height:540}, {index:1,x:960,y:0,width:800,height:600}];
+const Main = {layoutManager: {monitors: routes}, notify() {}};
+const Shell = {WindowTracker:{get_default:()=>({get_window_app:()=>null})}};
+const Meta = {WindowType:{NORMAL:1},TabList:{NORMAL:1}};
+let moved = [];
+const win = {allows_move:()=>true, get_window_type:()=>1, is_skip_taskbar:()=>false,
+    get_monitor:()=>0, move_to_monitor:index=>moved.push(index)};
+const global = {display:{get_tab_list:()=>[win],get_focus_window:()=>win},
+    workspace_manager:{get_active_workspace:()=>null}};
+const actions = [];
+addMoves({addAction:(text,cb)=>actions.push(cb)}, routes.map(m=>({...m,names:['X']})));
+check(actions.length === 1, 'already on source');
+actions[0]();
+routes.pop();
+actions[0]();
+check(moved.join() === '1', 'stale move');
+""")
 
     def test_four_edges_and_preservation(self):
         self.simulate("""

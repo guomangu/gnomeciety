@@ -18,7 +18,7 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_monitor_geometry(self):
-        self.run_module("displays.js", """
+        self.run_module("topology.js", """
 import GLib from 'gi://GLib';
 const virtual = ['Meta-0', '', '', ''];
 const local = ['eDP-1', '', '', ''];

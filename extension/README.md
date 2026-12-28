@@ -121,3 +121,5 @@ que si cet accès est voulu.
 `ScrollSection` borne la hauteur des listes chargées après ouverture et suit le focus des lignes. Tester la molette et les deux sens de pagination selon [la recette UX](../docs/AUDIT_UX.md). Dans `machines.js`, les profils occupent l’accueil. Identité et version disposent de leur page et les données de transport sont sous Diagnostic avancé.
 
 Le redimensionnement de ScrollSection suit `notify::mapped` de Clutter. Le signal GTK `map` reste réservé aux pages de préférences.
+
+Le panneau s’appuie sur `screens.js` pour les actions Écrans, sur `topology.js` pour décoder la disposition commune aux deux interfaces et sur `placement.js` pour calculer les quatre côtés. La vérification puis la demande persistante utilisent le même numéro de configuration. En cas d’ambiguïté, utiliser le panneau natif. Voir le [contrat DisplayConfig de Mutter](https://github.com/GNOME/mutter/blob/main/data/dbus-interfaces/org.gnome.Mutter.DisplayConfig.xml) consulté le 28 décembre 2026 et les tests sur variants.

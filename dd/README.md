@@ -189,3 +189,5 @@ transport, les processus et le catalogue par des doublures locales.
 Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu de la recherche. Le journal du service conserve seulement certains codes Waypipe prédéfinis, sans commande, cible, clé ni sortie SSH.
 
 `suggest-interface IP` interroge uniquement la table de routage locale pour une IPv4 privée sur liaison directe. Une valeur nulle laisse la saisie manuelle disponible. Le transport vérifie encore la route au moment de la connexion.
+
+`screen-addresses` donne l’alias du pair et l’IPv4 locale des interfaces LAN ayant une seule adresse privée. Cette commande locale ne vérifie pas le service RDP. Sa sortie est destinée au panneau, à exclure des diagnostics publics.

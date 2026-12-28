@@ -152,6 +152,7 @@ import GLib from 'gi://GLib';
 const _ = text => text;
 const GObject = {registerClass: klass => klass};
 const notifications = [];
+class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}
 const Main = {notify: (_title, message) => notifications.push(message)};
 class Extension {}
@@ -176,9 +177,10 @@ const Gio = {
 };
 class Item {
     constructor(...args) { this._init(...args); }
-    _init(text) { this.label = {text}; }
+    _init(text) { this.icon = {}; this.label = {text, add_style_class_name() {}}; }
     connect(name, callback) {this[name] = callback;}
     grab_key_focus() {}
+    insert_child_at_index() {}
 }
 class Menu {
     open() {}

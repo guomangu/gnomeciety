@@ -851,3 +851,57 @@ msgstr "Local version"
 
 msgid "Modifier le profil"
 msgstr "Edit profile"
+
+msgid "En ligne"
+msgstr "Online"
+
+msgid "Fenêtre active"
+msgstr "Active window"
+
+msgid "Déplacer"
+msgstr "Move"
+
+msgid "Écrans"
+msgstr "Displays"
+
+msgid "Les écrans ont changé. Réessayez."
+msgstr "Displays changed. Please try again."
+
+msgid "Étendu"
+msgstr "Extended"
+
+msgid "Disposition complexe ou miroir. Utilisez les réglages GNOME."
+msgstr "Complex or mirrored layout. Use GNOME Settings."
+
+msgid "Placer l’écran virtuel"
+msgstr "Position virtual display"
+
+msgid "←  À gauche"
+msgstr "←  Left"
+
+msgid "→  À droite"
+msgstr "→  Right"
+
+msgid "↑  Au-dessus"
+msgstr "↑  Above"
+
+msgid "↓  En dessous"
+msgstr "↓  Below"
+
+msgid "Étendre ce bureau sur un autre ordinateur"
+msgstr "Extend this desktop to another computer"
+
+msgid "Configurer le partage du bureau…"
+msgstr "Set up desktop sharing…"
+
+msgid "Sur l’autre ordinateur, connectez Remmina à ce poste en RDP plein écran."
+msgstr "On the other computer, connect Remmina to this computer using full-screen RDP."
+
+msgid "Utiliser cet écran pour un autre PC · Remmina"
+msgstr "Use this display for another PC · Remmina"
+
+msgid "Vérifiez la disposition et confirmez dans GNOME."
+msgstr "Check the layout and confirm in GNOME."
+
+msgid "Placement indisponible. Ouvrez les réglages Écrans de GNOME."
+msgstr "Placement unavailable. Open Displays in GNOME Settings."

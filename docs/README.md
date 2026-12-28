@@ -39,3 +39,5 @@ Le [contrat D-Bus](bus.xml) se vérifie contre dd.service.XML. [Licences](licenc
 Pour le placement de l’écran RDP et la distinction entre bureaux et écrans, suivre [l’assistant](ASSISTANT.md). Le signal SearchLaunchFailed du contrat transmet uniquement un code.
 
 [L’audit UX](AUDIT_UX.md) rassemble les parcours corrigés, les limites et la recette visuelle.
+
+Pour déplacer une fenêtre ou étendre le Dell vers l’Acer, suivre la section **Depuis le menu Ordinateurs en haut à droite** du [guide](ASSISTANT.md). Le partage est hébergé sur le Dell.

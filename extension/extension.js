@@ -1,3 +1,4 @@
+import {Screens} from './screens.js';
 import {Activities} from './activities.js';
 import {describeError} from './errors.js';
 import Clutter from 'gi://Clutter';
@@ -117,16 +118,20 @@ export default class Computers extends Extension {
         this.returnLabel = new St.Label({y_align: Clutter.ActorAlign.CENTER, visible: false});
         panel.add_child(this.returnLabel);
         const menu = this.button.menu;
+        this.status = label(menu, _('Ordinateurs'));
+        this.status.add_style_class_name('dd-heading');
         this.initImports(menu);
         this.shortcuts = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.shortcuts);
-        this.status = label(menu, _('Ordinateurs'));
         this.list = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.list);
         this.activities = new Activities(this, clean);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        menu.addAction(_('Réessayer'), () => this.refresh(true));
-        menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
+        menu.addAction(_('Actualiser'), () => {
+            this.refresh(true);
+            this.screens.refresh();
+        }, 'view-refresh-symbolic');
+        menu.addAction(_('Gérer les ordinateurs'), () => this.openPreferences(), 'preferences-system-symbolic');
         Main.panel.addToStatusArea(this.uuid, this.button);
         menu.connect('open-state-changed', (_menu, open) => {
             if (open) {
@@ -229,7 +234,12 @@ export default class Computers extends Extension {
         this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
             this.settings.get_boolean('hybrid-mode'));
         menu.addMenuItem(this.mode);
+        this.screens = new Screens(menu, ScrollSection, NavigationItem);
         this.imported = new ScrollSection(0.22);
+        this.screens.item.menu.connect('open-state-changed', (_menu, open) => {
+            if (this.imported)
+                this.imported.actor.visible = !open;
+        });
         menu.addMenuItem(this.imported);
         this.mode.connect('toggled', (_row, enabled) => {
             this.settings.set_boolean('hybrid-mode', enabled);
@@ -289,13 +299,6 @@ export default class Computers extends Extension {
         this.imported.removeAll();
         if (!this.mode.state)
             return;
-        this.imported.addAction(_('Positionner les écrans…'), () => {
-            try {
-                Gio.Subprocess.new(['gnome-control-center', 'display'], Gio.SubprocessFlags.NONE);
-            } catch {
-                Main.notify(_('Ordinateurs'), _('Ouvrez Écrans dans les paramètres GNOME.'));
-            }
-        });
         if (!this.auto.entries.size) {
             label(this.imported, _('Aucun poste local autorisé à partager ses bureaux'));
             this.imported.addAction(_('Configurer un ordinateur'), () => this.openPreferences());
@@ -313,12 +316,15 @@ export default class Computers extends Extension {
                 continue;
             }
             const {session, cards} = entry.data;
-            label(this.imported, name + ' · ' + cards.length + ' ' + _('bureaux') +
+            const heading = label(this.imported, name + ' · ' + cards.length + ' ' + _('bureaux') +
                 (entry.activate ? '' : ' · ' + _('Lecture seule')));
+            heading.add_style_class_name('dd-connected');
             for (const [key, text, active, count] of cards) {
                 const title = clean(text) + ' · ' + count + ' ' + _('fenêtre(s)');
                 if (active || !entry.activate) {
-                    label(this.imported, active ? '● ' + title + ' · ' + _('actif') : title);
+                    const row = label(this.imported, active ? '● ' + title + ' · ' + _('actif') : title);
+                    if (active)
+                        row.add_style_class_name('dd-current');
                     continue;
                 }
                 this.imported.addMenuItem(new NavigationItem(title, () => {
@@ -570,12 +576,14 @@ export default class Computers extends Extension {
             this.list.removeAll();
             const reveal = this.reveal;
             this.reveal = null;
-            this.status.text = hosts.length ? (this.mode.state ? _('Applications et réglages') :
-                _('Ordinateurs')) : _('Aucun hôte configuré');
+            this.status.text = hosts.length ? _('Ordinateurs') + ' · ' + hosts.length : _('Aucun hôte configuré');
             for (const [id, name, state, permissions] of hosts) {
                 const route = permissions.find(p => p.startsWith('route:'))?.slice(6) ?? '?';
                 const title = clean(name) + ' · ' + (route === 'lan' ? _('Réseau local') : clean(route));
-                const sub = new PopupMenu.PopupSubMenuMenuItem(title);
+                const connected = this.mode.state ? Boolean(this.auto.entries.get(id)?.data) : state === 'online';
+                const sub = new PopupMenu.PopupSubMenuMenuItem(connected ? title + ' · ' + _('En ligne') : title, true);
+                sub.icon.icon_name = connected ? 'network-transmit-receive-symbolic' : 'computer-symbolic';
+                sub.label.add_style_class_name('dd-machine');
                 this.list.addMenuItem(sub);
                 const menu = sub.menu;
                 const results = new ScrollSection(this.mode.state ? 0.30 : 0.46);
@@ -745,6 +753,8 @@ export default class Computers extends Extension {
                         pages.length = 0;
                         load(apps);
                     });
+                    item.insert_child_at_index(new St.Icon({icon_name: apps ?
+                        'view-app-grid-symbolic' : 'view-grid-symbolic', style_class: 'popup-menu-icon'}), 1);
                     menu.addMenuItem(item);
                 }
                 if (permissions.includes('app.prepare')) {
@@ -793,6 +803,8 @@ export default class Computers extends Extension {
 
     disable() {
         this.stopImports();
+        this.screens?.destroy();
+        this.screens = null;
         this.activities?.destroy();
         this.activities = null;
         if (this.networkSignal)

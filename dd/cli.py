@@ -30,6 +30,7 @@ def parser():
         return p
 
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
+    command("screen-addresses")
     command("suggest-interface", "address")
     p = command("doctor")
     p.add_argument("--json", action="store_true")
@@ -116,6 +117,9 @@ def run(a):
         from . import pairing
         payload = {} if a.action == "list" else read_profile(sys.stdin.buffer)
         return pairing.run(a.action, payload)
+    if a.cmd == "screen-addresses":
+        from . import core, identity
+        return identity.screen_addresses(core.hosts())
     if a.cmd == "suggest-interface":
         from .doctor import direct_interface
         return {"interface": direct_interface(a.address)}
@@ -230,7 +234,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
+        if a.cmd in ("screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)

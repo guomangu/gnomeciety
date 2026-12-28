@@ -116,3 +116,5 @@ l’authentification refusée et un ancien compagnon sont simulés sans réseau.
 `test_menu.py` simule le défilement de 100 entrées et le focus par page. `test_profile_form.py` et `test_identity.py` couvrent le remplissage LAN et le refus des routes incertaines. Voir [la recette UX](../docs/AUDIT_UX.md) pour le matériel.
 
 `test_scroll_signals_installed_shell` vérifie les signaux du défilement contre St 51 installé sans lancer le Shell. Test ignoré si le typelib est absent.
+
+`test_placement.py` couvre le menu Écrans avec et sans écran virtuel, les quatre géométries, les refus de Mutter et le changement de moniteur pendant une action. Les appels de configuration sont simulés et les variants GJS sont réels.

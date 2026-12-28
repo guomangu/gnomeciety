@@ -48,3 +48,17 @@ def _fingerprint():
 def report():
     return {"machine": socket.gethostname(), "user": pwd.getpwuid(os.getuid()).pw_name,
             "addresses": _addresses(), "fingerprint": _fingerprint()}
+
+
+def screen_addresses(hosts):
+    """Local RDP destinations for configured LAN interfaces, without credentials."""
+    entries = _addresses() or []
+    result = []
+    for name, host in sorted(hosts.items()):
+        if host.get("wan_enabled") or host.get("simulated"):
+            continue
+        addresses = {entry["address"] for entry in entries
+                     if entry["interface"] == host.get("interface")}
+        if len(addresses) == 1 and host.get("address") not in addresses:
+            result.append({"peer": name, "address": addresses.pop()})
+    return {"destinations": result}

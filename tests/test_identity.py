@@ -21,6 +21,18 @@ def interface(name, *addresses):
 
 
 class DirectInterface(unittest.TestCase):
+    def test_screen_addresses(self):
+        hosts = {"acer": {"interface": "usb0", "address": "10.1.1.2", "user": "private"},
+                 "wan": {"interface": "usb0", "wan_enabled": True},
+                 "demo": {"interface": "usb0", "simulated": True}}
+        local = {"interface": "usb0", "address": "10.1.1.1"}
+        with patch("dd.identity._addresses", return_value=[local]) as probe:
+            self.assertEqual(identity.screen_addresses(hosts),
+                             {"destinations": [{"peer": "acer", "address": "10.1.1.1"}]})
+            for ambiguous in (None, [], [local, dict(local, address="10.1.1.3")]):
+                probe.return_value = ambiguous
+                self.assertEqual(identity.screen_addresses(hosts), {"destinations": []})
+
     def test_direct_route_only(self):
         from dd.doctor import direct_interface
         with patch("dd.doctor.probe") as probe:
