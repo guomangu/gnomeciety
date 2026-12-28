@@ -1,11 +1,11 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-28T04:00:07+01:00_
+_Dernière mise à jour : 2026-12-28T04:02:52+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
-- [ ] **Parcours distribué GNOME et livraison locale** (`IN_PROGRESS` — 2026-12-28T04:00:07+01:00)
-  - Dell exécute 0.4.0, dépôt et RPM 0.5.0. Diagnostiquer installation et prévenir erreurs de version avant bascule.
+- [-] **Parcours distribué GNOME et livraison locale** (`BLOCKED` — 2026-12-28T04:02:52+01:00)
+  - 0.5.1 construit et vérifié. Dell exécute encore RPM 0.4.0. Reprise après mise à niveau contrôlée (make install-rpm puis make check-rpm), vérification indépendante Acer et accord des deux postes pour la bascule.
 - [-] **Portage Rust du compagnon** (`BLOCKED` — 2026-12-28T03:21:46+01:00)
   - Politique SSH et diagnostic Rust 0.3.0 livrés. Les sources Fedora de zbus et tracing manquent de dépendances indirectes dont async-trait et tracing-attributes. Reprendre le service avec registre accessible ou ensemble hors ligne résolu.
 - [-] **Intégration avancée et supervision** (`BLOCKED` — 2026-12-28T03:09:52+01:00)
