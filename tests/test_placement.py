@@ -166,6 +166,40 @@ actions.get('Ajuster à la zone utile')();
 check(events.join('|') === 'min|max|restore|false,-800,62,800,568', 'native commands and logical work area');
 """)
 
+    def test_center_virtual_window(self):
+        self.simulate(WINDOWS + """
+show();
+actions.get('Centrer à 80 %')();
+check(events.join('|') === 'false,-720,119,640,454', 'centered within work area');
+events.length = 0;
+maximized = true;
+win.unmaximize = () => { events.push('restore'); maximized = false; };
+show();
+actions.get('Centrer à 80 %')();
+check(events.join('|') === 'restore|false,-720,119,640,454', 'restore then center once');
+""")
+
+    def test_center_after_restore_rechecks_window(self):
+        self.simulate(WINDOWS + """
+for (const change of [
+    () => { maximized = true; },
+    () => { active = null; },
+    () => { live = []; },
+    () => { index = 0; },
+    () => { routes.pop(); },
+    () => { can = false; },
+    () => { win.get_work_area_for_monitor = () => null; },
+]) {
+    reset();
+    events.length = 0;
+    maximized = true;
+    win.unmaximize = () => { events.push('restore'); maximized = false; change(); };
+    show();
+    actions.get('Centrer à 80 %')();
+    check(events.join('|') === 'restore', 'unsafe after restore: ' + change);
+}
+""")
+
     def test_virtual_window_exclusions(self):
         self.simulate(WINDOWS + """
 for (const change of [
@@ -198,7 +232,7 @@ for (const change of [
 ]) {
     reset();
     show();
-    check(actions.size === 3, 'missing actions');
+    check(actions.size === 4, 'missing actions');
     change();
     for (const callback of actions.values()) callback();
     check(!events.length, 'stale action: ' + change);
