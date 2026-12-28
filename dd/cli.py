@@ -37,6 +37,10 @@ def parser():
     command("demo")
     command("configure", "file").add_argument("--apply", action="store_true")
     command("profiles")
+    p = command("workspace-access")
+    p.add_argument("direction", choices=("incoming", "outgoing"))
+    p.add_argument("identity", metavar="ID")
+    p.add_argument("action", choices=("show", "allow", "deny"))
     p = command("save-host", "host")
     p.allow_abbrev = False
     p.add_argument("--replace", action="store_true")
@@ -87,6 +91,9 @@ def read_profile(stream):
 
 
 def run(a):
+    if a.cmd == "workspace-access":
+        from . import core
+        return core.workspace_access(a.direction, a.identity, a.action)
     if a.cmd in ("profiles", "save-host"):
         from . import core
         if a.cmd == "profiles":
@@ -186,7 +193,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("profiles", "save-host") and not (
+        if a.cmd in ("profiles", "save-host", "workspace-access") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)
