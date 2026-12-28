@@ -6,6 +6,8 @@ import tempfile
 import sys
 import uuid
 
+from . import __version__
+
 BUS = "org.example.DistributedDesktops1"
 
 
@@ -19,6 +21,7 @@ def invoke(method, signature, *args):
 
 def parser():
     root = argparse.ArgumentParser(prog="distributed-desktops")
+    root.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = root.add_subparsers(dest="cmd", required=True)
     def command(name, *fields):
         p = sub.add_parser(name)
