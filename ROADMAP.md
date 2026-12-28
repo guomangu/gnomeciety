@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-28T22:55:16+01:00_
+_Dernière mise à jour : 2026-12-29T00:00:28+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Bus et session GNOME inaccessibles ici. Reprendre sur le Dell en 0.12.1 avec la mention O-Tiling sur une fenêtre de test, puis les autres contrôles de docs/AUDIT_UX.md. Ne pas provoquer de clignotement.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Session GNOME et lancement Borderlands 2** (`IN_PROGRESS` — 2026-12-29T00:00:28+01:00)
+  - Diagnostiquer la version active, la gestion du coin actif et le démarrage Steam du jeu.
