@@ -79,3 +79,8 @@ IPv4 privé et distingue une liste vide d’une sonde indisponible.
 GJS avec des widgets et une commande simulés. Il vérifie les messages par
 champ, les chemins de clés et la modification sans Waypipe. Aucun écran,
 fichier de clé ou profil réel n’est utilisé.
+
+`test_pair_keys.py` utilise OpenSSH en local et des clés jetables dans un
+HOME et des répertoires XDG temporaires. Il vérifie les empreintes, les
+conflits, les liens symboliques et la révocation sélective sans connexion.
+Exécuter sous un compte non privilégié, car l’appairage refuse root.
