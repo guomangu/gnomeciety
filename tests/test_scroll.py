@@ -47,6 +47,32 @@ adj.upper = 75;
 check(wheel('DOWN') === Clutter.EVENT_PROPAGATE && adj.value === 0, 'short list');
 """)
 
+    def test_hover_does_not_snap_clipped_edges(self):
+        self.exercise("""
+let event = null;
+Clutter.EventType = {MOTION: 1, KEY_PRESS: 2};
+Clutter.get_current_event = () => event;
+// Smooth scrolling leaves the first and last visible rows partly clipped.
+view['scroll-event'](view, {
+    get_scroll_direction: () => Clutter.ScrollDirection.SMOOTH,
+    get_scroll_delta: () => [0, 0.5],
+});
+const offset = adj.value;
+check(offset > 0 && offset < 25, 'partial rows');
+for (const index of [0, 4, 0, 4]) {
+    event = index === 0 ? null : {type: () => Clutter.EventType.MOTION};
+    rows[index].hover = true;
+    rows[index].grab_key_focus();
+    check(adj.value === offset, 'hover snapped to partial row ' + index);
+    rows[index].hover = false;
+}
+// A keyboard event can move focus under a stationary pointer.
+event = {type: () => Clutter.EventType.KEY_PRESS, get_key_symbol: () => Clutter.KEY_Up};
+rows[0].hover = true;
+rows[0].grab_key_focus();
+check(adj.value === 0, 'keyboard focus hidden by stationary pointer');
+""")
+
     def test_focus_and_navigation(self):
         self.exercise("""
 function key(name) {
