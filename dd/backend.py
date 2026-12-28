@@ -30,10 +30,57 @@ GPU = {
 }
 
 
+def _session_bus():
+    """Respect an explicit local session. Never autolaunch or search other sessions."""
+    unavailable = 'SESSION_BUS_UNAVAILABLE'
+    address = os.environ.get('DBUS_SESSION_BUS_ADDRESS')
+    try:
+        if address is not None:
+            local = r'unix:(?:path=/|abstract=)[^,;\s]+(?:,guid=[0-9a-fA-F]{32})?'
+            if not re.fullmatch(local, address) or not Gio.dbus_is_supported_address(address):
+                raise ValueError(unavailable)
+            return Gio.bus_get_sync(Gio.BusType.SESSION, None)
+
+        if not (os.getenv('SSH_CONNECTION') or os.getenv('SSH_CLIENT')):
+            raise ValueError(unavailable)
+        uid = os.getuid()
+        runtime = Path('/run/user') / str(uid)
+        directory = runtime.lstat()
+        if (not stat.S_ISDIR(directory.st_mode) or directory.st_uid != uid
+                or stat.S_IMODE(directory.st_mode) != 0o700):
+            raise ValueError(unavailable)
+        endpoint = runtime / 'bus'
+        info = endpoint.lstat()
+        if not stat.S_ISSOCK(info.st_mode) or info.st_uid != uid:
+            raise ValueError(unavailable)
+        flags = (Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT |
+                 Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION)
+        return Gio.DBusConnection.new_for_address_sync(
+            f'unix:path={endpoint}', flags, None, None)
+    except (GLib.Error, OSError):
+        raise ValueError(unavailable) from None
+
+
+_BRIDGE_ERRORS = {
+    'org.freedesktop.DBus.Error.ServiceUnknown': 'SHELL_UNAVAILABLE',
+    'org.freedesktop.DBus.Error.NameHasNoOwner': 'SHELL_UNAVAILABLE',
+    'org.freedesktop.DBus.Error.UnknownMethod': 'BRIDGE_UNAVAILABLE',
+    'org.freedesktop.DBus.Error.UnknownObject': 'BRIDGE_UNAVAILABLE',
+    'org.freedesktop.DBus.Error.UnknownInterface': 'BRIDGE_UNAVAILABLE',
+    'org.freedesktop.DBus.Error.AccessDenied': 'DENIED',
+    'org.freedesktop.DBus.Error.NoReply': 'BRIDGE_TIMEOUT',
+    'org.freedesktop.DBus.Error.Timeout': 'BRIDGE_TIMEOUT',
+    'org.freedesktop.DBus.Error.TimedOut': 'BRIDGE_TIMEOUT',
+    'org.example.DistributedDesktops1.STALE_WORKSPACE': 'STALE_WORKSPACE',
+    'org.example.DistributedDesktops1.SESSION_LOCKED': 'SESSION_LOCKED',
+    'org.example.DistributedDesktops1.DENIED': 'DENIED',
+}
+
+
 def _bridge(q):
     activating = q['op'] == 'workspace.activate'
+    bus = _session_bus()
     try:
-        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         result = bus.call_sync(
             'org.gnome.Shell', '/org/example/DistributedDesktops1/Bridge',
             'org.example.DistributedDesktops1.Bridge1',
@@ -43,10 +90,12 @@ def _bridge(q):
             GLib.VariantType.new('(b)' if activating else '(sta(ssbu))'),
             Gio.DBusCallFlags.NO_AUTO_START, 3000, None).unpack()
     except GLib.Error as e:
-        for code in ('STALE_WORKSPACE', 'SESSION_LOCKED', 'DENIED'):
-            if code in str(e):
-                raise ValueError(code) from None
-        raise ValueError('BACKEND_MISSING') from None
+        # A lost reply does not mean Activate failed. Never submit it twice.
+        remote = Gio.DBusError.get_remote_error(e)
+        code = _BRIDGE_ERRORS.get(remote, 'BRIDGE_ERROR')
+        if not remote and e.matches(Gio.io_error_quark(), Gio.IOErrorEnum.TIMED_OUT):
+            code = 'BRIDGE_TIMEOUT'
+        raise ValueError(code) from None
     if activating:
         if not result[0]:
             raise ValueError('STALE_WORKSPACE')
