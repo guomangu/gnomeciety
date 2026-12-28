@@ -33,6 +33,15 @@ function label(menu, text) {
 
 export default class Computers extends Extension {
     enable() {
+        try {
+            this._start();
+        } catch (error) {
+            this.disable();
+            throw error;
+        }
+    }
+
+    _start() {
         this.settings = this.getSettings();
         this.bridge = new WorkspaceBridge(this.settings);
         this.cancel = new Gio.Cancellable();
@@ -202,11 +211,15 @@ export default class Computers extends Extension {
     }
 
     disable() {
-        this.cancel.cancel();
-        Gio.bus_unwatch_name(this.watch);
-        Gio.DBus.session.signal_unsubscribe(this.signal);
-        this.bridge.destroy();
-        this.button.destroy();
+        this.cancel?.cancel();
+        if (this.watch)
+            Gio.bus_unwatch_name(this.watch);
+        if (this.signal)
+            Gio.DBus.session.signal_unsubscribe(this.signal);
+        this.watch = this.signal = 0;
+        this.dirty = false;
+        this.bridge?.destroy();
+        this.button?.destroy();
         this.bridge = this.button = this.settings = this.list = this.status = null;
         this.operations = this.views = this.cancel = null;
     }
