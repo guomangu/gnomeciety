@@ -110,3 +110,13 @@ Le pair peut annoncer sa version en réponse à `status`. Seul
 `check-host ID --connect` contacte le pair et inclut `peer_version` dans
 ce diagnostic. Une version absente ou invalide donne `null`. Les permissions
 et la réponse du protocole déterminent la disponibilité du pair.
+
+## Identité de ce poste
+
+`identity` renvoie le nom de la machine, le compte de la session, les
+IPv4 privées RFC 1918 avec leurs interfaces et, si elle est disponible,
+l’empreinte de la clé publique Ed25519 du serveur SSH. Les adresses
+inaccessibles sont représentées par `null`, une liste vide signifie
+qu’aucune adresse admissible n’a été trouvée. La commande ne teste
+aucun accès distant. Sa sortie identifie le poste et reste distincte
+des diagnostics anonymisés. Ne la transmettre qu’au poste de confiance.

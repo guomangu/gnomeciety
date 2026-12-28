@@ -29,6 +29,7 @@ def parser():
             p.add_argument(field)
         return p
 
+    command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
     p = command("doctor")
     p.add_argument("--json", action="store_true")
     p.add_argument("--bridge", action="store_true", help="Interroger le pont GNOME local en lecture seule")
@@ -99,6 +100,9 @@ def read_profile(stream):
 
 
 def run(a):
+    if a.cmd == "identity":
+        from .identity import report
+        return report()
     if a.cmd == "switch":
         from . import switch
         return switch.run(a, invoke)

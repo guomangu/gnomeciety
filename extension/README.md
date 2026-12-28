@@ -43,3 +43,10 @@ dans leur propre PATH. Les versions sans option `--version` apparaissent
 comme anciennes. Une commande absente ou une sortie invalide est signalée
 séparément. **Actualiser** répète cette lecture locale. Seul le diagnostic SSH
 affiche la version du compagnon distant lorsqu’il la communique.
+
+**Mon identité** affiche en haut des préférences les informations locales
+utiles à l’autre poste. Chaque bouton copie uniquement la valeur choisie.
+L’identifiant du profil est un alias libre sur le poste qui se connecte.
+Le compte SSH correspond au compte local affiché ici. Communiquer les
+informations par un canal de confiance et comparer l’empreinte du serveur
+avant l’appairage. Copier une valeur ne donne aucun droit d’accès.
