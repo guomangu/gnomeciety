@@ -272,3 +272,39 @@ msgstr "Remote companion"
 
 msgid "Version non communiquée"
 msgstr "Version not reported"
+
+msgid "Mon identité"
+msgstr "My identity"
+
+msgid "Sur l’autre poste, choisissez un alias pour cet ordinateur. Copier ces informations ne donne aucun droit d’accès."
+msgstr "Choose an alias for this computer on the other device. Copying these details grants no access."
+
+msgid "Copier"
+msgstr "Copy"
+
+msgid "Copié"
+msgstr "Copied"
+
+msgid "Mettez à jour le compagnon pour afficher votre identité."
+msgstr "Update the companion to view your identity."
+
+msgid "Nom de cet ordinateur"
+msgstr "Computer name"
+
+msgid "Compte SSH"
+msgstr "SSH account"
+
+msgid "Interfaces indisponibles"
+msgstr "Network interfaces unavailable"
+
+msgid "Aucune adresse privée"
+msgstr "No private address"
+
+msgid "Empreinte publique du serveur SSH Ed25519"
+msgstr "SSH server Ed25519 public key fingerprint"
+
+msgid "Empreinte SSH Ed25519 indisponible"
+msgstr "SSH Ed25519 fingerprint unavailable"
+
+msgid "Identité locale indisponible"
+msgstr "Local identity unavailable"

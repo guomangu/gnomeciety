@@ -20,6 +20,8 @@ function command(args, body = null) {
                         throw new Error('CLI_ERROR');
                     return resolve(match[1]);
                 }
+                if (args[0] === 'identity' && proc.get_if_exited() && proc.get_exit_status() === 2)
+                    return resolve(null);
                 if (!proc.get_successful() && !(args[0] === 'check-host' &&
                     proc.get_if_exited() && proc.get_exit_status() === 2))
                     throw new Error(error.trim().match(/^[A-Z_]+$/)?.[0] ?? 'CLI_ERROR');
@@ -196,9 +198,58 @@ function checks(section, id) {
     section.add(report);
 }
 
+function identitySection(page, window) {
+    const section = group(page, _('Mon identité'),
+        _('Sur l’autre poste, choisissez un alias pour cet ordinateur. Copier ces informations ne donne aucun droit d’accès.'));
+    const rows = [];
+    function show(title, value) {
+        const row = new Adw.ActionRow({title, use_markup: false});
+        if (typeof value === 'string' && value.length) {
+            row.subtitle = value;
+            const copy = new Gtk.Button({
+                icon_name: 'edit-copy-symbolic', css_classes: ['flat'],
+                valign: Gtk.Align.CENTER, tooltip_text: _('Copier') + ' · ' + title,
+            });
+            copy.connect('clicked', () => {
+                copy.get_clipboard().set(value);
+                window.add_toast(new Adw.Toast({title: _('Copié') + ' · ' + title}));
+            });
+            row.add_suffix(copy);
+            row.activatable_widget = copy;
+        }
+        section.add(row);
+        rows.push(row);
+    }
+    return async () => {
+        rows.splice(0).forEach(row => section.remove(row));
+        try {
+            const data = await command(['identity']);
+            if (!data) {
+                show(_('Mettez à jour le compagnon pour afficher votre identité.'));
+                return;
+            }
+            show(_('Nom de cet ordinateur'), data.machine);
+            show(_('Compte SSH'), data.user);
+            if (!data.addresses?.length)
+                show(data.addresses === null ? _('Interfaces indisponibles') : _('Aucune adresse privée'));
+            for (const {interface: device, address} of data.addresses ?? []) {
+                show(_('Adresse IPv4 privée') + ' · ' + device, address);
+                show(_('Interface réseau locale'), device);
+            }
+            if (data.fingerprint)
+                show(_('Empreinte publique du serveur SSH Ed25519'), data.fingerprint);
+            else
+                show(_('Empreinte SSH Ed25519 indisponible'));
+        } catch {
+            show(_('Identité locale indisponible'));
+        }
+    };
+}
+
 export function machines(window) {
     const page = new Adw.PreferencesPage({title: _('Ordinateurs'), icon_name: 'computer-symbolic'});
     window.add(page);
+    const refreshIdentity = identitySection(page, window);
     const top = group(page, _('Mes ordinateurs'));
     const cli = new Adw.ActionRow({title: _('Commande locale'), use_markup: false});
     top.add(cli);
@@ -211,6 +262,7 @@ export function machines(window) {
         groups.splice(0).forEach(item => page.remove(item));
         top.description = cli.subtitle = _('Chargement…');
         const version = localVersion();
+        const identity = refreshIdentity();
         try {
             const {hosts} = await command(['profiles']);
             const ids = Object.keys(hosts).sort();
@@ -230,6 +282,7 @@ export function machines(window) {
             top.description = explain(error);
         } finally {
             cli.subtitle = await version;
+            await identity;
             reload.sensitive = true;
         }
     }
