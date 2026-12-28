@@ -50,3 +50,7 @@ uninstall-user:
 PREFS_TEST = GI_TYPELIB_PATH=/usr/lib64/gnome-shell/girepository-1.0 LD_LIBRARY_PATH=/usr/lib64/gnome-shell GSETTINGS_BACKEND=memory gjs -m tests/prefs-smoke.js
 check-ui: build
 	$(PREFS_TEST)
+
+.PHONY: essai-acer
+essai-acer: check-rpm
+	python3 -m recette.cli

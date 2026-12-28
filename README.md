@@ -1,4 +1,5 @@
 # Ordinateurs pour GNOME 51 · 0.5.1 expérimentale
+[Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
 [Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.5.1](README.fr.md)
 

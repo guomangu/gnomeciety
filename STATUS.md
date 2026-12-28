@@ -1,13 +1,13 @@
 # Recette du 28 décembre 2026
 
-**Prototype expérimental.** Connexion réelle, catalogue et lecture des bureaux confirmés en 0.4.0 par les essais utilisateur. Base locale Ultramarine 45, GNOME Shell 51.2, GJS 1.90.2, Python 3.15.3, PyGObject 3.58.1, Waypipe 0.11.2, OpenSSH 10.6p1, Xwayland-Satellite 0.8.3, Remmina 1.4.44, Moonlight Flatpak 6.2.0. Sunshine absent du PATH local. Acer sous GNOME Shell 51.2 avec RPM 0.4.0 vérifié.
+**Prototype expérimental.** Connexion réelle, catalogue et lecture des bureaux confirmés en 0.4.0 par les essais utilisateur. Base locale Ultramarine 45, GNOME Shell 51.2, GJS 1.90.2, Python 3.15.3, PyGObject 3.58.1, Waypipe 0.11.2, OpenSSH 10.6p1, Xwayland-Satellite 0.8.3, Remmina 1.4.44, Moonlight Flatpak 6.2.0. Sunshine absent du PATH local. Acer sous GNOME Shell 51.2 avec compagnon 0.5.1 détecté.
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 78 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 93 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Mise à niveau des postes et bascule réelle à valider.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.5.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Bascule réelle à valider.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -37,8 +37,15 @@ Après réouverture de la session graphique Acer, build/test-bureaux-acer.log co
 
 ## Bascule et installation 0.5.1
 
-Le fichier build/apercu-acer.json confirme la prévisualisation du bureau 2 depuis le bureau 1 avec local_permission false. build/bascule-acer.json est vide. La CLI a rejeté les deux commandes avant exécution. Le RPM Dell et /usr/bin/distributed-desktops correspondent à 0.4.0 alors que le dépôt et le RPM extrait 0.5.0 comportent les commandes. Le journal DNF accessible confirme 0.4.0 sans expliquer l’absence de mise à niveau. Version Acer à contrôler indépendamment. Aucun droit ni service réel modifié.
+`make check-rpm` valide la commande système du Dell. Après reconnexion,
+`build/diagnostic-extension-dell.json` confirme le pont actif et quatre
+bureaux locaux. Dans `build/connexion-051.json`, l’Acer répond en 0.5.1
+sur le LAN avec le catalogue, la lecture et l’activation autorisés.
+Le fichier vide `build/bascule-acer.json` ne confirme aucune activation.
 
-make check-rpm signale l’écart sur le Dell. make package teste désormais l’exécutable du RPM extrait, la version et les commandes workspace-access et switch. Le programme de mise à jour est testé avec une transaction simulée, jamais avec sudo réel. Les empreintes du RPM et du ZIP sont vérifiées. Revue des README des modules, des tests et des guides effectuée. Pour la reprise, voir [le guide](docs/BASCULE.md). En 0.5.1 comme en 0.5.0, la bascule avec confirmation a été testée par Gio sur hôtes simulés. Le rendu réel du menu et le changement de bureau sur Acer restent à valider.
+`make check` passe avec les tests simulés du [parcours guidé](recette/README.md).
+Les empreintes RPM et ZIP sont valides. Le bus GNOME réel est inaccessible
+depuis la session de développement isolée. Vérifier le menu sur écran et
+l’aller-retour via `make essai-acer` dans la session du Dell.
 
 Le service utilise Python/Gio avec une politique SSH native Rust. Registre local incomplet pour zbus et tracing.

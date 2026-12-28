@@ -18,3 +18,13 @@ retour (`return`) sans identifiant de session, de bureau ou d’opération.
 Seul un aller suivi d’un retour effectivement vérifiés constitue un succès.
 Depuis la racine, lancer les tests simulés sans contact réseau avec
 `python3 -B -m unittest discover -s tests -p test_roundtrip.py`.
+
+Depuis le terminal GNOME du Dell à la racine du projet, exécuter
+`unset DD_SIMULATE` puis `make essai-acer`. Le prévol vérifie le RPM
+du Dell, la version du compagnon Acer et ses droits sur le LAN.
+La cible par défaut est le bureau 2. Si le résultat est ALREADY_ACTIVE,
+choisir une autre position avec `python3 -m recette.cli --target 1`.
+Taper `oui` à chaque demande après vérification de l’écran de l’Acer.
+Le fichier privé `build/aller-retour-acer-*.json` conserve les étapes
+terminées. Vérifier que les deux étapes indiquent VERIFIED et que
+`ready` vaut true à la racine. Ce lanceur reste dans le dépôt.

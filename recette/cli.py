@@ -1,0 +1,76 @@
+"""Interactive Dell to Acer acceptance test, never installed by the RPM."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+
+from dd import __version__, core, readiness, switch
+from dd.cli import invoke
+from . import roundtrip
+
+
+def attempt(number, record):
+    if not sys.stdin.isatty() or os.getenv("DD_SIMULATE") == "1":
+        record("preflight", dict(state="REAL_TERMINAL_REQUIRED", ready=False))
+        return False
+    profile = core.hosts().get("acer")
+    if not profile or profile.get("wan_enabled"):
+        record("preflight", dict(state="LAN_PROFILE_REQUIRED", ready=False))
+        return False
+    peer = readiness.inspect("acer", connect=True)
+    valid = (peer.get("ready") is True and peer.get("simulation") is False
+             and peer.get("mode") == "lan" and peer.get("peer") == "responded"
+             and peer.get("peer_version") == __version__
+             and {"workspace.activate", "workspaces.list"} <= set(peer.get("effective", [])))
+    record("preflight", dict(state="READY" if valid else "CHECK_HOST_FAILED", ready=valid))
+    if not valid:
+        print("Vérifier distributed-desktops check-host acer --connect")
+        return False
+
+    def local(method, signature, *args):
+        if method in ("ListWorkspaces", "ActivateWorkspace") and core.hosts().get("acer") != profile:
+            raise ValueError("ROUTE_MISMATCH")
+        result = invoke(method, signature, *args)
+        if method == "GetSnapshot" and roundtrip._route(result, "acer") != "lan":
+            raise ValueError("ROUTE_MISMATCH")
+        return result
+
+    return roundtrip.run(local, "acer", number, switch.confirm, record)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", type=int, default=2)
+    args = parser.parse_args(argv)
+    if args.target < 1:
+        parser.error("Position à partir de 1")
+    Path("build").mkdir(exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", prefix="aller-retour-acer-", suffix=".json",
+                                     dir="build", delete=False) as out:
+        print("Rapport", out.name, flush=True)
+        report = dict(schema=1, version=__version__, ready=False, stages={})
+
+        def record(stage, data):
+            report["stages"][stage] = data
+            report["ready"] = stage == "return" and data["state"] == "VERIFIED"
+            out.seek(0)
+            json.dump(report, out, indent=2)
+            out.truncate()
+            out.flush()
+            print(stage, data["state"], flush=True)
+
+        try:
+            if attempt(args.target, record):
+                return 0
+        except KeyboardInterrupt:
+            record("stop", dict(state="INTERRUPTED", ready=False))
+        except (ValueError, OSError):
+            record("stop", dict(state="CHECK_FAILED", ready=False))
+        print("Essai incomplet. Vérifier le bureau actif sur l’Acer avant toute nouvelle action.")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

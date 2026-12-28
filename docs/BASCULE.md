@@ -2,6 +2,14 @@
 
 Le Dell sait déjà lire les deux bureaux. La bascule change le bureau actif de la session Acer. Elle ne diffuse aucune image et peut masquer Remmina sur le troisième écran. Prévoir un accès physique au clavier de l’Acer. Ne pas capturer sa dalle en retour. Les bureaux dynamiques peuvent être renumérotés ou disparaître.
 
+## Essai aller-retour avec les deux compagnons déjà autorisés
+
+Sur le Dell, depuis la racine du dépôt, lancer `unset DD_SIMULATE` puis
+`make essai-acer`. Suivre [les deux confirmations et le rapport](../recette/README.md).
+Si le retour échoue ou est annulé, utiliser la vue Activités de l’Acer
+pour retrouver le bureau d’origine. Les commandes individuelles ci-dessous
+servent au diagnostic ou à la configuration initiale.
+
 ## Aperçu immédiat sur le Dell
 
 Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.5.1, inspecter la cible sans changer de bureau ni de droit.
