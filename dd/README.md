@@ -82,3 +82,5 @@ utilisateur. L’absence de bus (`SESSION_BUS_UNAVAILABLE`), de Shell
 (`SHELL_UNAVAILABLE`) ou d’objet exporté (`BRIDGE_UNAVAILABLE`) se
 distingue d’un délai (`BRIDGE_TIMEOUT`). Un délai ne prouve pas l’échec
 d’une activation. Relire les bureaux avant toute nouvelle action.
+
+bridge_doctor.py teste la détection et la lecture locale avec doctor --bridge. workspaces list HÔTE --diagnose ne retourne que le nombre de bureaux ou un code et une action de diagnostic. Aucun titre, identifiant de session ni détail d’erreur brut.

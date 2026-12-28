@@ -1,4 +1,4 @@
-# Première connexion du Dell à l’Acer · 0.4.0
+# Première connexion du Dell à l’Acer · 0.4.1
 
 Cette recette vise deux sessions GNOME 51 du même propriétaire, Ultramarine 45 x86_64 et le câble existant. Seuls les paquets s’installent avec sudo. Garder les sessions déverrouillées. Aucun accès WAN, lancement distant ou changement de bureau n’est nécessaire. Les commandes supposent que l’accès SSH habituel à l’Acer fonctionne déjà.
 
@@ -25,7 +25,7 @@ ssh-keygen -F 192.168.250.2 -l -E sha256
 La route attendue passe par enp0s13f0u1 avec source 192.168.250.1. Comparer la ligne ED25519 à l’empreinte du serveur relevée sur l’Acer. Si elle est différente ou absente, arrêter ici. Ne supprimer aucune entrée connue. Le RPM local est privé et non signé. Installer uniquement après contrôle des empreintes.
 
 ```sh
-sudo dnf install ./dist/distributed-desktops-0.4.0-1.um45.x86_64.rpm
+sudo dnf install ./dist/distributed-desktops-0.4.1-1.um45.x86_64.rpm
 unset DD_SIMULATE
 mkdir -p -m 700 ~/.ssh
 test -e ~/.ssh/dd-control || test -e ~/.ssh/dd-control.pub || ssh-keygen -t ed25519 -f ~/.ssh/dd-control -C dd-dell
@@ -38,8 +38,8 @@ distributed-desktops-pair client --id acer --name Acer --user guom \
   --address 192.168.250.2 --interface enp0s13f0u1 --key ~/.ssh/dd-control
 scp -F /dev/null -o BindInterface=enp0s13f0u1 -o StrictHostKeyChecking=yes \
   -o HostKeyAlgorithms=ssh-ed25519 -o ForwardAgent=no \
-  dist/distributed-desktops-0.4.0-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
-sha256sum dist/distributed-desktops-0.4.0-1.um45.x86_64.rpm
+  dist/distributed-desktops-0.4.1-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
+sha256sum dist/distributed-desktops-0.4.1-1.um45.x86_64.rpm
 ssh-keygen -E sha256 -lf ~/.ssh/dd-control.pub
 ```
 
@@ -49,13 +49,13 @@ Le transfert utilise l’accès personnel SSH existant et dépose deux fichiers 
 
 ```sh
 cd ~
-sha256sum distributed-desktops-0.4.0-1.um45.x86_64.rpm
+sha256sum distributed-desktops-0.4.1-1.um45.x86_64.rpm
 ```
 
 Comparer le condensat au Dell avant de continuer.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.4.0-1.um45.x86_64.rpm
+sudo dnf install ./distributed-desktops-0.4.1-1.um45.x86_64.rpm
 unset DD_SIMULATE
 distributed-desktops-pair host --id dell --source 192.168.250.1 --public-key ~/dd-control.pub
 ```
@@ -103,3 +103,11 @@ Un catalogue vide peut provenir du filtre. Tester sans --filter. Pour SESSION_LO
 Depuis le Dell, lancer `distributed-desktops revoke acer`. Sur l’Acer, retirer uniquement la ligne portant le commentaire final `distributed-desktops-control-dell` du fichier ~/.ssh/authorized_keys et retirer la seule entrée dell de peer_permissions dans le fichier de configuration du compagnon. Désactiver le partage si inutile. Ne pas retirer la clé SSH personnelle ni les clés du serveur.
 
 Options vérifiées avec les manuels [sshd](https://man.openbsd.org/sshd.8), [ssh-keygen](https://man.openbsd.org/ssh-keygen.1) et [ssh_config](https://man.openbsd.org/ssh_config.5) le 28 décembre 2026. Client local OpenSSH 10.6p1.
+
+## Extension installée mais non détectée
+
+Si le catalogue fonctionne et que le pont renvoie UnknownMethod, conserver les clés et les profils. Depuis le bureau de l’Acer, vérifier le RPM avec `rpm -V distributed-desktops` et la détection avec `gnome-extensions info distributed-desktops@example.org`. Une vérification RPM silencieuse indique que les fichiers suivis sont conformes. Le processus GNOME Shell de la session en cours peut ne pas avoir découvert les nouveaux fichiers.
+
+Après sauvegarde, fermer puis rouvrir la session graphique locale de l’Acer. Cette opération interrompt Remmina temporairement. Éviter toute fermeture forcée de session. Activer l’extension et autoriser la lecture dans Réglages comme à l’étape 4. Si elle est toujours invisible, consulter localement les seules lignes pertinentes avec `journalctl -b _COMM=gnome-shell --no-pager | grep -F distributed-desktops@example.org | tail -30`.
+
+En 0.4.1 sur l’hôte, `distributed-desktops doctor --bridge` distingue fichiers présents, détection par GNOME et réponse de la liste. En 0.4.1 sur le client, `distributed-desktops workspaces list acer --diagnose` produit un résumé JSON y compris en cas d’erreur. Le code de sortie 2 signale une vérification négative. Un pair en 0.4.0 peut encore répondre BACKEND_MISSING. Pour conserver les erreurs du client 0.4.0, séparer stderr avec `distributed-desktops workspaces list acer >build/bureaux-acer.json 2>build/bureaux-acer.err` depuis le dépôt Dell.

@@ -28,6 +28,7 @@ def parser():
 
     p = command("doctor")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--bridge", action="store_true", help="Interroger le pont GNOME local en lecture seule")
     p.add_argument("--route", nargs=2, metavar=("IP", "INTERFACE"))
     command("diagnostics").add_argument("action", choices=["export"])
     command("check-host", "host").add_argument("--connect", action="store_true",
@@ -47,6 +48,8 @@ def parser():
         p.add_argument("action", choices=["list"])
         if name != "hosts":
             p.add_argument("host")
+        if name == "workspaces":
+            p.add_argument("--diagnose", action="store_true", help="Résumé JSON sans identifiants")
         if name == "apps":
             p.add_argument("--filter", default="")
             p.add_argument("--cursor", default="")
@@ -98,6 +101,9 @@ def run(a):
         return inspect(a.host, a.connect)
     if a.cmd in ("doctor", "diagnostics"):
         from .doctor import report, route
+        if getattr(a, "bridge", False):
+            from . import bridge_doctor
+            return bridge_doctor.report()
         data = report()
         if getattr(a, "route", None):
             data["route"] = route(*a.route)
@@ -138,6 +144,15 @@ def run(a):
             apps, cursor = invoke("ListApps", "sss", a.host, a.filter, a.cursor)
             return dict(apps=apps, cursor=cursor)
         case "workspaces":
+            if a.diagnose:
+                from gi.repository import Gio, GLib
+                from .bridge_doctor import failure
+                try:
+                    _, _, cards = invoke("ListWorkspaces", "s", a.host)
+                except GLib.Error as exc:
+                    name = Gio.DBusError.get_remote_error(exc) or ""
+                    return failure(name.removeprefix(BUS + ".Error."))
+                return dict(ready=True, workspace_count=len(cards))
             session, rev, cards = invoke("ListWorkspaces", "s", a.host)
             return dict(session=session, revision=rev, workspaces=cards)
         case "launch":
@@ -167,7 +182,7 @@ def main():
             return backend.peer() if a.cmd == "peer" else backend.redeem(a.ticket)
         result = run(a)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        if a.cmd == "check-host" and not result["ready"]:
+        if isinstance(result, dict) and result.get("ready") is False:
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)

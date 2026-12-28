@@ -1,13 +1,13 @@
 # Recette du 28 décembre 2026
 
-**Prototype expérimental.** Aucune validation physique à deux postes. Aucun réglage réel modifié. Base locale Ultramarine 45, GNOME Shell 51.2, GJS 1.90.2, Python 3.15.3, PyGObject 3.58.1, Waypipe 0.11.2, OpenSSH 10.6p1, Xwayland-Satellite 0.8.3, Remmina 1.4.44, Moonlight Flatpak 6.2.0. Sunshine absent du PATH local. Le poste Acer n’a pas été inventorié.
+**Prototype expérimental.** Connexion réelle et catalogue confirmés en 0.4.0 par les essais utilisateur. Base locale Ultramarine 45, GNOME Shell 51.2, GJS 1.90.2, Python 3.15.3, PyGObject 3.58.1, Waypipe 0.11.2, OpenSSH 10.6p1, Xwayland-Satellite 0.8.3, Remmina 1.4.44, Moonlight Flatpak 6.2.0. Sunshine absent du PATH local. Acer sous GNOME Shell 51.2 avec RPM 0.4.0 vérifié.
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 38 tests Python et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 52 tests Python et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
-- `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Pas de connexion SSH réelle. Les résultats antérieurs de l’utilisateur restent distincts.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.4.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Installation RPM système et activation Shell non réalisées.
+- `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.4.1*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Mise à niveau 0.4.1 et activation sur Acer à valider.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -29,16 +29,12 @@ Mesurer sur les postes 30 actions et 30 minutes par mode selon §13 du cahier. L
 
 Références consultées le 28 décembre 2026, pages vivantes sans révision figée : [GNOME SearchProvider2](https://developer.gnome.org/documentation/tutorials/search-provider.html), [OpenSSH](https://man.openbsd.org/ssh), [sshd](https://man.openbsd.org/sshd), [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html) et [Moonlight](https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide).
 
-## Session du Dell et version 0.4.0
+## Contrôle physique et pont GNOME
 
-Les fichiers locaux build/diagnostic-dell.json et build/test-session.log de la version précédente ont été lus puis préservés, empreintes inchangées. Dans le terminal GNOME du Dell, bus, Wayland, netlink et rendu Intel accessibles, GNOME Remote Desktop actif, Ethernet à 1 000 Mbit/s, route directe sur l’interface attendue. Le compagnon était inactif au moment du relevé. Moonlight est installé en Flatpak. Le courtier privé, la CLI et le catalogue ont répondu, avec activation sur hôtes simulés. La présence de l’Acer au bout du câble reste à vérifier.
+Les résultats locaux build/connexion-reelle.json et build/applications-acer.json attestent une réponse LAN réelle, les droits catalog.list et workspaces.list et la découverte de la calculatrice. Le statut unknown initial précède les lectures du service. Une négociation réussie ne prouve pas la disponibilité de chaque fonction.
 
-Pour la 0.4.0, make package valide aussi rustfmt et Clippy. OpenSSH 10.6p1 interprète les options via ssh -G sans connexion. Deux processus locaux testent la négociation puis le retrait des droits avec un substitut de transport. Le binaire extrait du RPM réussit check-host en simulation. Le contrôle local de la cible réelle renvoie HOST_NOT_CONFIGURED. Préparer les deux profils et vérifier les empreintes avant tout essai réel. Le nouveau paquet n’a pas été testé sur le bus GNOME du Dell.
+Sur l’Acer, la vérification RPM est silencieuse, les fichiers présents, la session locale active et les extensions autorisées. GNOME ne répertorie pas l’extension. Bridge1.List répond UnknownMethod pour l’objet absent. L’erreur distante BACKEND_MISSING a été écrite sur stderr, le fichier bureaux-acer.json est vide. Vérifier la découverte après réouverture de la session graphique, sans refaire l’appairage. Voir docs/CONNEXION.md.
 
-Rust et Cargo 1.100.1 compilent la politique SSH et le diagnostic sans registre. Les sources locales incluent zbus 6.6.0, Tokio 1.54.2, serde 1.0.230 et tracing 0.1.44. Une résolution Cargo isolée hors ligne échoue sur tracing-attributes puis async-trait pour zbus seul. Le registre distant reste inaccessible ici. Le service Gio fonctionne indépendamment de ce portage.
+En 0.4.1 le pont JavaScript et le client Gio échangent sur des tubes anonymes avec Meta et la session simulés. Vérifications de droits, verrouillage, révision, délais, absence de bus et d’objet distinctes. Le rendu GTK, la lecture réelle des bureaux et leur activation restent à vérifier. Les réglages et preuves utilisateur sont préservés. Les README des dossiers concernés et leurs index ont été revus.
 
-## Configuration et interface 0.4.0
-
-make package charge le module de préférences empaqueté avec GJS, les ressources GNOME Shell, le schéma et les API libadwaita. Les formulaires et droits locaux utilisent les commandes profiles et save-host validées hors ligne. Le test graphique make check-ui a atteint Gtk.init_check puis échoué faute d’accès à l’écran dans Codex. Rejouer cette cible depuis le terminal GNOME. Aucune revue visuelle revendiquée.
-
-Le scénario packaging/pair_smoke.py passe sur l’arbre de construction et sur le contenu du RPM extrait. Deux dossiers temporaires et une paire Ed25519 jetable couvrent le refus d’empreinte erronée, la répétition sans doublons, le conflit de profil, la préservation des droits existants et la présence des restrictions SSH. Aucun serveur SSH contacté. Les quatre branches sont intégrées et les README des dossiers concernés et leurs index ont été revus. Pour la recette réelle, suivre [les commandes par poste](docs/CONNEXION.md).
+Le service reste en Python/Gio avec politique SSH native Rust. Registre local insuffisant pour zbus et tracing, notamment async-trait et tracing-attributes.
