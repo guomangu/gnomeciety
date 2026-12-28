@@ -1,8 +1,22 @@
-# Dell et Acer · passer à la version 0.10.0
+# Dell et Acer · passer à la version 0.11.0
 
 ## Déjà associé
 
 Installer le [même RPM sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes), puis rouvrir les deux sessions GNOME. Conserver profils et clés. Les anciennes versions peuvent encore piloter les bureaux mais ne gèrent pas la nouvelle demande d’écran ni tous les lanceurs.
+
+### Reconnexion automatique
+
+Une fois les deux postes associés, ouvrir **Ordinateurs → Écrans** dans le panneau supérieur. Ces deux accords sont facultatifs et indépendants de l’autorisation de lancer Remmina.
+
+1. **Sur le poste écran (Acer)**, conserver un unique profil Remmina RDP enregistré vers l’adresse privée du Dell (port par défaut, 3389 ou 3390). Vérifier le certificat et enregistrer le mot de passe dans le trousseau avec le module Secret de Remmina. L’identifiant doit correspondre au partage de bureau du Dell. Après le premier accord écran, choisir **Autoriser la mise à jour du mot de passe Remmina** pour le Dell.
+2. **Sur le poste à étendre (Dell)**, choisir **Envoyer le mot de passe RDP à chaque connexion** pour l’Acer et confirmer sous 15 secondes. N’accorder cet accès qu’à un ordinateur personnel de confiance. Il pourra se connecter au bureau partagé.
+3. Cliquer sur **Étendre sur Acer**. Le compagnon utilise le mot de passe actuel du partage de bureau GNOME, y compris après un redémarrage. Le transfert passe par le canal SSH du réseau local avant l’ouverture de Remmina. L’extension ne change ni le mot de passe GNOME ni le pare-feu. Si l’identifiant a changé, modifier celui du profil Remmina. En cas de changement de profil SSH, arrêter puis réautoriser l’envoi après vérification.
+
+Le mode automatique nécessite libsecret sur les deux postes, les deux trousseaux déverrouillés et la session graphique active sur l’Acer. Le bouton **Arrêter l’envoi** désactive les prochains transferts. **Bloquer la mise à jour** interdit l’écriture sur l’Acer. Pour retirer un accès déjà transmis, fermer la connexion, révoquer le droit écran et renouveler le mot de passe du partage sur le Dell. Le profil distant garde la dernière valeur reçue.
+
+### Retrouver la disposition
+
+Ajuster les écrans dans GNOME et confirmer. Choisir **Écrans → Retenir cette disposition** ou laisser les écrans stables environ 24 secondes. À la reconnexion, une seule restauration temporaire est tentée après stabilisation, avec un unique écran virtuel et des dimensions compatibles. Le nom Meta peut changer. Les modes, rotations, échelles et écran principal courants sont conservés. **Oublier la disposition** efface le réglage et suspend l’apprentissage.
 
 ### Jouer sur le câble Ethernet
 
@@ -77,7 +91,7 @@ Activer **Mode bureau hybride** et **Options → Cartes dans Activités**, puis 
 3. **Dell** — Ouvrir **Écrans**. Le rectangle vert repère un écran virtuel possible. Vérifier son apparition après connexion, car le nom Meta ne garantit pas l’identité du client. Choisir gauche, droite, dessus ou dessous. Confirmer dans GNOME après avoir contrôlé le passage du pointeur. Pour un décalage précis, un miroir ou plusieurs sorties virtuelles, choisir **Positionner les écrans…**. Conserver les trois écrans à 100 % pour la recette.
 4. Activer Calculatrice, rouvrir **Écrans** puis choisir **Déplacer** vers la sortie voulue. Le raccourci concerne une fenêtre ordinaire déplaçable. Une fenêtre déjà ouverte dans la session de l’Acer reste dans cette session. Une bascule de bureau Acer peut masquer Remmina.
 
-Le bouton de partage ouvre la page système GNOME. L’extension ne modifie ni les identifiants ni le pare-feu. Elle n’active pas de service de partage sans intervention.
+Le bouton de partage ouvre la page système GNOME. L’extension ne modifie ni le mot de passe du serveur GNOME ni le pare-feu. Elle n’active pas de service de partage sans intervention.
 
 Références consultées le 28 décembre 2026 pour GNOME 51.2 — [réglage des écrans](https://help.gnome.org/gnome-help/display-dual-monitors.html), [interface Mutter](https://github.com/GNOME/mutter/blob/main/data/dbus-interfaces/org.gnome.Mutter.DisplayConfig.xml) et [vue Shell](https://github.com/GNOME/gnome-shell/blob/main/js/ui/layout.js).
 
@@ -94,7 +108,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.10.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.11.0-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -109,7 +123,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.10.0-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.11.0-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

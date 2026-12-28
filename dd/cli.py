@@ -30,7 +30,8 @@ def parser():
         return p
 
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
-    command("extend-display", "host")
+    command("extend-display", "host").add_argument("--sync-rdp", action="store_true")
+    command("rdp-sync", "host").add_argument("action", choices=("allow", "deny"))
     command("screen-client", "address")
     p = command("display-access", "peer")
     p.add_argument("action", choices=("show", "allow", "deny"))
@@ -123,9 +124,12 @@ def run(a):
         from . import pairing
         payload = {} if a.action == "list" else read_profile(sys.stdin.buffer)
         return pairing.run(a.action, payload)
+    if a.cmd == "rdp-sync":
+        from . import rdp_sync
+        return rdp_sync.consent(a.host, a.action)
     if a.cmd in ("extend-display", "screen-client"):
         from . import display_link
-        return (display_link.request(a.host) if a.cmd == "extend-display"
+        return (display_link.request(a.host, a.sync_rdp) if a.cmd == "extend-display"
                 else display_link.start(a.address))
     if a.cmd == "display-access":
         from .display_link import access
@@ -250,7 +254,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("display-access", "extend-display", "screen-client", "screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
+        if a.cmd in ("rdp-sync", "display-access", "extend-display", "screen-client", "screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)

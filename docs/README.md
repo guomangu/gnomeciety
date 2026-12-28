@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Reconnexion RDP et disposition](ASSISTANT.md#reconnexion-automatique) · [Recette du menu](AUDIT_UX.md)
+
 [Assistant GNOME, mise à jour et premier lancement Waypipe](ASSISTANT.md)
 
 

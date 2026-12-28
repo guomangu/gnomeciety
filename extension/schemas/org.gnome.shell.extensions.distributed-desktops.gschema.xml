@@ -9,5 +9,9 @@
     <key name="overview-cards" type="b"><default>false</default></key>
     <key name="game-fps" type="u"><default>60</default></key>
     <key name="game-video" type="b"><default>true</default></key>
+    <key name="remember-layout" type="b"><default>true</default></key>
+    <key name="saved-layout" type="s"><default>''</default></key>
+    <key name="rdp-send" type="as"><default>[]</default></key>
+    <key name="rdp-receive" type="as"><default>[]</default></key>
   </schema>
 </schemalist>

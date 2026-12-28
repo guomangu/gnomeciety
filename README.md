@@ -1,13 +1,13 @@
-# Ordinateurs pour GNOME 51 · 0.10.0 expérimentale
+# Ordinateurs pour GNOME 51 · 0.11.0 expérimentale
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.10.0](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.11.0](README.fr.md)
 
 [Audit des parcours et recette visuelle](docs/AUDIT_UX.md)
 
-**Accès rapide** — Mettre à jour les deux postes. Sur le Dell, utiliser **Ordinateurs → Étendre sur Acer**. Sur l’Acer, préautoriser le Dell déjà associé avec `distributed-desktops display-access dell allow`. Le menu **Écrans** donne accès au placement, au déplacement de fenêtre et à la révocation. Les cartes du panneau suivent le mode hybride. Les cartes dans Activités sont facultatives dans **Options**.
+**Accès rapide** — Installer le compagnon sur les deux ordinateurs et ouvrir le menu **Ordinateurs → Étendre sur…**. Sur le poste écran, accepter le premier accès. Le menu **Écrans** permet de [synchroniser le mot de passe du partage](docs/ASSISTANT.md#reconnexion-automatique), de retenir la disposition et de révoquer l’accès.
 
 Pour le jeu, régler **Options → Jeu** et consulter [la mesure du débit Ethernet](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet). Le réglage initial de 60 i/s correspond aux écrans relevés sur le Dell.
 

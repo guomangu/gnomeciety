@@ -1,8 +1,21 @@
-# Audit des parcours GNOME · 0.7.1
+# Audit des parcours GNOME · 0.11.0
 
-Revue du Shell 51.2 installé, des formulaires, de la configuration locale et des journaux du Dell le 28 décembre 2026. Le QA et les quatre spécialités ont relu les parcours. Les scénarios GJS utilisent des doubles d’acteurs et des données synthétiques. Aucune observation directe d’un utilisateur, mesure de temps ou validation visuelle en session réelle.
+## Contrôle avant diffusion
 
-## Parcours corrigés
+| Parcours | Changement | À vérifier en session GNOME 51 |
+|---|---|---|
+| Installation seule | Détection du compagnon absent dans les préférences et accès à l’ajout depuis le menu vide | Profil vierge, libellés français et anglais |
+| Reconnexion | Accord par poste, profil unique et trousseau, refus expliqué | Redémarrer, renouveler le mot de passe du partage, connecter, révoquer, vérifier le refus |
+| Placement | Apprentissage après stabilisation et restauration unique | Écran à gauche, échelles différentes, déconnexion et nouveau numéro Meta |
+| Catalogue long | Molette et pavé tactile, maintien du focus visible, navigation par page | À 100 et 150 %, défiler puis cliquer au milieu et en fin de liste. Vérifier les flèches, Début, Fin, Page suiv., Page préc. et la sortie vers le menu parent |
+
+La revue est statique et automatisée. Aucun essai graphique réel dans le bac à sable. Les erreurs NLA du Dell ne suffisent pas à identifier la cause d’un changement de mot de passe.
+
+Avant publication, choisir une licence compatible et une identité de publication à la place de la licence privée et de l’UUID d’exemple. Prévoir la distribution du compagnon hors ZIP, vérifier les appels externes, les consentements, le presse-papiers et le nettoyage à la désactivation selon les [règles de revue GNOME](https://gjs.guide/extensions/review-guidelines/review-guidelines.html). Le ZIP Shell 51 reste expérimental.
+
+## Contrôles de base
+
+
 
 | Situation | Friction constatée | Décision et contrôle |
 |---|---|---|

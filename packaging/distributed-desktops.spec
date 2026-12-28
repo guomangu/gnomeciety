@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.10.0
+Version: 0.11.0
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -13,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Mon Dec 28 2026 Projet local <codex@localhost> - 0.11.0-1
+- Reconnexion RDP, disposition et navigation du catalogue
+
 * Mon Dec 28 2026 Projet local <codex@localhost> - 0.10.0-1
 - Cadence du jeu, vidéo Waypipe, débit Ethernet et accord écran persistant
 

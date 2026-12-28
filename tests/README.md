@@ -122,3 +122,5 @@ l’authentification refusée et un ancien compagnon sont simulés sans réseau.
 `test_display_link.py` vérifie consentement et profil RDP sans connexion. `test_bridge.py` traverse le pont GJS et teste le verrouillage. `test_catalog_launch.py` utilise des entrées desktop synthétiques et `test_waypipe.py` contrôle la négociation Xwayland.
 
 `test_link_stats.py` couvre le changement de lien, l’horloge et les compteurs. `test_game.py` vérifie le ciblage des lanceurs, la négociation vidéo, les options GJS et l’accord par pair. `test_pair_keys.py` vérifie la lecture de la source autorisée sans modifier les clés.
+
+Depuis la racine, utiliser `python3 -m unittest discover -s tests -p test_scroll.py` et remplacer le motif par test_layout_memory.py ou test_rdp_sync.py. Les scénarios utilisent des acteurs, écrans et secrets fictifs. La vérification matérielle reste décrite dans [l’audit](../docs/AUDIT_UX.md).

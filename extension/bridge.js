@@ -4,6 +4,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="CheckDisplaySync">
+    <arg direction="in" type="s"/><arg direction="in" type="s"/>
+  </method>
   <method name="ConnectDisplay">
     <arg direction="in" type="s"/><arg direction="in" type="s"/>
     <arg direction="out" type="s"/>
@@ -67,6 +70,19 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    CheckDisplaySyncAsync([peer, source], invocation) {
+        try {
+            this._check();
+            const key = peer + '@' + source;
+            if (!this.settings.get_strv('display-peers').includes(key) ||
+                !this.settings.get_strv('rdp-receive').includes(key))
+                throw new Error('DENIED');
+            invocation.return_value(new GLib.Variant('()', []));
+        } catch (error) {
+            reject(invocation, error.message);
+        }
     }
 
     ConnectDisplayAsync([peer, source], invocation) {

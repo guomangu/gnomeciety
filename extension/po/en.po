@@ -986,3 +986,72 @@ msgstr "Ethernet traffic"
 
 msgid "Mesure indisponible. Vérifiez le câble et le profil."
 msgstr "Measurement unavailable. Check the cable and profile."
+
+msgid "Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes."
+msgstr "Screen in use or connection pending. Try again in a few seconds."
+
+msgid "Arrêter l’envoi du mot de passe RDP"
+msgstr "Stop sending the RDP password"
+
+msgid "Envoyer le mot de passe RDP à chaque connexion"
+msgstr "Send the RDP password on each connection"
+
+msgid "Envoi arrêté. Le profil Remmina conserve le dernier mot de passe."
+msgstr "Sending stopped. Remmina keeps the last password."
+
+msgid "Sur l’autre poste, autorisez la mise à jour de Remmina dans Écrans."
+msgstr "On the other computer, allow Remmina updates in Displays."
+
+msgid "Bloquer la mise à jour de Remmina"
+msgstr "Block Remmina updates"
+
+msgid "Autoriser la mise à jour du mot de passe Remmina"
+msgstr "Allow Remmina password updates"
+
+msgid "Ordinateur à étendre"
+msgstr "Computer to extend"
+
+msgid "Ordinateur utilisé comme écran"
+msgstr "Computer used as a display"
+
+msgid "Enregistrez un profil RDP dans Remmina. Dans le menu Écrans, autorisez sa mise à jour ici puis activez l’envoi du mot de passe sur le poste à étendre."
+msgstr "Save an RDP profile in Remmina. In Displays, allow updates here, then enable password sharing on the computer to extend."
+
+msgid "Faites glisser l’écran virtuel dans Écrans puis confirmez. Le vert signale un écran virtuel possible, sans identifier son client."
+msgstr "Drag the virtual display in Displays and confirm. Green indicates a possible virtual display without identifying the client."
+
+msgid "Sur le poste écran, ouvrez Écrans et autorisez la mise à jour du mot de passe Remmina."
+msgstr "On the receiving computer, open Displays and allow Remmina password updates."
+
+msgid "Enregistrez un seul profil RDP dans Remmina avec la bonne adresse, le même identifiant et le mot de passe dans le trousseau."
+msgstr "Save a single Remmina RDP profile with the correct address, matching username and password stored in the keyring."
+
+msgid "Déverrouillez les trousseaux et vérifiez le partage du bureau et le module Secret de Remmina."
+msgstr "Unlock the keyrings and check desktop sharing and the Remmina Secret plugin."
+
+msgid "Ajouter un ordinateur…"
+msgstr "Add a computer…"
+
+msgid "Désactiver la mémorisation"
+msgstr "Disable layout memory"
+
+msgid "Mémoriser la disposition"
+msgstr "Remember layout"
+
+msgid "Oublier la disposition"
+msgstr "Forget layout"
+
+msgid "Retenir cette disposition"
+msgstr "Save this layout"
+
+msgid "Compagnon requis"
+msgstr "Companion required"
+
+msgid "Installez distributed-desktops sur les deux ordinateurs, puis rouvrez ces réglages. L’extension seule ne peut pas établir de connexion."
+msgstr "Install distributed-desktops on both computers, then reopen these settings. The extension alone cannot establish a connection."
+
+msgid "Confirmer l’envoi à chaque connexion"
+msgstr "Confirm sending on each connection"
+
+msgid "Ce poste pourra accéder à votre bureau. Cliquez à nouveau pour confirmer."
+msgstr "This computer will have access to your desktop. Click again to confirm."

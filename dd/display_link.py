@@ -20,19 +20,23 @@ def address(raw):
     return str(ip)
 
 
-def request(host):
+def request(host, sync=False):
     from . import backend
-    response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)))
+    response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)), sync_rdp=sync)
     return {"state": response["state"]}
 
 
-def receive():
-    from . import backend
+def origin():
     peer = os.getenv("DD_PEER_ID", "")
     ssh = os.getenv("SSH_CONNECTION", "").split()
     core._require(len(ssh) == 4 and core._id(peer)
                   and "workspaces.list" in core.peer_permissions(), "DENIED")
-    source = address(ssh[0])
+    return peer, address(ssh[0])
+
+
+def receive():
+    from . import backend
+    peer, source = origin()
     try:
         state, = backend._session_bus().call_sync(
             "org.gnome.Shell", "/org/example/DistributedDesktops1/Bridge",
@@ -86,6 +90,10 @@ def access(peer, action, source=None):
     before = list(prefs.get_strv("display-peers"))
     others = [grant for grant in before if not grant.startswith(peer + "@")]
     after = list(others)
+    if action == "deny":
+        grants = prefs.get_strv("rdp-receive")
+        core._require(prefs.set_strv("rdp-receive", [k for k in grants if not k.startswith(peer + "@")]), "SETTINGS_READ_ONLY")
+        Gio.Settings.sync()
     if action == "allow":
         core._require("workspaces.list" in core.config()["peer_permissions"].get(peer, []), "DENIED")
         ip = address(source) if source else pair_keys.control_source(peer)

@@ -114,7 +114,7 @@ def _require_app(app):
     return resolve(app)
 
 
-def _dispatch(q):
+def _dispatch(q, sync=None):
     op = q['op']
     permissions = core.peer_permissions()
     if op in ('hello', 'status'):
@@ -131,7 +131,12 @@ def _dispatch(q):
         from . import display_link
         if 'workspaces.list' not in permissions:
             raise ValueError('DENIED')
-        return core.once(os.environ.get('DD_PEER_ID', ''), q, display_link.receive)
+        def connect():
+            if sync is not None:
+                from . import rdp_sync
+                rdp_sync.save(sync)
+            return display_link.receive()
+        return core.once(os.environ.get('DD_PEER_ID', ''), q, connect)
     if op not in permissions:
         raise ValueError('DENIED')
     if op == 'catalog.list':
@@ -169,9 +174,18 @@ def peer():
             if len(raw) > LIMIT or not raw.endswith(b'\n'):
                 return 2
             q = json.loads(raw.decode('utf8'))
+            sync = None
+            if isinstance(q, dict) and q.get('op') == 'display.connect':
+                sync = q.pop('rdp', None)  # Never include in the idempotency database.
+            probe = isinstance(q, dict) and q.get('op') == 'hello' and q.pop('rdp_probe', False) is True
             core.validate(q)
             rid = q['id']
-            out = _line(dict(v=1, id=rid, ok=True, **_dispatch(q)))
+            if probe:
+                from . import rdp_sync
+                result = rdp_sync.prepare()
+            else:
+                result = _dispatch(q, sync) if sync is not None else _dispatch(q)
+            out = _line(dict(v=1, id=rid, ok=True, **result))
         except (ValueError, TypeError, KeyError, RecursionError, OSError) as e:
             code = str(e) if re.fullmatch('[A-Z_]{2,48}', str(e)) else 'INVALID_MESSAGE'
             out = _line(dict(v=1, id=rid, ok=False, error=code))
@@ -264,14 +278,21 @@ def ssh_error(stderr):
     return 'HOST_OFFLINE'
 
 
-async def _exchange(args, q):
+async def _exchange(args, q, sync=None):
     proc = await asyncio.create_subprocess_exec(
         'ssh', *args, 'distributed-desktops', 'peer', '--stdio',
         stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE, limit=LIMIT, env=dict(os.environ, LC_ALL='C'))
     try:
         async with asyncio.timeout(15):
-            for request in [{'v': 1, 'id': secrets.token_hex(8), 'op': 'hello'}, q]:
-                proc.stdin.write(_line(request))
+            hello = {'v': 1, 'id': secrets.token_hex(8), 'op': 'hello'}
+            if sync:
+                hello['rdp_probe'] = True
+            for request in [hello, q]:
+                if sync and request is q:
+                    from . import rdp_sync
+                    proc.stdin.write(_line(dict(q, rdp=rdp_sync.outgoing(*sync))))
+                else:
+                    proc.stdin.write(_line(request))
                 await proc.stdin.drain()
                 raw = await proc.stdout.readline()
                 if not raw:
@@ -293,6 +314,8 @@ async def _exchange(args, q):
                         raise ValueError('WAYPIPE_INVITATION_REQUIRED')
                     if q['op'] == 'display.connect' and 'display.connect' not in caps:
                         raise ValueError('PEER_UPGRADE_REQUIRED' if 'workspaces.list' in caps else 'DENIED')
+                    if sync and 'display.sync' not in caps:
+                        raise ValueError('PEER_UPGRADE_REQUIRED')
                     if q['op'] not in caps:
                         raise ValueError('DENIED')
             return reply
@@ -377,7 +400,7 @@ def close(view_id):
     raise ValueError('MANUAL_DISCONNECT')
 
 
-def call(host_id, request):
+def call(host_id, request, *, sync_rdp=False):
     core.validate(request)
     h = core.hosts().get(host_id)
     op = request['op']
@@ -407,7 +430,11 @@ def call(host_id, request):
             request = game.prepare(request)
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
-        response = asyncio.run(_exchange(_ssh(h, operation=op), request))
+        ssh = _ssh(h, operation=op)
+        if sync_rdp and op == 'display.connect':
+            response = asyncio.run(_exchange(ssh, request, (host_id, h)))
+        else:
+            response = asyncio.run(_exchange(ssh, request))
         if op != 'app.prepare':
             return response
         ticket = response.get('ticket')

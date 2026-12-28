@@ -422,6 +422,11 @@ function identitySection(page, window) {
 export function machines(window) {
     const page = new Adw.PreferencesPage({title: _('Ordinateurs'), icon_name: 'computer-symbolic'});
     window.add(page);
+    if (!GLib.find_program_in_path("distributed-desktops")) {
+        const missing = group(page, _('Compagnon requis'));
+        missing.description = _('Installez distributed-desktops sur les deux ordinateurs, puis rouvrez ces réglages. L’extension seule ne peut pas établir de connexion.');
+        return;
+    }
     const identityPage = new Adw.PreferencesPage({title: _('Mon identité'), icon_name: 'avatar-default-symbolic'});
     window.add(identityPage);
     const refreshIdentity = identitySection(identityPage, window);

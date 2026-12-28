@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.10.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.11.0*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -83,3 +83,9 @@ modules modifiés, schéma, traductions et index relus.
 Dell 0.9.0 observé le 28 décembre 2026. Les configurations enregistrées indiquent environ 60 Hz. Liaison 1 000 Mbit/s, compteurs sans erreur ni abandon relevé. Mesure de deux secondes sans partie confirmée, 0,23 Mbit/s reçus et 0,05 émis. Le cumul depuis la remise à zéro ne permet aucune attribution par processus. Le serveur RDP utilisateur a négocié H.264 et initialisé VA-API Intel. Le service système gnome-remote-desktop-configuration.service accumule des délais d’attente. Bus système bloqué dans l’environnement de test. Cause à diagnostiquer sur le poste.
 
 Waypipe 0.11.2 local annonce video: true. Paramètres Gio vérifiés sur le staging avec le backend mémoire. Mesure Ethernet vérifiée sur le câble. Tests du débit cible, du limiteur et du consentement sur données isolées. Pas de mesure de rendu ni de test sur l’Acer. Reprendre avec [la recette de jeu](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet), confirmer les temps de trame et le rappel du profil RDP après reconnexion.
+
+## Validation 0.11.0
+
+Le Dell en 0.10.0 a signalé deux échecs d’authentification NLA. La cause du changement des identifiants reste à établir. En 0.11.0, `make package` passe avec 213 tests Python, 5 tests complémentaires et 9 tests Rust. Vérifications du RPM extrait, des sommes SHA256, du ZIP et des traductions réussies. Le RPM est privé et non signé.
+
+`make check-ui` demande un affichage GNOME et `make check-session` ne peut créer le socket D-Bus dans le bac à sable. Aucune lecture d’identifiants réels, connexion ou modification de moniteur durant la recette. Reprendre les parcours dans [l’audit](docs/AUDIT_UX.md) sur les deux postes équipés de la même version.

@@ -51,7 +51,7 @@ export function displays(window) {
         return row;
     }
     const open = (...args) => Gio.Subprocess.new(args, Gio.SubprocessFlags.NONE);
-    const host = section(_('Sur le Dell'), _('Choisissez le mode étendu puis activez le partage du bureau dans Système → Bureau à distance. Réservez cet accès à votre réseau de confiance.'));
+    const host = section(_('Ordinateur à étendre'), _('Choisissez le mode étendu puis activez le partage du bureau dans Système → Bureau à distance. Réservez cet accès à votre réseau de confiance.'));
     const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.desktop.remote-desktop.rdp', true);
     if (schema?.has_key('screen-share-mode') && schema.has_key('enable')) {
         const settings = new Gio.Settings({settings_schema: schema});
@@ -70,9 +70,9 @@ export function displays(window) {
         update();
     }
     button(host, _('Ouvrir les paramètres système'), () => open('gnome-control-center', 'system'));
-    const client = section(_('Sur l’Acer'), _('Connectez Remmina au Dell en RDP plein écran. Reconnectez le profil après un changement de mode.'));
+    const client = section(_('Ordinateur utilisé comme écran'), _('Enregistrez un profil RDP dans Remmina. Dans le menu Écrans, autorisez sa mise à jour ici puis activez l’envoi du mot de passe sur le poste à étendre.'));
     button(client, _('Ouvrir Remmina'), () => open('remmina'));
-    const group = section(_('Disposition locale'), _('Sur le Dell, faites glisser l’écran virtuel dans Écrans puis confirmez. Le vert signale un écran virtuel possible, sans identifier son client.'));
+    const group = section(_('Disposition locale'), _('Faites glisser l’écran virtuel dans Écrans puis confirmez. Le vert signale un écran virtuel possible, sans identifier son client.'));
     const preview = new Gtk.DrawingArea({content_height: 168, visible: false});
     group.add(preview);
     let outputs = [];

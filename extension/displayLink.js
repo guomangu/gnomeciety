@@ -32,6 +32,7 @@ export class DisplayLink {
         this.access = new PopupMenu.PopupMenuSection();
         shell.screens.item.menu.addMenuItem(this.access);
         this.watch = shell.settings.connect('changed::display-peers', () => this.permissions());
+        this.watchSend = shell.settings.connect('changed::rdp-send', () => this.permissions());
         this.permissions();
     }
 
@@ -43,7 +44,12 @@ export class DisplayLink {
     sync(hosts) {
         this.targets = hosts.filter(([, , , rights]) =>
             rights.includes('route:lan') && rights.includes('workspaces.list'));
+        this.permissions();
         this.draw();
+    }
+
+    sends(id) {
+        return this.shell.settings.get_strv('rdp-send').some(pin => pin.startsWith(id + '@'));
     }
 
     draw() {
@@ -95,10 +101,15 @@ export class DisplayLink {
         this.busy = true;
         this.draw();
         try {
-            const state = await run(['extend-display', id], cancel);
+            const args = ['extend-display', id];
+            if (this.sends(id))
+                args.push('--sync-rdp');
+            const state = await run(args, cancel);
             if (cancel.is_cancelled())
                 return;
-            if (state === 'WAITING')
+            if (state === 'BUSY')
+                this.notify(_('Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes.'));
+            else if (state === 'WAITING')
                 this.notify(_('Sur l’autre poste, ouvrez Ordinateurs et choisissez Autoriser et connecter.'));
             else if (state === 'START_REQUESTED')
                 this.notify(_('Connexion demandée. Vérifiez Remmina sur l’autre poste.'));
@@ -147,10 +158,60 @@ export class DisplayLink {
 
     permissions() {
         this.access.removeAll();
-        for (const key of this.shell.settings.get_strv('display-peers')) {
+        const {settings, cancel} = this.shell;
+        const ids = new Set(this.targets.map(([id]) => id));
+        for (const pin of settings.get_strv('rdp-send')) {
+            if (pin.includes('@') && /^[a-f0-9]{64}$/.test(pin.split('@')[1]))
+                ids.add(pin.split('@')[0]);
+        }
+        for (const id of ids) {
+            const enabled = this.sends(id);
+            const confirming = this.confirmId === id && !enabled;
+            const label = enabled ? _('Arrêter l’envoi du mot de passe RDP') : confirming
+                ? _('Confirmer l’envoi à chaque connexion') : _('Envoyer le mot de passe RDP à chaque connexion');
+            this.access.addMenuItem(new this.Action(label + ' · ' + id, async () => {
+                try {
+                    if (!enabled && !confirming) {
+                        this.stopConfirm();
+                        this.confirmId = id;
+                        this.confirmTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
+                            this.confirmTimer = 0;
+                            this.confirmId = null;
+                            this.permissions();
+                            return GLib.SOURCE_REMOVE;
+                        });
+                        this.permissions();
+                        this.notify(_('Ce poste pourra accéder à votre bureau. Cliquez à nouveau pour confirmer.') + ' ' + id);
+                        return;
+                    }
+                    if (confirming && this.confirmId !== id)
+                        return;
+                    this.stopConfirm();
+                    this.permissions();
+                    await run(['rdp-sync', id, enabled ? 'deny' : 'allow'], cancel);
+                    if (!cancel.is_cancelled()) {
+                        this.permissions();
+                        this.notify(enabled ? _('Envoi arrêté. Le profil Remmina conserve le dernier mot de passe.') :
+                            _('Sur l’autre poste, autorisez la mise à jour de Remmina dans Écrans.'));
+                    }
+                } catch (error) {
+                    this.notify(describeError(error, _));
+                }
+            }));
+        }
+        for (const key of settings.get_strv('display-peers')) {
+            const clear = () => settings.get_strv('rdp-receive').filter(k => k !== key);
             this.access.addMenuItem(new this.Action(_('Révoquer l’accès écran') + ' · ' + key, () => {
                 const current = this.shell.settings.get_strv('display-peers');
+                settings.set_strv('rdp-receive', clear());
                 this.shell.settings.set_strv('display-peers', current.filter(item => key !== item));
+                this.permissions();
+            }));
+            const enabled = settings.get_strv('rdp-receive').includes(key);
+            const label = enabled ? _('Bloquer la mise à jour de Remmina') : _('Autoriser la mise à jour du mot de passe Remmina');
+            this.access.addMenuItem(new this.Action(label + ' · ' + key, () => {
+                if (!settings.set_strv('rdp-receive', enabled ? clear() : [...clear(), key]))
+                    this.notify(_('Impossible de mémoriser cet accord.'));
                 this.permissions();
             }));
         }
@@ -164,8 +225,17 @@ export class DisplayLink {
         this.draw();
     }
 
+    stopConfirm() {
+        if (this.confirmTimer)
+            GLib.Source.remove(this.confirmTimer);
+        this.confirmTimer = 0;
+        this.confirmId = null;
+    }
+
     destroy() {
+        this.stopConfirm();
         this.shell.settings.disconnect(this.watch);
+        this.shell.settings.disconnect(this.watchSend);
         if (this.expiry)
             GLib.Source.remove(this.expiry);
         if (this.cooldown)

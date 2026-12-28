@@ -320,7 +320,7 @@ export default class Computers extends Extension {
         this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
             this.settings.get_boolean('hybrid-mode'));
         const controls = new PopupMenu.PopupMenuSection();
-        this.screens = new Screens(controls, ScrollSection, NavigationItem);
+        this.screens = new Screens(controls, ScrollSection, NavigationItem, this.settings);
         this.link = new DisplayLink(this, menu, NavigationItem);
         this.bridge.onDisplay = (peer, ip) => this.link.receive(peer, ip);
         this.screens.onChange = () => this.link.draw();
@@ -670,6 +670,8 @@ export default class Computers extends Extension {
             const reveal = this.reveal;
             this.reveal = null;
             this.status.text = hosts.length ? _('Ordinateurs') + ' · ' + hosts.length : _('Aucun hôte configuré');
+            if (!hosts.length)
+                this.list.addAction(_('Ajouter un ordinateur…'), () => this.openPreferences());
             for (const [id, name, state, permissions] of hosts) {
                 const route = permissions.find(p => p.startsWith('route:'))?.slice(6) ?? '?';
                 const title = clean(name) + ' · ' + (route === 'lan' ? _('Réseau local') : clean(route));

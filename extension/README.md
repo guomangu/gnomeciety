@@ -127,3 +127,5 @@ Le panneau s’appuie sur `screens.js` pour les actions Écrans, sur `topology.j
 `displayLink.js` gère le bouton principal, le premier accord de deux minutes et sa révocation dans Écrans. Le pont vérifie le partage et le verrouillage. Les cartes de la vue Activités sont créées seulement si les deux options sont actives. Vérifier le nettoyage en désactivant les cartes tout en gardant le menu hybride actif.
 
 `performance.js` ajoute la cadence et le commutateur vidéo au sous-menu Options. La mesure de deux secondes est asynchrone et annulée avec le Shell. Le menu Écrans suit les modifications de l’autorisation locale, y compris celles de la CLI.
+
+`layoutMemory.js` compare les géométries avant restauration par `screens.js`. `displayLink.js` présente les accords séparés d’envoi et de réception. Aucun mot de passe ne passe par le Shell. Pour la navigation du catalogue, tester `ScrollSection` à la molette, au pavé tactile et au clavier selon [la recette](../docs/AUDIT_UX.md).
