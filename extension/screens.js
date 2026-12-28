@@ -6,7 +6,8 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
+import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {remember, restore} from './layoutMemory.js';
 import {plan} from './placement.js';
 import {layout} from './topology.js';
@@ -113,6 +114,22 @@ export function matchMonitor(output, monitors) {
         m.width === output.width && m.height === output.height);
 }
 
+function floatingShortcut() {
+    const uuid = 'o-tiling@oliwebd.github.com';
+    if (!Main.extensionManager || Main.extensionManager.lookup(uuid)?.state !== ExtensionState.ACTIVE)
+        return null;
+    try {
+        const settings = Extension.lookupByUUID(uuid)?.getSettings();
+        if (!settings?.settings_schema.has_key('toggle-floating'))
+            return null;
+        const key = settings.get_strv('toggle-floating').find(k => k && k !== 'disabled');
+        return key?.replace(/<([^>]+)>/g, '$1+');
+    } catch {
+        // Older versions may have different schemas or no accessible shortcut.
+        return null;
+    }
+}
+
 // Explicit, one-shot controls for the focused virtual-display window only.
 // No grab, focus change, window tracking or attempt to override a tiler.
 function addWindowActions(menu, outputs) {
@@ -131,6 +148,9 @@ function addWindowActions(menu, outputs) {
         return;
     const target = matchMonitor(output, monitors);
     const maximized = win.is_maximized();
+    const shortcut = floatingShortcut();
+    if (shortcut)
+        note(menu, _('O-Tiling · Basculer en mode flottant') + ' · ' + shortcut);
     const availableArea = () => {
         const area = win.get_work_area_for_monitor(source);
         return area && [area.x, area.y, area.width, area.height].every(Number.isSafeInteger) &&
@@ -138,15 +158,18 @@ function addWindowActions(menu, outputs) {
             area.x + area.width <= output.x + output.width &&
             area.y + area.height <= output.y + output.height ? area : null;
     };
+    const stillFocused = expected => {
+        const workspace = global.workspace_manager.get_active_workspace();
+        const live = display.get_tab_list(Meta.TabList.NORMAL, workspace);
+        return live.includes(win) && display.get_focus_window() === win && normal() &&
+            win.get_monitor() === source && win.is_maximized() === expected &&
+            matchMonitor(output, Main.layoutManager.monitors) === target;
+    };
     const add = (title, icon, allowed, apply) => {
         if (!allowed())
             return;
         menu.addAction(title, () => {
-            const workspace = global.workspace_manager.get_active_workspace();
-            const live = display.get_tab_list(Meta.TabList.NORMAL, workspace);
-            if (!live.includes(win) || display.get_focus_window() !== win || !normal() ||
-                win.get_monitor() !== source || win.is_maximized() !== maximized ||
-                matchMonitor(output, Main.layoutManager.monitors) !== target) {
+            if (!stillFocused(maximized)) {
                 Main.notify(_('Écrans'), _('Les écrans ont changé. Réessayez.'));
                 return;
             }
@@ -166,6 +189,22 @@ function addWindowActions(menu, outputs) {
             () => win.allows_move() && win.allows_resize() && availableArea(),
             area => win.move_resize_frame(false, area.x, area.y, area.width, area.height));
     }
+    const resizeArea = () => win.allows_move() && win.allows_resize() && availableArea();
+    add(_('Centrer à 80 %'), 'window-restore-symbolic',
+        () => maximized ? win.can_maximize() && availableArea() : resizeArea(),
+        () => {
+            if (maximized)
+                win.unmaximize();
+            const area = stillFocused(false) && resizeArea();
+            if (!area) {
+                Main.notify(_('Écrans'), _('Action indisponible sur ce poste'));
+                return;
+            }
+            const width = Math.max(1, Math.floor(area.width * 0.8));
+            const height = Math.max(1, Math.floor(area.height * 0.8));
+            win.move_resize_frame(false, area.x + Math.floor((area.width - width) / 2),
+                area.y + Math.floor((area.height - height) / 2), width, height);
+        });
 }
 
 function addMoves(menu, outputs) {
