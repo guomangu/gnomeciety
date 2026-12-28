@@ -97,3 +97,7 @@ le dépôt et la réception dans des processus distincts. `test_waypipe.py`
 intercepte les transports et le lancement du processus distant. Les tests
 de menu et de bus couvrent la recherche, les confirmations, les déplacements
 et les changements de droits. La simulation ne démontre pas un rendu Wayland.
+
+`test_reconnect.py` isole le diagnostic du canal de contrôle des prérequis
+Waypipe. Les identités, la route et le processus SSH sont simulés. Les tests
+vérifient les erreurs renvoyées sans divulgation ni nouvel essai automatique.
