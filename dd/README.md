@@ -46,3 +46,13 @@ de `ip` vaut zéro. Pour les unités utilisateur, `unavailable` indique que
 l’état n’a pas pu être lu et `inactive` une réponse explicite de systemd.
 
 Avec doctor --route, link rapporte le lien physique via sysfs, même si la route reste inconnue. Un lien actif ne prouve aucune connexion au pair.
+
+## Transport
+
+Pour un hôte réel, `backend.py` contrôle la route directe et demande au
+[planificateur Rust](../crates/preflight/README.md) les arguments OpenSSH.
+Compiler avec `make native` après modification du code Rust. Sans binaire,
+le transport SSH est indisponible. La simulation reste autonome. Renseigner
+une identité de contrôle absolue et, pour `app.prepare`, une seconde
+identité Waypipe distincte. Le service ne crée aucune clé et n’approuve
+aucune empreinte.

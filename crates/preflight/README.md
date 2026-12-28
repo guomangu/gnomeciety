@@ -7,3 +7,17 @@ Depuis la racine, `cargo run --locked --offline --quiet --bin dd-preflight` impr
 - `session.rs` sonde les sockets locaux du bus et de Wayland. Aucun poste distant n’est contacté.
 
 Valider les cas d’erreur avec `cargo test --offline --locked`, puis confronter les états à la session réelle.
+
+## Contrat local de transport
+
+`dd-preflight ssh-plan` ne lance aucune commande. Il reçoit sur son entrée
+standard neuf champs UTF-8 terminés chacun par NUL (16 Kio au total) dans
+cet ordre : mode (`control` ou `waypipe`), IPv4, interface, utilisateur,
+réseau (`lan` ou `wan`), chemin de clé de contrôle, chemin de clé Waypipe
+ou chaîne vide, opération et permissions séparées par des virgules.
+En succès, chaque argument OpenSSH se termine par NUL, destination comprise.
+La commande distante fixe relève du backend. Ne pas journaliser ce flux
+local, qui contient le compte, l’adresse et le chemin de l’identité.
+Sur refus, aucun argument et un code court sur stderr. Vérifier avec
+`cargo test --frozen`, `cargo fmt --check` et
+`cargo clippy --all-targets --frozen -- -D warnings`.
