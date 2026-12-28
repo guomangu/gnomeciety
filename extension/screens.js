@@ -7,6 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {remember, restore} from './layoutMemory.js';
 import {plan} from './placement.js';
 import {layout} from './topology.js';
 
@@ -31,6 +32,18 @@ export async function place(snapshot, connector, side, token, call = request) {
     if (state[0] !== snapshot[0] || token.is_cancelled())
         throw new Error('STALE');
     const rows = plan(state, connector, side);
+    await applyRows(state, rows, token, call, false, () => true);
+}
+
+export async function restoreLayout(state, saved, token, valid, call = request) {
+    if (token.is_cancelled() || !valid())
+        return;
+    const rows = restore(state, saved);
+    if (rows)
+        await applyRows(state, rows, token, call, true, valid);
+}
+
+async function applyRows(state, rows, token, call, temporary, valid) {
     // Keep the current monitor-specific choices when Mutter exposes them.
     for (const row of rows) {
         const [name, , opts] = row[5][0];
@@ -43,9 +56,16 @@ export async function place(snapshot, connector, side, token, call = request) {
     const props = {};
     if (state[3]['supports-changing-layout-mode']?.unpack() && state[3]['layout-mode'])
         props['layout-mode'] = state[3]['layout-mode'];
-    // Mutter checks the serial again on each call. No fallback to temporary changes.
-    for (const method of [0, 2]) {
-        if (token.is_cancelled())
+    // Automatic restoration never replaces GNOME's persistent configuration.
+    for (const method of [0, temporary ? 1 : 2]) {
+        if (token.is_cancelled() || !valid())
+            return;
+        if (method === 1) {
+            const live = await call('GetCurrentState', null, token);
+            if (live[0] !== state[0])
+                throw new Error('STALE');
+        }
+        if (token.is_cancelled() || !valid())
             return;
         const args = new GLib.Variant('(uua(iiduba(ssa{sv}))a{sv})', [state[0], method, rows, props]);
         await call('ApplyMonitorsConfig', args, token);
@@ -114,7 +134,8 @@ function addMoves(menu, outputs) {
 }
 
 export class Screens {
-    constructor(menu, Section, Action) {
+    constructor(menu, Section, Action, settings) {
+        this.settings = settings;
         this.Action = Action;
         this.item = new PopupMenu.PopupSubMenuMenuItem(_('Écrans'), true);
         this.item.icon.icon_name = 'video-display-symbolic';
@@ -127,12 +148,100 @@ export class Screens {
             this.rdp = new Gio.Settings({settings_schema: schema});
             this.changed = this.rdp.connect('changed', () => this.refresh());
         }
-        this.monitor = Main.layoutManager.connect('monitors-changed', () => this.refresh());
+        this.monitor = Main.layoutManager.connect('monitors-changed', () => {
+            this.observe();
+            this.refresh();
+        });
+        this.memorySignals = ['remember-layout', 'saved-layout'].map(key =>
+            settings.connect('changed::' + key, () => {
+                this.observe();
+                this.refresh();
+            }));
+        this.observe();
         this.item.menu.connect('open-state-changed', (_menu, open) => {
             if (open)
                 this.refresh();
         });
         this.refresh();
+    }
+
+    cancelObservation() {
+        this.observation = null;
+        if (this.timer)
+            GLib.Source.remove(this.timer);
+        this.timer = 0;
+    }
+
+    observe() {
+        this.cancelObservation();
+        if (this.token.is_cancelled() || !this.settings.get_boolean('remember-layout'))
+            return;
+        const observation = this.observation = {};
+        const saved = this.settings.get_string('saved-layout');
+        const valid = () => this.observation === observation && !this.token.is_cancelled() &&
+            !this.busy && this.settings.get_boolean('remember-layout') &&
+            this.settings.get_string('saved-layout') === saved;
+        const later = (delay, task) => {
+            this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+                this.timer = 0;
+                if (valid())
+                    task().catch(() => {
+                        // Ambiguous topology or stale serial: preserve the last known layout.
+                    });
+                return GLib.SOURCE_REMOVE;
+            });
+        };
+        later(1600, async () => {
+            const state = await request('GetCurrentState', null, this.token);
+            if (!valid())
+                return;
+            const signature = JSON.stringify(state[2].flatMap(row => row[5].map(spec => spec[0])).sort());
+            const attached = this.signature !== signature;
+            this.signature = signature;
+            const snapshot = remember(state);
+            if (attached && saved && !this.manual) {
+                await restoreLayout(state, saved, this.token, valid);
+                return;
+            }
+            // Allow GNOME's confirmation countdown to expire before learning changes.
+            if (snapshot !== saved) {
+                later(22000, async () => {
+                    const live = await request('GetCurrentState', null, this.token);
+                    if (valid() && live[0] === state[0] && remember(live) === snapshot)
+                        this.settings.set_string('saved-layout', snapshot);
+                });
+            }
+            this.manual = false;
+        });
+    }
+
+    memoryActions(menu, state) {
+        const settings = this.settings;
+        const enabled = settings.get_boolean('remember-layout');
+        menu.addAction(enabled ? _('Désactiver la mémorisation') : _('Mémoriser la disposition'),
+            () => settings.set_boolean('remember-layout', !enabled));
+        if (settings.get_string('saved-layout')) {
+            menu.addAction(_('Oublier la disposition'), () => {
+                settings.set_boolean('remember-layout', false);
+                settings.set_string('saved-layout', '');
+            });
+        }
+        if (state && enabled) {
+            menu.addAction(_('Retenir cette disposition'), async () => {
+                const observation = this.observation;
+                try {
+                    const live = await request('GetCurrentState', null, this.token);
+                    if (!this.token.is_cancelled() && this.observation === observation &&
+                        !this.busy && settings.get_boolean('remember-layout') && state[0] === live[0] &&
+                        settings.set_string('saved-layout', remember(live)))
+                        return;
+                } catch {
+                    // The menu may have outlived this configuration.
+                }
+                if (!this.token.is_cancelled())
+                    Main.notify(_('Écrans'), _('Les écrans ont changé. Réessayez.'));
+            });
+        }
     }
 
     async refresh() {
@@ -231,6 +340,8 @@ export class Screens {
             if (this.item.menu.isOpen)
                 this.showAddress(hint);
         }
+        if (this.settings)
+            this.memoryActions(menu, state);
         menu.addAction(_('Positionner les écrans…'), () => this.open('gnome-control-center', 'display'));
         menu.addAction(_('Utiliser cet écran pour un autre PC · Remmina'), () => this.open('remmina'));
     }
@@ -238,6 +349,8 @@ export class Screens {
     async apply(state, target, side) {
         if (this.busy || this.token.is_cancelled())
             return;
+        this.cancelObservation();
+        this.manual = true;
         this.busy = true;
         try {
             await place(state, target, side, this.token);
@@ -249,12 +362,15 @@ export class Screens {
                     _('Placement indisponible. Ouvrez les réglages Écrans de GNOME.'));
         } finally {
             this.busy = false;
+            this.observe();
             if (!this.token.is_cancelled())
                 this.refresh();
         }
     }
 
     destroy() {
+        this.cancelObservation();
+        this.memorySignals.forEach(id => this.settings.disconnect(id));
         this.token.cancel();
         Main.layoutManager.disconnect(this.monitor);
         if (this.changed)
