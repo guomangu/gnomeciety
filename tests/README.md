@@ -57,3 +57,9 @@ filtrage des valeurs inattendues.
 `test_prefs_version.py` exécute le code de détection GJS avec quatre
 cas locaux dans un PATH temporaire. L’interface GTK et le réseau ne
 sont pas nécessaires pour ce test.
+
+`test_roundtrip.py` simule les réponses du compagnon pendant deux confirmations
+distinctes. Le retour suit le bureau d’origine après réordonnancement. La suite
+vérifie les refus sur changement de session, de bureau actif ou de route, la
+suppression du bureau initial et l’absence de nouvelle tentative après une
+réponse incertaine. Aucune commande distante n’est envoyée.
