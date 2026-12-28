@@ -48,3 +48,8 @@ les hôtes et le bus sont simulés pour vérifier les droits, l’avertissement,
 l’annulation, l’unicité de la commande et la relecture du bureau actif.
 
 test_switch.py couvre l’aperçu, l’annulation, la perte de session, le changement de révision et la vérification après activation. Le trajet aller-retour utilise le vrai Manager1 sur tubes Gio et deux hôtes simulés.
+
+`test_version.py` compare la version du CLI, du diagnostic et du pair sur
+les flux standard. Les sondes matérielles sont neutralisées. La simulation
+vérifie aussi la compatibilité avec les anciens pairs sans version et le
+filtrage des valeurs inattendues.
