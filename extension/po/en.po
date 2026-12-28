@@ -617,3 +617,36 @@ msgstr "Decline"
 
 msgid "Vérifier le retour au bureau précédent"
 msgstr "Review return to previous workspace"
+
+msgid "Authentification SSH refusée. Vérifiez le compte et la clé autorisée sur l’autre poste."
+msgstr "SSH authentication denied. Check the account and authorized key on the other computer."
+
+msgid "Connexion refusée. Vérifiez que le service SSH écoute sur l’autre poste."
+msgstr "Connection refused. Check that the SSH service is listening on the other computer."
+
+msgid "Poste injoignable. Vérifiez son alimentation, le câble et la route privée."
+msgstr "Host unreachable. Check its power, cable and private route."
+
+msgid "Identité SSH modifiée. Comparez les empreintes avant de réessayer."
+msgstr "SSH identity changed. Compare fingerprints before trying again."
+
+msgid "Vérifiez les prérequis indiqués ci-dessous."
+msgstr "Check the prerequisites listed below."
+
+msgid "Choisir un fichier existant"
+msgstr "Choose an existing file"
+
+msgid "Effacez le champ pour choisir une autre clé."
+msgstr "Clear the field to choose another key."
+
+msgid "Impossible de sélectionner ce fichier."
+msgstr "Unable to select this file."
+
+msgid "Contrôle SSH disponible"
+msgstr "SSH control available"
+
+msgid "Contrôle prêt pour un test SSH"
+msgstr "Control ready for an SSH test"
+
+msgid "Pour lancer des applications, vérifiez Waypipe et ses droits séparément."
+msgstr "To launch applications, check Waypipe and its permissions separately."
