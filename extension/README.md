@@ -8,8 +8,14 @@ Vérifier chaque module avec `node --check`, puis compiler [les réglages](schem
 
 Dans le menu, ouvrir **Gérer les ordinateurs**. La première page appelle
 `profiles` et présente les profils locaux. Utiliser **Ajouter un ordinateur**
-ou choisir son nom pour modifier la configuration avec `save-host`. Les
-permissions de lancement demandent une seconde identité SSH. Aucune clé
+ou choisir son nom pour modifier la configuration avec `save-host`. Saisir
+le compte SSH seul, sans adresse ni signe @. L’interface réseau est
+celle du poste depuis lequel on se connecte. Le champ de contrôle attend
+le chemin local de la clé privée, par exemple `~/.ssh/controle`. Le
+formulaire développe `~/` vers le dossier personnel. Ne jamais coller
+le contenu de la clé. La clé Waypipe peut rester vide pour consulter
+les applications et changer de bureau. Seule l’autorisation **Lancer
+des applications** impose une deuxième clé privée distincte. Aucune clé
 n’est créée. Dans chaque groupe, la vérification locale examine les
 prérequis sans connexion distante. Seul le bouton de test SSH appelle
 `check-host --connect`. Après l’enregistrement, rouvrir le menu pour
