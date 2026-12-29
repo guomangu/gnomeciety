@@ -76,8 +76,8 @@ def inspect(name):
     except (OSError, subprocess.TimeoutExpired, RecursionError):
         return dict(report, error="WAYPIPE_SSH_FAILED")
     report["interactive"] = True
-    report["borderlands_shortcut"] = remote.get("borderlands-shortcut")
-    report["borderlands_running"] = remote.get("borderlands-running")
+    report["game_shortcut"] = report["borderlands_shortcut"] = remote.get("borderlands-shortcut")
+    report["game_running"] = report["borderlands_running"] = remote.get("borderlands-running")
     for key in ("game-cloud-prompt", "game-launcher", "game-session", "game-helper", "game-recent-add", "game-recent-exit"):
         report[key.replace("-", "_")] = remote.get(key)
     report["steam_running"] = remote.get("steam-running")

@@ -70,7 +70,7 @@ def code(exc):
 
 
 def remote(host, request, *, isolated=False):
-    result = backend.call(host, request, isolated=True) if isolated else backend.call(host, request)
+    result = backend.call(host, request, isolated=isolated) if isolated else backend.call(host, request)
     if result.get("error") or result.get("ok") is False:
         raise ValueError(result.get("error", "DENIED"))
     return result
@@ -150,13 +150,15 @@ class Manager:
         isolated = False
         if name == "Launch":
             app, profile, target = fields
-            if target == "game-isolated":
+            if target == "app-isolated":
+                isolated = game_isolation.APPLICATION
+            elif target == "game-isolated":
                 isolated = True
                 target = "game-1080p"
             req = request("app.prepare", app=app, profile=profile)
             if target in core.GAME_MODES:
                 req.update(game_mode=target, without_mangohud=True)
-            elif target.startswith("game-"):
+            elif target.startswith("game-") or (target.startswith("app-") and not isolated):
                 raise ValueError("INVALID_REQUEST")
             if target == "restart-steam-plain":
                 req["without_mangohud"] = True
@@ -198,7 +200,7 @@ class Manager:
             self.signal("OperationChanged", key, entry["state"], entry["detail"])
 
         def run():
-            return remote(host, req, isolated=True) if isolated else remote(host, req)
+            return remote(host, req, isolated=isolated) if isolated else remote(host, req)
 
         entry["future"] = self.submit(run, finish)
         self.operations[key] = entry
@@ -340,6 +342,9 @@ class Manager:
                     rights = list(config["permissions"])
                     if "app.prepare" in rights:
                         rights.append("game.modes")
+                        rights.extend(backend.steam_launch.PROFILE_HINTS)
+                        if game_isolation.available(require_xwls=False):
+                            rights.append("app.isolated")
                         if game_isolation.available():
                             rights.append("game.isolated")
                     rows.append((host, config["name"], self.states.get(host, "unknown"),

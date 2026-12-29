@@ -1,4 +1,4 @@
-"""One local Wayland output for a single game launch, never a remote option."""
+"""One local Wayland output for a single Waypipe launch, never a remote option."""
 import json
 import os
 from pathlib import Path
@@ -10,24 +10,27 @@ import socket
 import struct
 import sys
 
+APPLICATION = "app"
 _SOCKET = "DD_GAME_SOCKET"
 _LANGUAGE = "DD_GAME_ORIGINAL_LANGUAGE"
 _LIMIT = 65536
 
 
-def available():
+def available(*, require_xwls=True):
     return bool(os.getenv("WAYLAND_DISPLAY") and os.getenv("XDG_RUNTIME_DIR") and
                 all(shutil.which(tool) for tool in
-                    ("dbus-run-session", "kwin_wayland", "waypipe", "xwayland-satellite")))
+                    ("dbus-run-session", "kwin_wayland", "waypipe")) and
+                (not require_xwls or shutil.which("xwayland-satellite")))
 
 
-def command(args, env):
+def command(args, env, *, application=False):
     """KWin parses its session argument. Only the fixed helper goes there."""
-    if args[:3] != ["waypipe", "--xwls", "ssh"]:
+    native = application and args[:2] == ["waypipe", "ssh"]
+    if not native and args[:3] != ["waypipe", "--xwls", "ssh"]:
         raise ValueError("GAME_XWAYLAND_MISSING")
-    if not available() or not env.get("WAYLAND_DISPLAY"):
+    if not available(require_xwls=not native) or not env.get("WAYLAND_DISPLAY"):
         raise ValueError("BACKEND_MISSING")
-    name = "dd-game-" + secrets.token_hex(16)
+    name = ("dd-app-" if application else "dd-game-") + secrets.token_hex(16)
     env[_SOCKET] = name
     # Keep the two KWin pointer-lock indications predictable for GNOME.
     # Do not propagate the language override to Waypipe.
@@ -41,9 +44,12 @@ def command(args, env):
     env.pop("DISPLAY", None)
     env.pop("SESSION_MANAGER", None)
     helper = shlex.join([sys.executable, "-I", str(Path(__file__).resolve())])
+    # Fullscreen KWin tracks the actual host output. Only the game preset
+    # requests a specific initial render size and scale.
+    geometry = [] if application else ["--width", "1920", "--height", "1080", "--scale", "1"]
     return ["dbus-run-session", "--", "kwin_wayland",
             "--wayland-display", env["WAYLAND_DISPLAY"], "--socket", name,
-            "--width", "1920", "--height", "1080", "--scale", "1",
+            *geometry,
             "--output-count", "1", "--fullscreen", "true",
             "--no-global-shortcuts", "--no-kactivities", "--no-lockscreen",
             "--exit-with-session", helper]
@@ -78,15 +84,17 @@ def deliver(server, leader, args):
 
 def _session():
     name = os.environ.pop(_SOCKET, "")
-    if (not re.fullmatch(r"dd-game-[0-9a-f]{32}", name) or
+    if (not re.fullmatch(r"dd-(?:game|app)-[0-9a-f]{32}", name) or
             os.getenv("WAYLAND_DISPLAY") != name or "WAYLAND_SOCKET" in os.environ):
         return 1
     with socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET) as conn:
         conn.settimeout(3)
         conn.connect("\0" + name)
         args = json.loads(conn.recv(_LIMIT))
-    if (not isinstance(args, list) or args[:3] != ["waypipe", "--xwls", "ssh"] or
-            not all(isinstance(arg, str) for arg in args)):
+    if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
+        return 1
+    native = name.startswith("dd-app-") and args[:2] == ["waypipe", "ssh"]
+    if not native and args[:3] != ["waypipe", "--xwls", "ssh"]:
         return 1
     os.environ.pop("LANGUAGE", None)
     if _LANGUAGE in os.environ:

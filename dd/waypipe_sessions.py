@@ -7,6 +7,10 @@ import threading
 import time
 import uuid
 
+from .steam_launch import GAME_APPS
+
+_GAME_IDS = frozenset(app.lower() for app in GAME_APPS)
+_STEAM_IDS = _GAME_IDS | {"steam.desktop", "com.valvesoftware.steam.desktop"}
 
 _lock = threading.Lock()
 _slots = {}
@@ -14,8 +18,7 @@ _GRACE = 0.4
 
 
 def _steam(app):
-    return app.lower() in {"steam.desktop", "com.valvesoftware.steam.desktop",
-                           "borderlands 2.desktop", "steam_app_49520.desktop"}
+    return app.lower() in _STEAM_IDS
 
 
 class _Slot:
@@ -146,7 +149,7 @@ def owns_isolated_game(pid):
             child = slot.child
             if (not slot.isolated or child is None or child.returncode is not None
                     or slot.stop_requested or slot.deadline is not None
-                    or slot.app.lower() not in {"borderlands 2.desktop", "steam_app_49520.desktop"}):
+                    or slot.app.lower() not in _GAME_IDS):
                 continue
             leader = child.pid
             try:
