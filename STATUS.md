@@ -6,7 +6,9 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 395 tests Python, 6 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- Sur deux serveurs Xwayland en sessions GNOME jetables, avec mode Wayland simulé à 1920 × 1080 et identité du jeu simulée, le contrôleur a préservé la fenêtre de 4800 × 2700 quand la racine X11 avait cette taille. Avec une racine de 1920 × 1080, il a réduit le cadre à cette définition et préservé l’enfant décalé de 240 pixels. Une fois l’enfant replacé en (0, 0) à 4800 × 2700, il l’a réduit à 1920 × 1080. Rejouer les simulations avec `PYTHONPATH=tests python3 -m unittest test_game_geometry`.
+
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 399 tests Python, 6 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - [Essais GNOME isolés et lancement Waypipe sur Acer](docs/AUDIT_UX.md). Plein écran isolé validé sur le Dell 0.12.10, capture au clic depuis la 0.12.13, rotation et transfert inter-écrans à vérifier en partie.
 - `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.19*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
