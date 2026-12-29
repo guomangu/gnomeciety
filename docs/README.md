@@ -1,7 +1,7 @@
 # Guide des postes et dépannage
 [Contrôle du ZIP et critères de diffusion GNOME](PUBLICATION.md)
 
-[Lancer une application Waypipe dans un bureau isolé](ASSISTANT.md#bureau-isolé-par-application)
+[Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](ASSISTANT.md#bureau-isolé-par-application)
 
 [Capture au clic, libération Windows et réglages du jeu](ASSISTANT.md#caméra-en-plein-écran-isolé)
 
@@ -31,7 +31,7 @@ distributed-desktops status IDENTIFIANT_OPERATION
 distributed-desktops launch acer steam.desktop --profile nvidia-prime
 ```
 
-Pour Steam, fermer d’abord toute autre instance manuellement. Waypipe --xwls délègue le choix d’affichage à Xwayland-Satellite. Contrôler le GPU du jeu avec le HUD puis nvidia-smi. Ne pas modifier les options Proton existantes. L’audio et la manette nécessitent des essais distincts.
+Pour Steam, fermer d’abord toute autre instance manuellement. Waypipe --xwls délègue le choix d’affichage à Xwayland-Satellite. Contrôler le GPU du jeu avec nvidia-smi. Le mode Compatibilité accrue désactive MangoHud. Ne pas modifier les options Proton existantes. L’audio et la manette nécessitent des essais distincts.
 
 ## Vues et réseau privé
 

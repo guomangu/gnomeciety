@@ -26,13 +26,15 @@ sudo dnf install remmina remmina-plugins-rdp
 
 Rust et Cargo compilent la sonde native hors ligne avec le verrou Cargo.lock. Le RPM contient le binaire compilé. Aucun paquet pip requis par l’application. Le SDK MCP du framework se prépare séparément depuis sa racine avec `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`.
 
-## Choisir un mode
+Pour disposer des [deux choix du catalogue](docs/ASSISTANT.md#bureau-isolé-par-application), mettre à jour le compagnon et l’extension du poste d’affichage, puis fermer et rouvrir la session GNOME. Vérifier que les deux versions affichées dans **Mon identité** sont identiques.
+
+## Choisir un mode d’installation
 
 Le RPM est préférable pour rendre la commande accessible aux connexions SSH non interactives. Éviter de superposer RPM, copie utilisateur et ZIP. Depuis le dépôt construit
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.12.14-1*.rpm
+rpm -qpl dist/distributed-desktops-0.12.15-1*.rpm
 make install-rpm && make check-rpm
 ```
 

@@ -1,7 +1,7 @@
-# Ordinateurs pour GNOME 51 · 0.12.14 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.15 expérimentale
 [Préparation de la publication GNOME Extensions](docs/PUBLICATION.md)
 
-[Lancer une application Waypipe dans un bureau isolé](docs/ASSISTANT.md#bureau-isolé-par-application)
+[Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
 
 [Caméra et capture de la souris en plein écran isolé](docs/ASSISTANT.md#caméra-en-plein-écran-isolé)
 
@@ -10,7 +10,7 @@
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.14](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.15](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 
