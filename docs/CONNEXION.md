@@ -1,4 +1,4 @@
-# Première connexion du Dell à l’Acer · 0.12.18
+# Première connexion du Dell à l’Acer · 0.12.19
 
 Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
 
@@ -62,8 +62,8 @@ distributed-desktops-pair client --id acer --name Acer --user compte_distant \
   --address 10.23.45.20 --interface enp1s0 --key ~/.ssh/dd-control
 scp -F /dev/null -o BindInterface=enp1s0 -o StrictHostKeyChecking=yes \
   -o HostKeyAlgorithms=ssh-ed25519 -o ForwardAgent=no \
-  dist/distributed-desktops-0.12.18-1.um45.x86_64.rpm ~/.ssh/dd-control.pub compte_distant@10.23.45.20:
-sha256sum dist/distributed-desktops-0.12.18-1.um45.x86_64.rpm
+  dist/distributed-desktops-0.12.19-1.um45.x86_64.rpm ~/.ssh/dd-control.pub compte_distant@10.23.45.20:
+sha256sum dist/distributed-desktops-0.12.19-1.um45.x86_64.rpm
 ssh-keygen -E sha256 -lf ~/.ssh/dd-control.pub
 ```
 
@@ -73,13 +73,13 @@ Le transfert utilise l’accès personnel SSH existant et dépose deux fichiers 
 
 ```sh
 cd ~
-sha256sum distributed-desktops-0.12.18-1.um45.x86_64.rpm
+sha256sum distributed-desktops-0.12.19-1.um45.x86_64.rpm
 ```
 
 Comparer le condensat au Dell avant de continuer.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.12.18-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
+sudo dnf install ./distributed-desktops-0.12.19-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
 unset DD_SIMULATE
 distributed-desktops-pair host --id dell --source 10.23.45.10 --public-key ~/dd-control.pub
 ```
