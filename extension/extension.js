@@ -821,11 +821,10 @@ export default class Computers extends Extension {
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
                                     if (/\bborderlands\s*2\b|(?:^|\D)49520(?:\D|$)/i.test(app + ' ' + text)) {
                                         label(results, _('Mode par défaut · fenêtre 1280 × 720'));
-                                        if (this.screens?.mixedScale)
-                                            label(results, _('Échelles mixtes · le plein écran direct peut déborder.'));
+                                        label(results, _('Quittez le jeu et Steam avant de changer de mode.'));
                                         for (const win of this.gameWindows()) {
                                             const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || 'Borderlands 2');
-                                            const activate = fullscreen => {
+                                            results.addMenuItem(new NavigationItem(title, () => {
                                                 if (sent || !ready())
                                                     return;
                                                 if (!this.gameWindows().includes(win))
@@ -834,19 +833,8 @@ export default class Computers extends Extension {
                                                 this.button.menu.close();
                                                 if (win.minimized)
                                                     win.unminimize();
-                                                if (fullscreen) {
-                                                    const primary = Main.layoutManager.primaryIndex;
-                                                    if (primary >= 0 && win.get_monitor() !== primary)
-                                                        win.move_to_monitor(primary);
-                                                    if (!win.is_fullscreen())
-                                                        win.make_fullscreen();
-                                                }
                                                 Main.activateWindow(win);
-                                            };
-                                            results.addMenuItem(new NavigationItem(title, () => activate(false)));
-                                            if (/^Borderlands 2 \(32-bit, DX9\)$/i.test(win.get_title() ?? ''))
-                                                results.addMenuItem(new NavigationItem(
-                                                    _('Plein écran sur le moniteur principal'), () => activate(true)));
+                                            }));
                                         }
                                         if (!permissions.includes('game.modes')) {
                                             label(results, _('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
@@ -858,9 +846,9 @@ export default class Computers extends Extension {
                                             label(results, _('Mode isolé · KWin local, sans vidéo H.264'));
                                             results.addMenuItem(new NavigationItem(_('Plein écran isolé sur un moniteur sans MangoHud'),
                                                 () => launch('game-isolated')));
+                                        } else {
+                                            label(results, _('Plein écran isolé indisponible · utilisez le mode fenêtré'));
                                         }
-                                        results.addMenuItem(new NavigationItem(_('Lancer en plein écran 1920 × 1080 sans MangoHud'),
-                                            () => launch('game-1080p')));
                                         results.addMenuItem(new NavigationItem(_('Relancer Steam et ouvrir le jeu…'), () => {
                                             if (sent || !ready())
                                                 return;

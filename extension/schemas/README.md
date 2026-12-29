@@ -13,6 +13,6 @@ autorisés. Ce réglage client n’accorde aucun droit sur l’hôte.
 
 `corner-assist` active le survol de secours. Le réglage système `enable-hot-corners` garde la priorité.
 
-Le réglage local `recover-titlebars` est actif par défaut. Il est modifiable dans Écrans pendant une extension du bureau.
+Le réglage local `recover-titlebars` est actif par défaut. Dans **Écrans → Garder les fenêtres sur un seul écran**, il commande l’ajustement différé des fenêtres flottantes aux sorties physiques et virtuelles. Le nom de la clé conserve le choix enregistré lors d’une mise à jour.
 
 Les options locales `game-pointer` (Dell) et `sync-game-display` (PC de jeu) sont désactivées par défaut. `release-game-pointer` libère le pointeur et désactive l’option avec Super + Maj + F11. Ces clés ne sont pas des permissions distantes.

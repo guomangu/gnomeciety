@@ -1170,8 +1170,8 @@ msgstr "Steam stopped tracking at least one game process in the last five minute
 msgid "Ramener la fenêtre dans l’écran"
 msgstr "Bring window back on screen"
 
-msgid "Récupérer les barres de titre hors écran"
-msgstr "Recover off-screen title bars"
+msgid "Garder les fenêtres sur un seul écran"
+msgstr "Keep windows on a single monitor"
 
 msgid "Autre processus associé à Borderlands 2 détecté. Exécutable du jeu non reconnu."
 msgstr "Another process associated with Borderlands 2 was detected. Game executable not recognized."
@@ -1185,8 +1185,8 @@ msgstr "Steam Cloud requested a decision. Check the Steam window before launchin
 msgid "Mettez à jour le compagnon local pour choisir un mode ou relancer Steam."
 msgstr "Update the local companion to select a mode or restart Steam."
 
-msgid "Échelles mixtes · le plein écran direct peut déborder."
-msgstr "Mixed display scales · direct fullscreen may extend beyond the monitor."
+msgid "Quittez le jeu et Steam avant de changer de mode."
+msgstr "Quit the game and Steam before switching modes."
 
 msgid "Le mode isolé n’est plus disponible sur ce poste."
 msgstr "Isolated mode is no longer available on this computer."
@@ -1200,8 +1200,8 @@ msgstr "Isolated fullscreen on one monitor without MangoHud"
 msgid "Lancer en fenêtre 1280 × 720 sans MangoHud"
 msgstr "Launch in a 1280 × 720 window without MangoHud"
 
-msgid "Lancer en plein écran 1920 × 1080 sans MangoHud"
-msgstr "Launch fullscreen at 1920 × 1080 without MangoHud"
+msgid "Plein écran isolé indisponible · utilisez le mode fenêtré"
+msgstr "Isolated fullscreen unavailable · use windowed mode"
 
 msgid "Rétablir l’écran interne"
 msgstr "Restore built-in display"
@@ -1217,9 +1217,6 @@ msgstr "Built-in display turned off for 2 minutes."
 
 msgid "Disposition modifiée. Vérifiez les écrans dans les réglages GNOME."
 msgstr "The layout has changed. Check Displays in GNOME Settings."
-
-msgid "Plein écran sur le moniteur principal"
-msgstr "Full screen on the primary monitor"
 
 msgid "Borderlands 2 · retenir la souris (libérer avec Super + Maj + F11)"
 msgstr "Borderlands 2 · keep pointer inside (release with Super + Shift + F11)"
