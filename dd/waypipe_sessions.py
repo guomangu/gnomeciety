@@ -8,6 +8,7 @@ import threading
 import time
 import uuid
 
+from .game_isolation import APPLICATION
 from .steam_launch import GAME_APPS
 
 _GAME_IDS = frozenset(app.lower() for app in GAME_APPS)
@@ -40,13 +41,19 @@ class _Slot:
             self.child = child
             self.isolated = isolated
 
+    def matches_isolation(self, *, game_only):
+        # A game shortcut can also be launched as an ordinary app. The local
+        # launcher mode, not the desktop ID alone, grants pointer eligibility.
+        if self.isolated is True:
+            return self.app.lower() in _GAME_IDS
+        return not game_only and self.isolated == APPLICATION
+
     def attest_helper(self, pid):
         """Bind the SO_PEERCRED peer's parent before the helper execs Waypipe."""
         with _lock:
             if (_slots.get(self.id) is not self or not self.starting or self.child is None
-                    or not self.isolated or self.compositor is not None
-                    or self.stop_requested or self.child.returncode is not None
-                    or self.app.lower() not in _GAME_IDS):
+                    or not self.matches_isolation(game_only=False) or self.compositor is not None
+                    or self.stop_requested or self.child.returncode is not None):
                 return
             leader = self.child.pid
             try:
@@ -191,14 +198,23 @@ def _kwin_stamp(pid):
 
 def owns_isolated_game(pid):
     """Only the nested KWin process spawned by a live isolated game session."""
+    return _owns_isolated(pid, game_only=True)
+
+
+def owns_isolated_client(pid):
+    """Confirm the local nested compositor for display adaptation only."""
+    return _owns_isolated(pid, game_only=False)
+
+
+def _owns_isolated(pid, *, game_only):
     if type(pid) is not int or not 1 < pid <= 0x7fffffff:
         return False
     with _lock:
         for slot in _slots.values():
             child = slot.child
-            if (not slot.isolated or child is None or child.returncode is not None
+            if (child is None or child.returncode is not None
                     or slot.stop_requested or slot.deadline is not None
-                    or slot.app.lower() not in _GAME_IDS):
+                    or not slot.matches_isolation(game_only=game_only)):
                 continue
             leader = child.pid
             try:
