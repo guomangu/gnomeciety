@@ -32,10 +32,13 @@ export function recoveryGeometry(frame, monitors, preferredIndex = null) {
         const visible = touched.reduce((sum, item) => sum + overlap(button, item.monitor), 0);
         return visible * 2 < width * height;
     };
-    if (!hidden(frame.x) && !hidden(frame.x + frame.width - width))
+    const preferred = touched.find(item => item.monitor.index === preferredIndex);
+    // Only a confirmed transfer to a virtual output opts into full fitting.
+    // A visible span across a seam is deliberate, even after a transfer.
+    const fitDrop = preferred?.monitor.virtual && touched.length === 1;
+    if (!fitDrop && !hidden(frame.x) && !hidden(frame.x + frame.width - width))
         return null;
 
-    const preferred = touched.find(item => item.monitor.index === preferredIndex);
     const target = preferred ?? touched.reduce((a, b) => b.size > a.size ? b : a);
     const {area, index} = target.monitor;
     if (!valid(area) || overlap(area, target.monitor) !== area.width * area.height)
@@ -45,5 +48,7 @@ export function recoveryGeometry(frame, monitors, preferredIndex = null) {
     const h = Math.min(area.height, frame.height);
     const x = Math.max(area.x, Math.min(frame.x, area.x + area.width - w));
     const y = Math.max(area.y, Math.min(frame.y, area.y + area.height - h));
+    if (x === frame.x && y === frame.y && w === frame.width && h === frame.height)
+        return null;
     return {index, x, y, width: w, height: h};
 }

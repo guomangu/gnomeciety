@@ -23,13 +23,19 @@ export class WindowRecovery {
             return;
         this.outputs = outputs;
         const listen = (obj, signal, cb) => this.signals.push([obj, obj.connect(signal, cb)]);
-        listen(global.display, 'grab-op-begin', () => {
-            this.drag = true;
+        listen(global.display, 'grab-op-begin', (_d, win) => {
+            this.drag = {win, monitor: win?.get_monitor()};
             this.cancel();
         });
-        listen(global.display, 'grab-op-end', (_d, win) => {
-            this.drag = false;
-            this.schedule(win);
+        listen(global.display, 'grab-op-end', (_d, win, op) => {
+            const start = this.drag;
+            this.drag = null;
+            if (!win || ![Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED,
+                Meta.GrabOp.KEYBOARD_MOVING].includes(op))
+                return;
+            const monitor = win.get_monitor();
+            const moved = start?.win === win && start.monitor >= 0 && start.monitor !== monitor;
+            this.schedule(win, 420, moved ? monitor : null);
         });
         listen(global.window_manager, 'map', (_wm, actor) => this.schedule(actor.meta_window, 750));
         listen(Main.overview, 'window-drag-end', (_overview, win) => this.schedule(win, 550));
@@ -75,12 +81,20 @@ export class WindowRecovery {
                 area: win.get_work_area_for_monitor(index)});
         }
         const frame = win.get_frame_rect();
+        // A delayed placement by a tiler may already have changed the destination.
+        if (preferred !== null && win.get_monitor() !== preferred)
+            return null;
         const dest = recoveryGeometry(frame, rects, preferred);
         if (!dest)
             return null;
         const resize = dest.width !== frame.width || dest.height !== frame.height;
-        if (resize && !win.allows_resize())
-            return null;
+        if (resize) {
+            if (!win.allows_resize())
+                return null;
+            const [known, minWidth, minHeight] = win.get_min_size();
+            if (known && (minWidth > dest.width || minHeight > dest.height))
+                return null;
+        }
         return {...dest, resize};
     }
 
@@ -106,6 +120,6 @@ export class WindowRecovery {
             object.disconnect(id);
         this.signals = [];
         this.outputs = [];
-        this.drag = false;
+        this.drag = null;
     }
 }
