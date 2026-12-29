@@ -12,7 +12,7 @@ class MenuTests(unittest.TestCase):
         setup = LAUNCH.split("check(results.find('Waypipe")[0]
         self.run_menu(SCENARIO + """
 const Meta = {WindowType:{NORMAL:0}};
-const game = {get_window_type:()=>0, get_title:()=>'Borderlands 2',
+const game = {get_window_type:()=>0, get_title:()=>'Example Game',
     get_wm_class:()=>null, get_gtk_application_id:()=>null,
     minimized:true, unminimize(){this.minimized=false;}};
 const global = {get_window_actors:()=>[{meta_window:game},
@@ -24,7 +24,7 @@ shell.button.menu.close = () => {};
            .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
 check(results.find('Mode par défaut') && !results.find('Démarrage demandé'), 'premature launch status');
 check(!results.find('Échelles mixtes'), 'unexpected warning');
-check(shell.gameWindows().length === 1, 'Steam mistaken for game');
+check(shell.gameWindows(rights).length === 1, 'Steam mistaken for game');
 results.find('Afficher le jeu et lui rendre le focus souris').activate();
 check(!launches && focused === game && !game.minimized, 'game not restored');
 """)
@@ -192,13 +192,55 @@ check(disconnected, 'signal leak');
                       .replace("auto,current", "auto,restart-steam")
                       .replace("const confirm = results.find('Lancer avec Waypipe');", """
 results.find('Relancer Steam et ouvrir le jeu…').activate();
-const stale = results.find('Quitter Steam et lancer Borderlands 2');
+const stale = results.find('Quitter Steam et lancer le jeu');
 results.find('Annuler').activate();
 stale.activate();
 check(!launches, 'cancelled restart');
 results.find('Calculator').activate();
 results.find('Relancer Steam et ouvrir le jeu…').activate();
-const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
+const confirm = results.find('Quitter Steam et lancer le jeu');"""))
+
+    def test_isolated_application(self):
+        for app in ("org.gnome.Calculator.desktop", "editor.desktop", "steam_app_49520.desktop"):
+            with self.subTest(app=app):
+                self.run_menu(SCENARIO + "rights.push('app.isolated');" +
+                              LAUNCH.replace("org.gnome.Calculator.desktop", app)
+                              .replace("auto,current", "auto,app-isolated")
+                              .replace("const confirm = results.find('Lancer avec Waypipe');",
+                                       "const confirm = results.find('Lancer dans un bureau isolé');")
+                              .replace("results.find('Lancer avec Waypipe').activate();",
+                                       "results.find('Lancer dans un bureau isolé').activate();"))
+
+    def test_app_isolation_requires_current_capability(self):
+        setup = LAUNCH.split("check(results.find('Waypipe")[0]
+        self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
+check(!results.find('Lancer dans un bureau isolé'), 'game capability granted app isolation');
+check(results.find('Bureau isolé indisponible') && results.find('Lancer avec Waypipe'), 'lost direct launch');
+""")
+        self.run_menu(SCENARIO + "rights.push('app.isolated');" + setup.replace(", 'game.modes'", "") + """
+const item = results.find('Lancer dans un bureau isolé');
+check(!results.find('Relancer Steam') && !results.find('Windows (Super)'), 'game controls in generic app');
+rights.splice(rights.indexOf('app.isolated'), 1);
+item.activate();
+check(!launches, 'stale app isolation');
+""")
+
+    def test_dynamic_game_eligibility(self):
+        setup = LAUNCH.split("check(results.find('Waypipe")[0]
+        self.run_menu(SCENARIO + "rights.push('game.app:org.gnome.Calculator.desktop');" + setup + """
+check(results.find('Relancer Steam'), 'declared game ignored');
+""")
+        self.run_menu(SCENARIO + setup.replace("org.gnome.Calculator.desktop", "steam_app_999.desktop")
+                      .replace("'Calculator'", "'Borderlands 2'") + """
+check(!results.find('Relancer Steam') && !results.find('sans MangoHud'), 'title inferred as game');
+""")
+
+    def test_extension_contains_no_reference_machine_or_game_literals(self):
+        root = Path(__file__).resolve().parents[1] / "extension"
+        for path in sorted(root.rglob("*")):
+            if path.suffix in {".js", ".po", ".xml", ".json"}:
+                with self.subTest(file=path.name):
+                    self.assertIsNone(re.search(r"(?i)\b(?:acer|dell|codex)\b|borderlands|49520|/home/[^/]+/|192\.168\.250\.", path.read_text()))
 
     def test_isolated_pointer_hint_in_options(self):
         self.run_menu(SCENARIO + """
@@ -236,7 +278,7 @@ check(!results.find('Lancer en plein écran 1920'), 'unsafe direct fallback');
 check(results.find('Plein écran isolé indisponible'), 'missing dependency warning');
 check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost windowed fallback');
 """)
-        for right in ('game.isolated', 'game.modes'):
+        for right in ('game.isolated', 'game.modes', 'game.app:steam_app_49520.desktop'):
             with self.subTest(right=right):
                 self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
 const item = results.find('Plein écran isolé sur un moniteur sans MangoHud');
@@ -257,7 +299,7 @@ check(!launches, 'stale isolated mode was launched');
 check(results.find('compagnon local') && results.find('Lancer avec Waypipe'), 'legacy fallback');
 check(!results.find('Relancer Steam') && !results.find('sans MangoHud'), 'unsafe legacy action');
 """)
-        for action in ("Lancer en fenêtre", "Quitter Steam et lancer Borderlands 2",
+        for action in ("Lancer en fenêtre", "Quitter Steam et lancer le jeu",
                        "Quitter Steam et essayer sans MangoHud"):
             with self.subTest(action=action):
                 self.run_menu(SCENARIO + setup + """
@@ -320,7 +362,7 @@ function gameOptions() {}
 function measureLink() {}
 const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATING:8};
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
-class GamePointer {destroy(){}}
+class GamePointer {sync(){} destroy(){}}
 class IsolatedPointer {destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
@@ -381,7 +423,8 @@ function check(value, msg) { if (!value) throw new Error(msg); }
 const shell = new Computers();
 let enabled = false;
 shell.getSettings = () => ({get_boolean: () => enabled, set_boolean: (_, v) => enabled = v});
-const rights = ['workspaces.list', 'catalog.list', 'route:lan'];
+const rights = ['workspaces.list', 'catalog.list', 'route:lan',
+    'game.app:steam_app_49520.desktop', 'game.class:steam_app_49520', 'game.title:Example Game'];
 let session = 'session';
 let active = 'w1';
 let ids = ['w1', 'w2'];

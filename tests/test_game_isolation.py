@@ -7,7 +7,7 @@ import shlex
 import subprocess
 import sys
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from dd import backend, core, game_isolation, waypipe_sessions
 
@@ -28,6 +28,37 @@ class IsolatedLaunch(unittest.TestCase):
         self.exchange = self.enterContext(patch.object(backend, "_exchange", AsyncMock(return_value=self.reply)))
         self.start = self.enterContext(patch.object(backend, "_start_waypipe"))
         self.direct = self.enterContext(patch.object(backend, "_start"))
+
+    def test_isolated_app_has_no_game_flags(self):
+        for app, xwls in (("org.gnome.Calculator.desktop", False),
+                          ("other.desktop", False), ("other.desktop", True),
+                          ("steam.desktop", True), ("steam_app_123.desktop", True)):
+            with self.subTest(app=app, xwls=xwls):
+                req = dict(op="app.prepare", v=1, id="app1", app=app, profile="auto")
+                self.exchange.return_value = dict(ticket=self.reply["ticket"], use_xwls=xwls, game_video=True)
+                result = backend.call("acer", req.copy(), isolated="app")
+                self.assertEqual(result["state"], "START_REQUESTED")
+                sent = self.exchange.await_args.args[1].copy()
+                sent.pop("allow_xwls", None)
+                self.assertEqual(sent, req)
+                self.start.assert_called_once()
+                self.assertEqual(self.start.call_args.kwargs["isolated"], "app")
+                self.assertEqual(self.start.call_args.args[0],
+                    ["waypipe"] + (["--xwls"] if xwls else []) +
+                    ["ssh", "acer", "distributed-desktops", "redeem", self.reply["ticket"]])
+                self.start.reset_mock()
+                self.direct.assert_not_called()
+
+    def test_isolated_app_rejects_missing_kwin_and_game_flags(self):
+        with self.assertRaisesRegex(ValueError, "INVALID_REQUEST"):
+            backend.call("acer", self.request, isolated="app")
+        self.available.return_value = False
+        req = dict(op="app.prepare", v=1, id="app1", app="other.desktop", profile="auto")
+        with self.assertRaisesRegex(ValueError, "BACKEND_MISSING"):
+            backend.call("acer", req, isolated="app")
+        self.exchange.assert_not_called()
+        self.start.assert_not_called()
+        self.direct.assert_not_called()
 
     def test_local_only_with_no_video_even_if_peer_advertises_it(self):
         result = backend.call("acer", self.request, isolated=True)
@@ -95,6 +126,23 @@ class IsolationTransport(unittest.TestCase):
         self.args = ["waypipe", "--xwls", "ssh", "path with spaces and 'quotes'; $HOME", "acer",
                      "distributed-desktops", "redeem", "a" * 64]
 
+    def test_isolated_native_app_cannot_trigger_game_capture(self):
+        args = ["waypipe", *self.args[2:]]
+        child = Mock(pid=123, stderr=io.BytesIO())
+        slot = Mock()
+        slot.wait.return_value = 0
+        with (patch.dict(os.environ, self.env), patch.object(backend.sp, "Popen", return_value=child) as start,
+              patch.object(game_isolation, "channel"), patch.object(game_isolation, "deliver") as deliver):
+            backend._start_waypipe(args, slot=slot, isolated="app")
+        slot.attach.assert_called_once_with(child, isolated=False)
+        cmd = start.call_args.args[0]
+        self.assertEqual(cmd[:3], ["dbus-run-session", "--", "kwin_wayland"])
+        self.assertEqual(cmd[cmd.index("--output-count") + 1], "1")
+        self.assertTrue(cmd[cmd.index("--socket") + 1].startswith("dd-app-"))
+        self.assertFalse({"--width", "--height", "--scale"}.intersection(cmd))
+        self.assertNotIn(args[-1], repr(cmd))
+        self.assertEqual(deliver.call_args.args[1:], (child.pid, args))
+
     def test_kwin_title_language_is_predictable(self):
         self.env.update(LC_ALL="fr_FR.UTF-8", LANGUAGE="fr")
         game_isolation.command(self.args, self.env)
@@ -120,8 +168,14 @@ class IsolationTransport(unittest.TestCase):
     def test_argv_round_trip_only_to_private_session(self):
         # Run the real helper with execvp replaced by an argv recorder. The peer
         # PID/UID, process group, session and socket checks remain real.
+        self.check_round_trip(self.args, application=False)
+
+    def test_native_app_argv_round_trip_only_to_private_session(self):
+        self.check_round_trip(["waypipe", *self.args[2:]], application=True)
+
+    def check_round_trip(self, args, *, application):
         self.env["LANGUAGE"] = "fr"
-        cmd = game_isolation.command(self.args, self.env)
+        cmd = game_isolation.command(args, self.env, application=application)
         self.env["WAYLAND_DISPLAY"] = cmd[cmd.index("--socket") + 1]
         helper = shlex.split(cmd[cmd.index("--exit-with-session") + 1])
         script = """
@@ -138,15 +192,15 @@ runpy.run_path(sys.argv[1], run_name="__main__")
                                       env=self.env, start_new_session=True, text=True,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE) as peer:
                     if own:
-                        game_isolation.deliver(server, peer.pid, self.args)
+                        game_isolation.deliver(server, peer.pid, args)
                     else:
                         with self.assertRaisesRegex(ValueError, "WAYPIPE_START_FAILED"):
-                            game_isolation.deliver(server, os.getsid(0), self.args)
+                            game_isolation.deliver(server, os.getsid(0), args)
                     output, errors = peer.communicate(timeout=4)
-                    self.assertNotIn(self.args[-1], errors)
+                    self.assertNotIn(args[-1], errors)
                     if own:
                         self.assertEqual(peer.returncode, 0, errors)
-                        self.assertEqual(json.loads(output), ["waypipe", self.args, "fr"])
+                        self.assertEqual(json.loads(output), ["waypipe", args, "fr"])
                     else:
                         self.assertNotEqual(peer.returncode, 0)
                         self.assertFalse(output)

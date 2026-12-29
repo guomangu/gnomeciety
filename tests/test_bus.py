@@ -89,6 +89,9 @@ class SessionTest(unittest.TestCase):
         rights = {row[0]: row[3] for row in rows}
         self.assertIn("game.modes", rights["play"])
         self.assertNotIn("game.modes", rights["browse"])
+        for prefix in ("game.app:", "game.class:", "game.title:"):
+            self.assertTrue(any(right.startswith(prefix) for right in rights["play"]))
+            self.assertFalse(any(right.startswith(prefix) for right in rights["browse"]))
         self.assertEqual(hosts["play"]["permissions"], ["app.prepare"])
 
     def test_isolation_capability_requires_tools_and_launch_permission(self):
@@ -100,9 +103,32 @@ class SessionTest(unittest.TestCase):
                     _, rows = self.call("GetSnapshot", "(t)", 0)
                     rights = {row[0]: row[3] for row in rows}
                     self.assertEqual("game.isolated" in rights["play"], available)
+                    self.assertEqual("app.isolated" in rights["play"], available)
+                    self.assertNotIn("app.isolated", rights["browse"])
                     self.assertIn("game.modes", rights["play"])
                     self.assertNotIn("game.isolated", rights["browse"])
         self.assertEqual(hosts["play"]["permissions"], ["app.prepare"])
+
+    def test_native_isolation_without_xwayland(self):
+        with patch("dd.game_isolation.available", side_effect=lambda require_xwls=True: not require_xwls):
+            _, rows = self.call("GetSnapshot", "(t)", 0)
+        rights = next(row[3] for row in rows if row[0] == "acer")
+        self.assertIn("app.isolated", rights)
+        self.assertNotIn("game.isolated", rights)
+
+    def test_isolated_app_preserves_plain_remote_request(self):
+        with (patch("dd.game_isolation.available", return_value=True),
+              patch("dd.backend.call", return_value={"state": "START_REQUESTED"}) as remote):
+            for index, app in enumerate(("org.gnome.Calculator.desktop", "other.desktop", "steam.desktop")):
+                with self.subTest(app=app):
+                    rid = f"app{index}"
+                    args = ("acer", app, "auto", "app-isolated", rid)
+                    operation, = self.call("Launch", "(sssss)", *args)
+                    self.assertEqual(self.status(operation), ("DONE", "START_REQUESTED"))
+                    self.assertEqual(self.call("Launch", "(sssss)", *args), (operation,))
+                    remote.assert_called_once_with("acer", dict(v=1, id=rid, op="app.prepare",
+                        app=app, profile="auto"), isolated="app")
+                    remote.reset_mock()
 
     def test_isolated_game_maps_to_remote_1080p_only(self):
         with (patch("dd.game_isolation.available", return_value=True),
