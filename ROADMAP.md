@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T00:44:15+01:00_
+_Dernière mise à jour : 2026-12-30T00:48:23+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,7 +12,7 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Dernier essai physique en 0.12.16, racine X11 4800 × 2700 malgré Wayland 1920 × 1080. Reprendre après installation Dell 0.12.19 et reconnexion, contrôler le rendu et les six transferts avec le jeu réel.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-29T23:39:54+01:00)
   - Contrôle ZIP sans marqueurs de recette réussi. Reprendre avec licence compatible, UUID et identité D-Bus contrôlés, URL de support et distribution autonome du compagnon. Voir docs/PUBLICATION.md.
-- [-] **Capture au clic, libération Super et réglages du jeu** (`BLOCKED` — 2026-12-30T00:27:16+01:00)
-  - 0.12.17 testée sur 3 écrans imbriqués et SDL avec sous-surface. Reprendre caméra et Super après installation sur le Dell. Reste le débordement interne X11.
+- [ ] **Capture au clic, libération Super et réglages du jeu** (`IN_PROGRESS` — 2026-12-30T00:48:23+01:00)
+  - 0.12.19 chargée après reconnexion Dell, KWin confirmé et option active. Tester la rotation, Super et la recapture dans la nouvelle partie.
 - [-] **Adapter le jeu distant à la taille logique de la sortie isolée** (`BLOCKED` — 2026-12-30T00:44:15+01:00)
   - 0.12.19 suspend le redimensionnement si X11 et Wayland divergent. Jeu fermé et vidéo 1920 × 1080 rétablie avec sauvegarde. Reprendre après validation souris et accord pour déployer sur l’Acer. Vérifier la resynchronisation de la racine et le format du jeu.
