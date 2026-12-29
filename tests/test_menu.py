@@ -200,6 +200,14 @@ results.find('Calculator').activate();
 results.find('Relancer Steam et ouvrir le jeu…').activate();
 const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
 
+    def test_isolated_pointer_hint_in_options(self):
+        self.run_menu(SCENARIO + """
+const hint = shell.button.menu.find('Options').menu.find('Ctrl droit');
+check(hint && hint.label.text.includes('Mode isolé') &&
+    hint.label.text.includes('capturer ou libérer la souris') && !hint.action,
+    'isolated mode is an instruction, not a second pointer switch');
+""")
+
     def test_game_modes(self):
         for target, action in (("game-720p", "Lancer en fenêtre 1280 × 720 sans MangoHud"),
                                ("game-isolated", "Plein écran isolé sur un moniteur sans MangoHud")):
@@ -220,6 +228,7 @@ const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
             "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
         self.run_menu(SCENARIO + setup + """
 check(!results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'missing KWin');
+check(!results.find('Ctrl droit'), 'misleading hint without isolated mode');
 check(!results.find('Lancer en plein écran 1920'), 'unsafe direct fallback');
 check(results.find('Plein écran isolé indisponible'), 'missing dependency warning');
 check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost windowed fallback');
@@ -228,6 +237,10 @@ check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost window
             with self.subTest(right=right):
                 self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
 const item = results.find('Plein écran isolé sur un moniteur sans MangoHud');
+const hint = results.find('Ctrl droit');
+check(hint && hint.label.text.includes('caméra') && hint.label.text.includes('libérer la souris'),
+      'missing camera capture and release instructions');
+check(results.items.indexOf(hint) + 1 === results.items.indexOf(item), 'hint must precede launch');
 rights.splice(rights.indexOf('""" + right + """'), 1);
 item.activate();
 check(!launches, 'stale isolated mode was launched');
@@ -343,7 +356,7 @@ class Menu {
     addMenuItem(item) { this.items.push(item); }
     addAction(text, action) { this.items.push({action, label: {text}}); }
     removeAll() { this.items = []; }
-    find(text) { return this.items.find(item => item.label?.text.includes(text)); }
+    find(text) { return this.items.find(item => item.label?.text?.includes(text)); }
 }
 const PopupMenu = {
     PopupSeparatorMenuItem: Item,
