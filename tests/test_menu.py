@@ -201,9 +201,10 @@ const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
 
     def test_game_modes(self):
         for target, action in (("game-720p", "Lancer en fenêtre 1280 × 720 sans MangoHud"),
-                               ("game-1080p", "Lancer en plein écran 1920 × 1080 sans MangoHud")):
+                               ("game-1080p", "Lancer en plein écran 1920 × 1080 sans MangoHud"),
+                               ("game-isolated", "Plein écran isolé sur un moniteur sans MangoHud")):
             with self.subTest(target=target):
-                self.run_menu(SCENARIO + "shell.screens = {mixedScale: true};" +
+                self.run_menu(SCENARIO + "shell.screens = {mixedScale: true}; rights.push('game.isolated');" +
                               LAUNCH.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
                               .replace("auto,current", "auto," + target)
                               .replace("const confirm = results.find('Lancer avec Waypipe');",
@@ -211,6 +212,22 @@ const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
                                        "const confirm = results.find('" + action + "');")
                               .replace("results.find('Lancer avec Waypipe').activate();",
                                        "results.find('" + action + "').activate();"))
+
+    def test_isolated_game_needs_current_local_capability(self):
+        setup = LAUNCH.split("check(results.find('Waypipe")[0].replace(
+            "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
+        self.run_menu(SCENARIO + setup + """
+check(!results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'missing KWin');
+check(results.find('Lancer en plein écran 1920'), 'lost direct profile');
+""")
+        for right in ('game.isolated', 'game.modes'):
+            with self.subTest(right=right):
+                self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
+const item = results.find('Plein écran isolé sur un moniteur sans MangoHud');
+rights.splice(rights.indexOf('""" + right + """'), 1);
+item.activate();
+check(!launches, 'stale isolated mode was launched');
+""")
 
     def test_legacy_game_modes(self):
         setup = LAUNCH.split("check(results.find('Waypipe")[0].replace(
@@ -283,7 +300,6 @@ function measureLink() {}
 const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATING:8};
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class GamePointer {destroy(){}}
-class GameFullscreen {destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
