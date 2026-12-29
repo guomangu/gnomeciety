@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.19
+Version: 0.12.20
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -15,6 +15,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.20-1
+- Confine isolated windows during fullscreen transitions.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.19-1
 - Adapter les bureaux isolés à la définition et à l’échelle de la sortie active
 

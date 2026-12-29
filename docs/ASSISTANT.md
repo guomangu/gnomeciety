@@ -1,4 +1,4 @@
-# Ordinateurs · passer à la version 0.12.19
+# Ordinateurs · passer à la version 0.12.20
 
 Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
 
@@ -28,7 +28,7 @@ distributed-desktops launch mon-poste org.gnome.Calculator.desktop --target app-
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Le placement du jeu est géré sur le Dell. Pour corriger aussi un débordement du jeu dans son bureau isolé, [installer le même RPM 0.12.19 sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Le placement du jeu est géré sur le Dell. Pour corriger aussi un débordement du jeu dans son bureau isolé, [installer le même RPM 0.12.20 sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
 1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
 2. Activer **Ordinateurs → Écrans → Garder les fenêtres sur un seul écran**. Déplacer une fenêtre flottante entre deux écrans. Elle doit passer librement pendant le glissement puis se ranger sur un seul écran environ 420 ms après le dépôt. Tester aussi une fenêtre plus grande que la destination.
@@ -39,7 +39,7 @@ Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur vi
 
 Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.19. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.20. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
 ### Plein écran sur un seul moniteur
 
@@ -55,7 +55,9 @@ En cas de zoom persistant ou de mauvais placement, choisir **Ordinateurs → Opt
 
 ### Débordement du jeu dans le bureau isolé
 
-Depuis la version 0.12.17, l’extension du poste d’affichage adapte la fenêtre KWin aux changements d’échelle. Avec **les deux compagnons en 0.12.19**, le ticket de lancement du jeu isolé active aussi une vérification sur le poste distant. Un hôte plus ancien conserve le lancement sans cette protection.
+En 0.12.20, la fenêtre isolée reste limitée à son écran pendant le retour automatique au plein écran ou la commande de retour manuel sur l’écran principal. Le découpage est suspendu pendant un déplacement manuel et dans l’aperçu. Il ne modifie pas les pixels produits à l’intérieur du bureau distant.
+
+Depuis la version 0.12.17, l’extension du poste d’affichage adapte la fenêtre KWin aux changements d’échelle. Avec **les deux compagnons en 0.12.20**, le ticket de lancement du jeu isolé active aussi une vérification sur le poste distant. Un hôte plus ancien conserve le lancement sans cette protection.
 
 Après stabilisation, le compagnon distant peut réduire une fenêtre X11 qui dépasse le mode physique de l’unique sortie Wayland (`wl_output` version 4). Seul le jeu actif en plein écran, identifié par sa classe, son processus Steam et son affichage, est concerné. Si le cadre est correct mais que l’image déborde, le compagnon peut aussi réduire la surface de rendu unique alignée sur ce cadre. Si les deux dimensions augmentent, le compagnon peut agrandir une seule fois le même enfant aligné qui occupait tout le cadre avant le changement et qui conserve exactement son ancienne taille. Le nouveau cadre doit déjà correspondre au mode de sortie stabilisé. Les enfants décalés et les réglages des moniteurs GNOME restent intacts. Cette correction ne peut pas redresser une image que le jeu rend déjà trop petite dans une fenêtre aux bonnes dimensions.
 
@@ -77,7 +79,7 @@ Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces 
 
 Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
 
-### Profils 0.12.19 et souris
+### Profils 0.12.20 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Sur cet ordinateur**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer **Synchroniser la résolution des jeux compatibles sur ce poste**. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
 2. Sur le Dell, les deux actions spécifiques sont accessibles uniquement en ligne de commande avec `distributed-desktops window-tools exclude-blur` et `distributed-desktops window-tools float-game`. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
@@ -223,7 +225,7 @@ Enregistrer la partie, fermer le jeu et quitter Steam avant la mise à jour. Dep
 contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
-rpmfile=distributed-desktops-0.12.19-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.20-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -238,7 +240,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.19-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.20-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
