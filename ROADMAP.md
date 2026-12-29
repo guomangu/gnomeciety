@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T00:48:23+01:00_
+_Dernière mise à jour : 2026-12-30T00:56:40+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -16,3 +16,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - 0.12.19 chargée après reconnexion Dell, KWin confirmé et option active. Tester la rotation, Super et la recapture dans la nouvelle partie.
 - [-] **Adapter le jeu distant à la taille logique de la sortie isolée** (`BLOCKED` — 2026-12-30T00:44:15+01:00)
   - 0.12.19 suspend le redimensionnement si X11 et Wayland divergent. Jeu fermé et vidéo 1920 × 1080 rétablie avec sauvegarde. Reprendre après validation souris et accord pour déployer sur l’Acer. Vérifier la resynchronisation de la racine et le format du jeu.
+- [ ] **Confinement des bordures pendant les transitions de plein écran** (`IN_PROGRESS` — 2026-12-30T00:56:40+01:00)
+  - Débordement signalé sur Dell 0.12.19 pendant le retour manuel. Couvrir les phases transitoires et les cadres en désaccord, sans bloquer un glissement utilisateur.
