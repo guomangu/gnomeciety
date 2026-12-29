@@ -1,4 +1,4 @@
-# Ordinateurs · passer à la version 0.12.15
+# Ordinateurs · passer à la version 0.12.16
 
 Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
 
@@ -9,7 +9,9 @@ Sur le poste d’affichage sous GNOME Wayland, mettre à jour le compagnon et l�
 Dans **Ordinateurs → poste distant → Applications**, sélectionner le logiciel autorisé. Le catalogue propose deux lancements.
 
 - **Normal · Waypipe** ouvre la fenêtre directement sur le bureau local avec les réglages habituels.
-- **Compatibilité accrue · plein écran isolé sans MangoHud** ouvre un bureau KWin en plein écran sur un seul moniteur. Waypipe y regroupe les fenêtres qui utilisent le même affichage, sans vidéo H.264. L’application reste libre de dimensionner sa fenêtre dans ce bureau. Le profil de jeu reconnu demande aussi le [plein écran au jeu](#plein-écran-sur-un-seul-moniteur).
+- **Compatibilité accrue · plein écran isolé sans MangoHud** ouvre un bureau KWin en plein écran sur un seul moniteur. Waypipe y regroupe les fenêtres qui utilisent le même affichage. L’application reste libre de dimensionner sa fenêtre dans ce bureau. Le profil de jeu reconnu demande aussi le [plein écran au jeu](#plein-écran-sur-un-seul-moniteur).
+
+Les deux modes demandent H.264 à chaque nouveau lancement. Les deux postes doivent disposer de Waypipe avec vidéo. Vérifier `waypipe --version` et la ligne `video: true`. Waypipe 0.11.2 peut encoder les tampons DMA-BUF compatibles. Les autres données restent sur le transport habituel. La demande H.264 ne garantit ni un débit maximal, ni un encodage matériel, ni la compression de chaque image.
 
 Avant de changer de mode, enregistrer le travail et fermer manuellement les instances distantes. Une application à instance unique pourrait réutiliser un processus déjà ouvert. Le menu ne ferme jamais Steam. L’isolation concerne uniquement l’affichage. Les programmes utilisent toujours le compte distant et une coupure peut les fermer.
 
@@ -26,7 +28,7 @@ distributed-desktops launch mon-poste org.gnome.Calculator.desktop --target app-
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.15. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.16. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
 1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
 2. Activer **Ordinateurs → Écrans → Garder les fenêtres sur un seul écran**. Déplacer une fenêtre flottante entre deux écrans. Elle doit passer librement pendant le glissement puis se ranger sur un seul écran environ 420 ms après le dépôt. Tester aussi une fenêtre plus grande que la destination.
@@ -37,13 +39,13 @@ Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur vi
 
 Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.15. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.16. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
 ### Plein écran sur un seul moniteur
 
 Pour le Dell avec plusieurs écrans, choisir **Ordinateurs → Acer → Applications → Borderlands 2 → Compatibilité accrue · plein écran isolé sans MangoHud**. Enregistrer les parties et quitter Steam sur l’Acer avant le lancement. Le profil de jeu sous KWin a été validé en partie avec le compagnon 0.12.10 sur le Dell et 0.12.8 sur l’Acer. Vérifier le nouveau parcours après mise à jour du Dell. En cas d’action absente, vérifier la version de l’extension, la session Wayland, les droits de lancement et la présence de `kwin_wayland`, `dbus-run-session`, `waypipe` et `xwayland-satellite` sur le Dell.
 
-Le compagnon démarre KWin dans une fenêtre GNOME avec un seul écran virtuel interne, puis Waypipe dans cet environnement. Le moteur démarre en 1920 × 1080. Ce mode utilise le transport standard sans H.264 et sans ajout de MangoHud par le compagnon. Les options personnelles de Steam restent actives. Une consommation réseau supérieure est possible. Depuis la 0.12.11, vérifier `mode=isolated` dans `distributed-desktops logs`. Lancer le jeu depuis une instance Steam déjà ouverte en mode direct ne bascule pas cette instance vers le profil isolé.
+Le compagnon démarre KWin dans une fenêtre GNOME avec un seul écran virtuel interne, puis Waypipe dans cet environnement. Le moteur démarre en 1920 × 1080. Ce mode demande H.264 et désactive MangoHud pour le lancement. Les options personnelles de Steam restent actives. Une consommation réseau supérieure est possible. Vérifier `video=h264 mode=isolated` dans `distributed-desktops logs`. Lancer le jeu depuis une instance Steam déjà ouverte en mode direct ne bascule pas cette instance vers le profil isolé.
 
 Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer la fenêtre KWin, utiliser **Super + Maj + flèche** dans la direction du moniteur si les raccourcis GNOME sont ceux par défaut. Contrôler l’image après déplacement, notamment vers la dalle à 250 %. Les actions GNOME basées sur le titre DX9, dont le rappel du jeu, les barrières du pointeur et la prolongation de la désactivation de la dalle, ne voient pas la fenêtre interne. Quitter le jeu puis Steam avant de fermer le compositeur. En cas de fenêtre noire, choisir **Normal · Waypipe** pour retrouver le profil fenêtré 1280 × 720 après fermeture de la session de jeu.
 
@@ -51,7 +53,7 @@ Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer 
 
 Sur le Dell, activer **Ordinateurs → Options → Jeux · retenir la souris**, puis lancer le plein écran isolé. Entrer en partie et cliquer dans la fenêtre du jeu. Déplacer la souris dans les deux axes et vérifier que la caméra peut continuer à tourner au-delà de la largeur d’un écran. Les clics suivants doivent conserver la capture. Appuyer sur **Windows (Super)** pour retrouver le pointeur. Recliquer dans le jeu pour reprendre. Tester aussi le retour au jeu après Alt + Tab.
 
-Le compagnon du Dell vérifie la session KWin avant toute bascule. Le Shell demande à ce compositeur la capture relative au moyen de son raccourci interne. Aucun changement des raccourcis du bureau. Si le compositeur n’est pas reconnu, ne pas supposer que la capture est active. Voir le [code de KWin 6.8.4](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L65-L74) et la [création du périphérique relatif](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L460-L466).
+Le compagnon du Dell vérifie la session KWin avant toute bascule. Si Linux masque le lien vers son exécutable, la vérification s’appuie sur le lien de parenté établi au démarrage avec le programme auxiliaire. Fermer le jeu et Steam après sauvegarde et relancer depuis le compagnon mis à jour pour tester une nouvelle session. Le Shell demande à ce compositeur la capture relative au moyen de son raccourci interne. Aucun changement des raccourcis du bureau. Si le compositeur n’est pas reconnu, ne pas supposer que la capture est active. Voir le [code de KWin 6.8.4](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L65-L74) et la [création du périphérique relatif](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L460-L466).
 
 Sur l’Acer, dans le dossier WillowGame/Config du préfixe Proton 49520, vérifier après fermeture du jeu `PhysXLevel=0` dans la section SystemSettings de WillowEngine.ini. Pour l’essai de sensibilité, `MouseSensitivity=6.0` et `bEnableMouseSmoothing=false` dans Engine.PlayerInput de WillowInput.ini. Le profil du jeu peut imposer des préférences différentes. Vérifier le niveau PhysX et la vitesse réelle en partie. Ces réglages sont locaux au jeu et le paquet du Dell ne réécrit pas les fichiers à chaque lancement.
 
@@ -65,7 +67,7 @@ Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces 
 
 Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
 
-### Profils 0.12.15 et souris
+### Profils 0.12.16 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Sur cet ordinateur**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer **Synchroniser la résolution des jeux compatibles sur ce poste**. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
 2. Sur le Dell, les deux actions spécifiques sont accessibles uniquement en ligne de commande avec `distributed-desktops window-tools exclude-blur` et `distributed-desktops window-tools float-game`. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
@@ -125,7 +127,7 @@ Ajuster les écrans dans GNOME et confirmer. Choisir **Écrans → Retenir cette
 
 ### Jouer sur le câble Ethernet
 
-En mode **Normal · Waypipe**, ouvrir **Ordinateurs → Options** sur le Dell. Le plafond de jeu passe de 60 à 90 puis à 120 i/s et revient à 60 au clic suivant. Commencer à 60 sur un écran à 60 Hz. Laisser **Jeu · vidéo H.264** actif pour le premier essai. Quitter entièrement Steam sur l’Acer avant de le relancer depuis le Dell. Les processus existants conservent leur environnement.
+En mode **Normal · Waypipe**, ouvrir **Ordinateurs → Options** sur le Dell. Le plafond de jeu passe de 60 à 90 puis à 120 i/s et revient à 60 au clic suivant. Commencer à 60 sur un écran à 60 Hz. Quitter entièrement Steam sur l’Acer avant de le relancer depuis le Dell. Les processus existants conservent leur environnement.
 
 Dans **Options → Gérer les ordinateurs → Tester Waypipe**, vérifier la vidéo et MangoHud du pair. Pour les jeux OpenGL natifs, installer au besoin MangoHud sur l’Acer avec `sudo dnf install mangohud`. Certaines applications exigent des bibliothèques 32 bits, une option de lancement spécifique ou leur propre limiteur. Le plafond est demandé au moteur de rendu, sa prise en charge doit être vérifiée en jeu. Le profil vise Steam, les raccourcis Steam numériques et Borderlands. Il ne règle pas le débit de Moonlight ou de Remmina.
 
@@ -139,7 +141,7 @@ done | tee build/debit-jeu.log
 journalctl --user -b -u distributed-desktops.service --no-pager | grep 'Waypipe game'
 ```
 
-Comparer le repos et la même scène avec H.264 activé puis désactivé, en relançant Steam entre essais. Les flèches indiquent le débit moyen reçu et envoyé sur toute l’interface. Le pourcentage retient la direction la plus chargée de l’intervalle. Le journal indique les réglages demandés. Il ne mesure pas les FPS ni l’utilisation réelle de l’encodeur. Si le débit diminue sans amélioration des saccades, comparer les temps de rendu, la charge des deux GPU et l’effet du bureau RDP ouvert ou fermé.
+Comparer le repos puis la même scène dans les deux modes avec H.264 demandé, en relançant Steam entre essais. Les flèches indiquent le débit moyen reçu et envoyé sur toute l’interface. Le pourcentage retient la direction la plus chargée de l’intervalle. Le journal indique les réglages demandés. Il ne mesure pas les FPS ni l’utilisation réelle de l’encodeur. Si le débit diminue sans amélioration des saccades, comparer les temps de rendu, la charge des deux GPU et l’effet du bureau RDP ouvert ou fermé.
 
 ### Étendre en un clic
 
@@ -211,7 +213,7 @@ Depuis le Dell, utiliser le compte personnel pour le transfert. La clé de
 contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
-rpmfile=distributed-desktops-0.12.15-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.16-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -226,7 +228,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.15-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.16-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

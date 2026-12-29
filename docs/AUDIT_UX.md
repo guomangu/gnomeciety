@@ -1,4 +1,10 @@
-# Audit des parcours GNOME · 0.12.15
+# Audit des parcours GNOME · 0.12.16
+
+## Contrôles 0.12.16 du 30 décembre 2026
+
+Sous GNOME Shell 51.2 sans GPU, le banc lance réellement KWin et les deux extrémités de Waypipe 0.11.2 sur un socket local à la place de SSH. Les trois scénarios isolés utilisent une fenêtre GTK3, en Wayland, en X11 puis en X11 avec profil de jeu. Les trois fenêtres sont mappées sur une seule sortie de 1366 × 768. Les deux extrémités reçoivent `--video=h264,bpf=1000000`. L’environnement final désactive MangoHud. Les deux libellés de lancement tiennent dans 300 pixels sans troncature.
+
+En simulant le refus de lire le seul lien `/proc/PID/exe` de KWin, le contrôle accepte le compositeur de la session de jeu à partir de sa filiation réelle et de son instant de démarrage. Il refuse les deux compositeurs applicatifs et les autres processus. Le test ne confirme ni le verrouillage externe du pointeur, ni la rotation de la caméra dans Proton, ni le débit réel, ni l’encodage GPU. Pour le contrôle physique, relancer une session de jeu après mise à jour et suivre la [recette caméra](ASSISTANT.md#caméra-en-plein-écran-isolé).
 
 ## Deux modes sur deux machines
 
@@ -77,7 +83,7 @@ Le jeu a reçu les arguments mais a imposé 1920 × 1080 puis 1920 × 1055 dans 
 |---|---|---|
 | Coin actif | Survol sans barrière entre écrans | Tester le moniteur externe et la traversée vers le Dell. Vérifier l’absence de double bascule et le plein écran. |
 | Version active | Comparaison du compagnon et du code chargé | Vérifier Mon identité, puis doctor --bridge après reconnexion. |
-| Catalogue | Deux choix par application autorisée | Tester Normal et Compatibilité accrue avec une application Wayland, une application X11 et un jeu. Vérifier le plein écran sur une seule sortie sans H.264 ni MangoHud en mode isolé et le refus si la capacité disparaît. |
+| Catalogue | Deux choix par application autorisée | Tester Normal et Compatibilité accrue avec une application Wayland, une application X11 et un jeu. Vérifier le plein écran sur une seule sortie avec demande H.264 et sans MangoHud en mode isolé et le refus si la capacité disparaît. |
 | Borderlands 2 | Profil du jeu reconnu par le compagnon | Contrôler la fenêtre en mode normal, le plein écran et la caméra en mode isolé. Vérifier qu’une instance Steam déjà active reste ouverte. |
 | Écran virtuel décalé | Rendre les coins de la barre de titre accessibles | Rejouer le déplacement haut puis bas de la recette du bureau étendu. Contrôler la stabilité après reconnexion et la désactivation dans Écrans. |
 | O-Tiling | Priorité dès l’activation et jusqu’à la fin de la désactivation | Avec une fenêtre de test, vérifier la mention dans Fenêtres Waypipe avant et après bascule. Contrôler le placement sans lancer de jeu ni modifier la topologie. Interrompre l’essai en cas de clignotement. |

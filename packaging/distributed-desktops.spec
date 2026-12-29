@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.15
+Version: 0.12.16
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -15,6 +15,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.16-1
+- Demander H.264 dans les deux modes et attester KWin via son processus enfant
+
 * Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.15-1
 - Deux lancements par application, normal et plein écran isolé sans MangoHud
 
