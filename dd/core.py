@@ -186,6 +186,11 @@ def validate(request):
              and _id(request.get("id")) and (request.get("op") in PERMISSIONS or request.get("op") in ("pair.request", "display.connect")))
     _require(len(json.dumps(request, ensure_ascii=False, allow_nan=False).encode()) <= MAX_MESSAGE)
     op = request["op"]
+    if "isolated_game" in request:
+        _require(op == "app.prepare" and request["isolated_game"] is True
+                 and request.get("game_mode") == "game-1080p"
+                 and request.get("allow_xwls") is True
+                 and request.get("without_mangohud") is True)
     if op == "display.connect":
         _require(set(request) == {"id", "op", "v"})
     if op == "pair.request":
