@@ -202,10 +202,13 @@ const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
 
     def test_isolated_pointer_hint_in_options(self):
         self.run_menu(SCENARIO + """
-const hint = shell.button.menu.find('Options').menu.find('Ctrl droit');
-check(hint && hint.label.text.includes('Mode isolé') &&
-    hint.label.text.includes('capturer ou libérer la souris') && !hint.action,
-    'isolated mode is an instruction, not a second pointer switch');
+const options = shell.button.menu.find('Options').menu;
+const hint = options.find('Mode isolé');
+check(hint && hint.label.text.includes('clic pour capturer') &&
+      hint.label.text.includes('Windows (Super)') && !hint.action,
+      'isolated mode needs click and Super instructions');
+check(options.find('Mode direct').label.text.includes('Super + Maj + F11'),
+      'direct release shortcut must remain distinct');
 """)
 
     def test_game_modes(self):
@@ -228,7 +231,7 @@ check(hint && hint.label.text.includes('Mode isolé') &&
             "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
         self.run_menu(SCENARIO + setup + """
 check(!results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'missing KWin');
-check(!results.find('Ctrl droit'), 'misleading hint without isolated mode');
+check(!results.find('Windows (Super)'), 'misleading hint without isolated mode');
 check(!results.find('Lancer en plein écran 1920'), 'unsafe direct fallback');
 check(results.find('Plein écran isolé indisponible'), 'missing dependency warning');
 check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost windowed fallback');
@@ -237,8 +240,9 @@ check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost window
             with self.subTest(right=right):
                 self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
 const item = results.find('Plein écran isolé sur un moniteur sans MangoHud');
-const hint = results.find('Ctrl droit');
-check(hint && hint.label.text.includes('caméra') && hint.label.text.includes('libérer la souris'),
+const hint = results.find('Windows (Super)');
+check(hint && hint.label.text.includes('caméra') && hint.label.text.includes('libérer la souris') &&
+      hint.label.text.includes('cliquez dans le jeu') && !results.find('Ctrl droit'),
       'missing camera capture and release instructions');
 check(results.items.indexOf(hint) + 1 === results.items.indexOf(item), 'hint must precede launch');
 rights.splice(rights.indexOf('""" + right + """'), 1);
@@ -317,6 +321,7 @@ function measureLink() {}
 const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATING:8};
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class GamePointer {destroy(){}}
+class IsolatedPointer {destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}

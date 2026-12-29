@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import unittest
+from unittest.mock import Mock, patch
 
 from dd import waypipe_sessions as sessions
 
@@ -54,6 +55,42 @@ class WaypipeSessions(unittest.TestCase):
             self.assertFalse(sessions.owns_client(2**32-1))
             self.assertTrue(sessions.stop("host-a", slot.id))
             self.assertFalse(sessions.owns_client(child.pid))
+
+    def test_isolated_game_only_accepts_the_live_nested_compositor(self):
+        # No desktop process is started. Model a session leader and its direct
+        # child as separate PIDs, then break each ownership check in isolation.
+        binaries = {"/proc/202/exe": "/usr/bin/kwin_wayland",
+                    "/proc/101/exe": "/usr/bin/dbus-run-session"}
+        with (patch.object(sessions, "_slots", {}),
+              sessions.reserve("host-a", "Borderlands 2.desktop") as slot,
+              patch.object(os, "getsid", return_value=101) as sid,
+              patch.object(os, "getpgid", return_value=101) as pgid,
+              patch.object(os.path, "samefile", side_effect=lambda a, b: binaries.get(a) == b),
+              patch.object(sessions, "_parent_pid", return_value=101) as parent):
+            child = Mock(pid=101, returncode=None)
+            self.assertFalse(sessions.owns_isolated_game(202))
+            slot.attach(child, isolated=True)
+            self.assertTrue(sessions.owns_isolated_game(202))
+            for pid in (101, 303, -1, 0, 1, True, "202", 2**32 - 1):
+                self.assertFalse(sessions.owns_isolated_game(pid))
+            for field, value in (("isolated", False), ("app", "steam.desktop"),
+                                 ("stop_requested", True), ("deadline", 14)):
+                with self.subTest(field=field), patch.object(slot, field, value):
+                    self.assertFalse(sessions.owns_isolated_game(202))
+            with patch.object(child, "returncode", 0):
+                self.assertFalse(sessions.owns_isolated_game(202))
+            for probe in (sid, pgid, parent):
+                probe.return_value = 999
+                self.assertFalse(sessions.owns_isolated_game(202))
+                probe.return_value = 101
+            for filename in binaries:
+                with patch.dict(binaries, {filename: "/usr/bin/unrelated"}):
+                    self.assertFalse(sessions.owns_isolated_game(202))
+            parent.side_effect = FileNotFoundError()
+            self.assertFalse(sessions.owns_isolated_game(202))
+
+    def test_parent_pid_matches_live_process(self):
+        self.assertEqual(sessions._parent_pid(os.getpid()), os.getppid())
 
     def test_natural_exit_releases_session(self):
         with sessions.reserve("host-a", "steam.desktop") as slot:
