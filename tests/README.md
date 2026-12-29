@@ -1,5 +1,7 @@
 # Validation hors ligne
 
+`test_game_geometry.py` simule les tailles physiques des sorties, un jeu de 12000 × 6750, les changements de focus et les identités X11 et Steam. `test_game_isolation.py` et `test_steam_launch.py` vérifient le marqueur du ticket et la durée de vie du contrôleur sur le serveur Waypipe privé. Aucun écran réel ne change de taille.
+
 `test_isolated_pointer.py` vérifie le routage des sous-surfaces après identification et la restauration au changement de focus, de plein écran et à la désactivation.
 
 Depuis la racine du projet, lancer `python3 -B -m unittest discover -s tests -v`.

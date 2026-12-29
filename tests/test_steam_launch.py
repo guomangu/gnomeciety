@@ -1,8 +1,10 @@
 """Steam catalog entry and one-use ticket, without a real game or a display."""
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, mock_open, patch
 
 from dd import backend, core, steam_launch
 
@@ -97,6 +99,75 @@ class SteamShortcut(unittest.TestCase):
         spawn.return_value.kill.assert_not_called()
         spawn.return_value.terminate.assert_not_called()
         self.run.assert_not_called()
+
+    def isolated_ticket(self):
+        q = dict(self.q, isolated_game=True, game_mode="game-1080p", without_mangohud=True)
+        return backend._dispatch(q)["ticket"]
+
+    def test_isolated_ticket_owns_guard_only_until_game_launcher_returns(self):
+        ticket = self.isolated_ticket()
+        with (patch.object(backend, "_waypipe_game_session", return_value=True),
+              patch("subprocess.Popen") as spawn):
+            child = spawn.return_value
+
+            def launch(*args, **kwargs):
+                spawn.assert_called_once()
+                child.stdin.close.assert_not_called()
+                return 7
+
+            self.run.side_effect = launch
+            self.assertEqual(backend.redeem(ticket), 7)
+            argv = spawn.call_args.args[0]
+            self.assertEqual(argv[:2], [sys.executable, "-I"])
+            self.assertEqual(os.path.basename(argv[2]), "game_geometry.py")
+            self.assertEqual(spawn.call_args.kwargs["stdin"], subprocess.PIPE)
+            child.stdin.close.assert_called_once()
+            child.wait.assert_called_once_with(timeout=1)
+            child.terminate.assert_not_called()
+            with self.assertRaisesRegex(ValueError, "DENIED"):
+                backend.redeem(ticket)
+            spawn.assert_called_once()
+
+    def test_only_private_waypipe_server_authorizes_observation(self):
+        for executable, args, allowed in [
+            (True, b"waypipe\0--display\0waypipe-demo\0--xwls\0server\0distributed-desktops\0redeem\0", True),
+            (False, b"waypipe\0--display\0waypipe-demo\0--xwls\0server\0", False),
+            (True, b"waypipe\0--display\0waypipe-demo\0server\0app\0--xwls\0", False),
+            (True, b"waypipe\0--display\0other\0--xwls\0server\0", False),
+            (True, b"waypipe\0--xwls\0client\0", False),
+        ]:
+            with (self.subTest(args=args, executable=executable),
+                  patch("os.path.samefile", return_value=executable),
+                  patch("pathlib.Path.open", mock_open(read_data=args))):
+                self.assertEqual(backend._waypipe_game_session(), allowed)
+
+    def test_guard_never_started_on_native_desktop(self):
+        ticket = self.isolated_ticket()
+        with (patch.object(backend, "_waypipe_game_session", return_value=False),
+              patch("subprocess.Popen") as spawn):
+            backend.redeem(ticket)
+            spawn.assert_not_called()
+
+    def test_guard_timeout_stops_child_even_on_launch_failure(self):
+        ticket = self.isolated_ticket()
+        self.run.side_effect = OSError("test")
+        with (patch.object(backend, "_waypipe_game_session", return_value=True),
+              patch("subprocess.Popen") as spawn):
+            child = spawn.return_value
+            timeout = subprocess.TimeoutExpired("guard", 1)
+            child.wait.side_effect = [timeout, timeout, 0]
+            with self.assertRaises(OSError):
+                backend.redeem(ticket)
+            child.stdin.close.assert_called_once()
+            child.terminate.assert_called_once()
+            child.kill.assert_called_once()
+
+    def test_missing_guard_does_not_block_game(self):
+        ticket = self.isolated_ticket()
+        with (patch.object(backend, "_waypipe_game_session", return_value=True),
+              patch("subprocess.Popen", side_effect=OSError("test"))):
+            self.assertEqual(backend.redeem(ticket), 0)
+            self.run.assert_called_once()
 
     def test_plain_launch_preserves_rate_and_skips_wrapper(self):
         result = backend._dispatch(dict(self.q, game_fps=60, restart_steam=True, without_mangohud=True))

@@ -74,13 +74,30 @@ class IsolatedLaunch(unittest.TestCase):
         self.start.assert_not_called()
         self.direct.assert_not_called()
 
-    def test_local_only_isolation_keeps_h264(self):
+    def test_isolated_marker_requires_strict_profile(self):
+        req = dict(self.request, allow_xwls=True, isolated_game=True)
+        self.assertEqual(core.validate(req), req)
+        for values in (dict(isolated_game=1), dict(isolated_game="true"),
+                       dict(allow_xwls=False), dict(allow_xwls=1),
+                       dict(game_mode="game-720p"), dict(without_mangohud=False),
+                       dict(restart_steam=True)):
+            with self.subTest(values=values), self.assertRaises(ValueError):
+                core.validate(dict(req, **values))
+        with self.assertRaises(ValueError):
+            backend.call("acer", req)
+        self.exchange.assert_not_called()
+
+    def test_isolation_keeps_h264_with_legacy_reply(self):
         result = backend.call("acer", self.request, isolated=True)
         self.assertEqual(result["state"], "START_REQUESTED")
         sent = self.exchange.await_args.args[1]
         self.assertEqual(sent["game_mode"], "game-1080p")
         self.assertIs(sent["without_mangohud"], True)
         self.assertIs(sent["game_video"], True)
+        # The local launcher sets a dedicated ticket flag. A 0.12.8 peer
+        # simply ignores it and does not echo it in its response.
+        self.assertIs(sent["isolated_game"], True)
+        self.assertNotIn("isolated_game", self.reply)
         self.assertNotIn("isolated", sent)
         self.assertNotIn("restart_steam", sent)
         self.start.assert_called_once()
@@ -157,6 +174,7 @@ class IsolatedLaunch(unittest.TestCase):
         args = self.direct.call_args.args[0]
         self.assertEqual(args[:3], ["waypipe", "--video=h264,bpf=1000000", "--xwls"])
         self.assertIs(self.exchange.await_args.args[1]["game_video"], True)
+        self.assertNotIn("isolated_game", self.exchange.await_args.args[1])
         self.assertNotIn("DISABLE_MANGOHUD=1", args)
 
     def test_isolated_is_not_a_remote_mode(self):
