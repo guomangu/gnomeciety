@@ -240,6 +240,7 @@ export default class Computers extends Extension {
         this.gamePointer = new GamePointer(this.settings);
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
+        label(options.menu, _('Mode isolé · Ctrl droit pour capturer ou libérer la souris'));
         this.overviewToggle.connect('toggled', (_item, enabled) => {
             this.settings.set_boolean('overview-cards', enabled);
             this.syncOverview();
@@ -844,6 +845,11 @@ export default class Computers extends Extension {
                                             () => launch('game-720p')));
                                         if (permissions.includes('game.isolated')) {
                                             label(results, _('Mode isolé · KWin local, sans vidéo H.264'));
+                                            const hint = label(results, _('En partie, appuyez une fois sur Ctrl droit pour la caméra, puis à nouveau pour libérer la souris.'));
+                                            if (hint.clutter_text) {
+                                                hint.clutter_text.line_wrap = true;
+                                                hint.clutter_text.ellipsize = 0;
+                                            }
                                             results.addMenuItem(new NavigationItem(_('Plein écran isolé sur un moniteur sans MangoHud'),
                                                 () => launch('game-isolated')));
                                         } else {
