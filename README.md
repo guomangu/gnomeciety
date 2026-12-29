@@ -1,4 +1,4 @@
-# Ordinateurs pour GNOME 51 · 0.12.16 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.17 expérimentale
 [Préparation de la publication GNOME Extensions](docs/PUBLICATION.md)
 
 [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
@@ -12,7 +12,7 @@ Les deux modes demandent H.264 pour les tampons compatibles. [Mesurer le débit 
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.16](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.17](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 
