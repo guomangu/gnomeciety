@@ -1,8 +1,8 @@
-# Dell et Acer · passer à la version 0.12.8
+# Dell et Acer · passer à la version 0.12.9
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Installer le RPM 0.12.8 sur le Dell pour le placement et sur l’Acer pour la commande Steam et les sondes. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.9. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
 1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
 2. Glisser une fenêtre normale du Dell vers l’écran virtuel, assez haut pour qu’un coin de la barre de titre dépasse son bord supérieur. Relâcher puis attendre une seconde. Les commandes doivent redevenir accessibles sur l’écran qui contient la plus grande surface de la fenêtre. Tester Agrandir, Restaurer puis Réduire.
@@ -13,15 +13,15 @@ Le contrôle intervient aussi après connexion et ouverture de fenêtre. Les fen
 
 ## Vérifier le Shell et lancer Borderlands 2
 
-[Installer le même RPM sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes) puis rouvrir les sessions. Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
+Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.8. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.9. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
-### Profils 0.12.8 et souris
+### Profils 0.12.9 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Fenêtres et jeux sur ce poste**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer la synchronisation. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
 2. Sur le Dell, la même page propose séparément l’exclusion du flou et le mode flottant O-Tiling. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
-3. Enregistrer les parties et quitter Steam sur l’Acer. Sur le Dell, choisir **Ordinateurs → Écrans → Désactiver l’écran interne pendant 2 minutes** si les deux sorties restantes partagent la même échelle et le moniteur externe est principal. Cette commande ne s’affiche que pour une disposition compatible. Elle conserve la disposition persistante. Après ouverture du jeu, choisir **Prolonger jusqu’à la fermeture de Borderlands 2** avant la fin du délai ou **Rétablir l’écran interne**. Si le Shell s’arrête brutalement ou que la disposition a changé, vérifier les écrans dans les paramètres GNOME.
+3. Enregistrer les parties et quitter Steam sur l’Acer. Garder les écrans actifs pour vérifier le déplacement. La désactivation temporaire de la dalle interne dans **Ordinateurs → Écrans** reste facultative pour isoler un problème de rendu à échelles mixtes.
 4. Dans **Acer → Applications → Borderlands 2**, choisir le profil 1280 × 720 fenêtré ou 1920 × 1080 plein écran. Ils utilisent -NoLauncher sans injection de MangoHud. Ils ne ferment pas Steam. Si Steam Cloud attend une décision, examiner sa fenêtre. Pour le jeu déjà ouvert, choisir **Afficher le jeu** ou **Plein écran sur le moniteur principal**. Cette dernière action agit sur la fenêtre et ne règle pas la résolution interne du moteur.
 5. Sur le Dell, activer **Ordinateurs → Options → Borderlands 2 · retenir la souris** si le curseur sort. Revenir dans le jeu. Alt + Tab libère temporairement le curseur, **Super + Maj + F11** désactive la protection. Les barrières limitent les mouvements du pointeur, sans remplacer la capture de la caméra ni corriger une image zoomée. Tester le survol et le clic dans le menu, puis le passage aux autres écrans après libération.
 
@@ -34,8 +34,8 @@ Pour conserver un diagnostic sur le Dell après reconnexion depuis le dossier du
 ```sh
 mkdir -p build
 make check-rpm
-distributed-desktops doctor --bridge | tee build/bridge-0128.json
-distributed-desktops waypipe-check acer | tee build/waypipe-0128.json
+distributed-desktops doctor --bridge | tee build/bridge-0129.json
+distributed-desktops waypipe-check acer | tee build/waypipe-0129.json
 ```
 
 Dans `runtime`, attendre `status=ok`, `o_tiling=active` et `delegated=true` si O-Tiling est actif. Le champ général `ready` vérifie la lecture des bureaux, indépendamment de la délégation. Un champ `borderlands_shortcut` nul indique un diagnostic distant trop ancien.
@@ -167,7 +167,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.12.8-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.9-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -182,7 +182,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.8-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.9-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
