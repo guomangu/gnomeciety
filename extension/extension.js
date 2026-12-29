@@ -1,3 +1,4 @@
+import {IsolatedScale} from './isolatedScale.js';
 import {IsolatedPointer} from './isolatedPointer.js';
 import {GamePointer} from './gamePointer.js';
 import {Corner} from "./corner.js";
@@ -247,21 +248,14 @@ export default class Computers extends Extension {
         this.corner = new Corner();
         this.gameRights = [];
         this.gamePointer = new GamePointer(this.settings, win => this.matchesGame(win));
-        this.isolatedPointer = new IsolatedPointer(this.settings, (pid, done) => {
-            Gio.DBus.session.call(bus, path, iface, 'IsIsolatedGameClient',
-                new GLib.Variant('(u)', [pid]), new GLib.VariantType('(b)'),
-                Gio.DBusCallFlags.NO_AUTO_START, 1500, this.cancel, (conn, result) => {
-                    let owned = false;
-                    try {
-                        [owned] = conn.call_finish(result).deepUnpack();
-                    } catch {
-                        // A missing or older companion never authorizes a toggle.
-                    }
-                    done(owned);
-                });
-        });
+        this.isolatedPointer = new IsolatedPointer(this.settings,
+            (pid, done) => this.identifyIsolatedGame(pid, done));
+        this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedGame(pid, done),
+            () => Boolean(this.restoreRequest));
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
+        options.menu.addAction(_('Ramener le jeu isolé sur l’écran principal'),
+            () => this.restoreIsolatedGame());
         label(options.menu, _('Mode isolé · clic pour capturer, touche Windows (Super) pour libérer'));
         label(options.menu, _('Mode direct · Super + Maj + F11 pour libérer la souris'));
         this.overviewToggle.connect('toggled', (_item, enabled) => {
@@ -322,6 +316,7 @@ export default class Computers extends Extension {
                 this.generation = null;
                 this.stopImports();
                 this.fitter.clear();
+                this.cancelGameRestore();
                 this.cancel.cancel();
                 this.cancel = new Gio.Cancellable();
                 this.returns.clear();
@@ -625,6 +620,121 @@ export default class Computers extends Extension {
             if (this.returns.get(values[0]) === pendingReturn)
                 this.returns.delete(values[0]);
             Main.notify(_('Ordinateurs'), this.status.text);
+        });
+    }
+
+    identifyIsolatedGame(pid, done) {
+        const token = this.cancel;
+        Gio.DBus.session.call(bus, path, iface, 'IsIsolatedGameClient',
+            new GLib.Variant('(u)', [pid]), new GLib.VariantType('(b)'),
+            Gio.DBusCallFlags.NO_AUTO_START, 1500, token, (conn, result) => {
+                let owned = false;
+                try {
+                    [owned] = conn.call_finish(result).deepUnpack();
+                } catch {
+                    // A missing or older companion never authorizes an action.
+                }
+                done(owned === true && this.cancel === token && !token.is_cancelled());
+            });
+    }
+
+    cancelGameRestore() {
+        const request = this.restoreRequest;
+        if (request?.timer)
+            GLib.Source.remove(request.timer);
+        // Do not strand an authenticated window between the two steps on disable.
+        request?.finish?.();
+        this.restoreRequest = null;
+    }
+
+    restoreIsolatedGame() {
+        this.cancelGameRestore();
+        const token = this.cancel;
+        if (!token || Main.sessionMode.currentMode !== 'user')
+            return;
+        // A title narrows the search only. Ordinary isolated apps also use KWin.
+        const candidates = () => global.get_window_actors().map(actor => actor.meta_window)
+            .filter(win => win && win.get_client_type() === Meta.WindowClientType.WAYLAND &&
+                win.get_window_type() === Meta.WindowType.NORMAL && !win.get_transient_for() &&
+                win.get_title()?.startsWith('KDE Wayland Compositor ') && win.get_pid() > 1);
+        const windows = candidates();
+        const ambiguous = () => Main.notify(_('Ordinateurs'),
+            _('Impossible d’identifier un seul jeu isolé sur ce poste.'));
+        if (!windows.length) {
+            ambiguous();
+            return;
+        }
+        const request = {timer: 0};
+        this.restoreRequest = request;
+        let pending = windows.length;
+        const games = [];
+        for (const win of windows) {
+            const pid = win.get_pid();
+            this.identifyIsolatedGame(pid, owned => {
+                if (this.restoreRequest !== request)
+                    return;
+                if (this.cancel !== token || token.is_cancelled() || Main.sessionMode.currentMode !== 'user') {
+                    this.restoreRequest = null;
+                    return;
+                }
+                if (owned === true)
+                    games.push([win, pid]);
+                if (--pending)
+                    return;
+                if (games.length !== 1) {
+                    this.restoreRequest = null;
+                    ambiguous();
+                    return;
+                }
+                const [game, originalPid] = games[0];
+                const target = Main.layoutManager.primaryIndex;
+                const valid = () => this.cancel === token && !token.is_cancelled() &&
+                    Main.sessionMode.currentMode === 'user' && target === Main.layoutManager.primaryIndex &&
+                    candidates().includes(game) && game.get_pid() === originalPid;
+                if (!Number.isInteger(target) || target < 0 || !valid()) {
+                    this.restoreRequest = null;
+                    Main.notify(_('Ordinateurs'), _('Impossible de ramener le jeu sur l’écran principal.'));
+                    return;
+                }
+                if (game.minimized)
+                    game.unminimize();
+                if (game.get_monitor() !== target)
+                    game.move_to_monitor(target);
+                Main.activateWindow(game);
+                this.refreshGameFullscreen(request, game, target, valid);
+            });
+        }
+    }
+
+    refreshGameFullscreen(request, game, target, valid) {
+        // KWin may retain the old scale even after reaching the primary output.
+        // Give Mutter time to configure each transition, only on explicit request.
+        const afterConfigure = callback => {
+            request.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
+                request.timer = 0;
+                if (this.restoreRequest === request && valid())
+                    callback();
+                if (!request.timer && this.restoreRequest === request)
+                    this.restoreRequest = null;
+                return GLib.SOURCE_REMOVE;
+            });
+        };
+        afterConfigure(() => {
+            if (game.get_monitor() !== target)
+                return;
+            if (!game.is_fullscreen()) {
+                game.make_fullscreen();
+                return;
+            }
+            game.unmake_fullscreen();
+            request.finish = () => {
+                if (!valid())
+                    return;
+                if (game.get_monitor() !== target)
+                    game.move_to_monitor(target);
+                game.make_fullscreen();
+            };
+            afterConfigure(request.finish);
         });
     }
 
@@ -1062,6 +1172,9 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.cancelGameRestore();
+        this.isolatedScale?.destroy();
+        this.isolatedScale = null;
         this.isolatedPointer?.destroy();
         this.isolatedPointer = null;
         this.gamePointer?.destroy();
