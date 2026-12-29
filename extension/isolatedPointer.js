@@ -94,6 +94,7 @@ export class IsolatedPointer {
                 }
                 return;
             }
+            this.routePointer(state);
             // Only an immediate reply on a real focus change may count a
             // still-pressed focus click. Never replay input after a retry.
             const recentFocus = focusTime !== null && GLib.get_monotonic_time() - focusTime < 150000;
@@ -117,6 +118,32 @@ export class IsolatedPointer {
         });
     }
 
+    // KWin 6.8 locks the parent wl_surface but draws into a full-size
+    // subsurface. Mutter 51 requires pointer focus on the exact lock target.
+    // Keep the bottom surface interactive and change only input picking.
+    routePointer(state) {
+        const win = state.win;
+        const actor = win.get_compositor_private?.();
+        if (!actor || !win.is_fullscreen())
+            return;
+        const container = actor.get_children().find(a =>
+            a.constructor.$gtype?.name === 'MetaSurfaceContainerActorWayland');
+        const layers = container?.get_children() ?? [];
+        const base = layers[0];
+        if (layers.length < 2 || !base.reactive || base.width <= 0 || base.height <= 0 ||
+            !layers.every(a => a.constructor.$gtype?.name === 'MetaSurfaceActorWayland'))
+            return;
+        for (const layer of layers.slice(1)) {
+            if (!layer.reactive || layer.x !== base.x || layer.y !== base.y ||
+                layer.width !== base.width || layer.height !== base.height)
+                continue;
+            const changed = state.layers ??= new Map();
+            if (!changed.has(layer))
+                changed.set(layer, layer.connect('destroy', () => changed.delete(layer)));
+            layer.reactive = false;
+        }
+    }
+
     sample(state) {
         const {win} = state;
         const [x, y, mods] = global.get_pointer();
@@ -124,6 +151,8 @@ export class IsolatedPointer {
         const down = Boolean(mods & mask.BUTTON1_MASK);
         const pressed = down && !state.down;
         const released = !down && state.down;
+        if (pressed)
+            this.routePointer(state);
         state.down = down;
         const grabbed = locked(win);
         if (grabbed === null)
@@ -210,7 +239,13 @@ export class IsolatedPointer {
     }
 
     clear() {
+        const layers = this.state?.layers;
         this.state = null;
+        for (const [layer, id] of layers ?? []) {
+            layer.disconnect(id);
+            layer.reactive = true;
+        }
+        layers?.clear();
         if (this.timer)
             GLib.Source.remove(this.timer);
         this.timer = 0;

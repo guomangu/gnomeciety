@@ -13,6 +13,33 @@ class IsolatedPointerTest(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_fullsize_subsurface_routes_only_for_authenticated_game(self):
+        self.run_policy("""
+const surface = (width, reactive = true) => signals({x:0, y:0, width, height:600, reactive,
+    constructor:{$gtype:{name:'MetaSurfaceActorWayland'}}});
+const base = surface(800), child = surface(800), decoration = surface(100), off = surface(800,false);
+const layers = [base, child, decoration, off];
+const container = {constructor:{$gtype:{name:'MetaSurfaceContainerActorWayland'}},
+    get_children:()=>layers};
+win.get_compositor_private = () => ({get_children:()=>[container]});
+start((_pid,done)=>done(false));
+check(child.reactive, 'unverified window changed');
+finish();
+start();
+check(base.reactive && !child.reactive && decoration.reactive && !off.reactive, 'wrong input layer');
+focus = null;
+display.emit('notify::focus-window');
+check(child.reactive && !off.reactive, 'focus loss failed to restore');
+focus = win;
+display.emit('notify::focus-window');
+const late = surface(800);
+layers.push(late);
+click();
+check(!late.reactive, 'late layer missed');
+finish();
+check(child.reactive && late.reactive && !off.reactive, 'disable failed to restore');
+""")
+
     def test_click_capture_windows_release_and_next_click(self):
         self.run_policy("""
 start();
