@@ -164,6 +164,8 @@ Avec **Options → Jeux · retenir la souris**, `isolatedPointer.js` observe le 
 
 La capture est demandée au relâchement du clic dans la fenêtre. Super demande la libération. Le contrôleur envoie à KWin le code physique Linux 97 et examine le titre KWin 6.8.4 pour confirmer l’état du verrou. Une seule relance après 750 ms est admise et un avertissement signale l’absence de confirmation. Le menu Steam et le jeu partagent la même fenêtre composite.
 
+`isolatedBounds.js` limite les effets de chaque compositeur authentifié au rectangle logique de sa sortie en plein écran. Il libère la découpe pendant le déplacement, dans l’aperçu et à la désactivation. Il préserve toute autre découpe et ne transforme pas les pixels du client.
+
 `isolatedScale.js` compare la largeur, la hauteur et l’échelle de la sortie d’arrivée à celles du départ. Il suit aussi les changements de définition sur place. Après 300 ms de stabilité hors déplacement et aperçu, il vérifie le compositeur via `IsIsolatedClient`, quitte temporairement le plein écran et le rétablit après 200 ms sur la sortie choisie. Mutter et KWin négocient la taille physique. Une géométrie inchangée ou un déplacement du pointeur seul ne déclenche aucune action. Un ancien compagnon peut encore attester un jeu isolé. La commande de secours **Options → Ramener le jeu isolé sur l’écran principal** ne traite qu’un seul compositeur de jeu identifié. Vérifier avec `PYTHONPATH=tests python3 -m unittest test_isolated_scale test_isolated_pointer test_menu`.
 
 Vérifier l’absence d’action sur une autre fenêtre, la prise de focus, la rotation en jeu, les clics répétés sans libération, la libération par Super et la reprise au clic. Répéter après Alt + Tab, désactivation de l’option et sortie de l’aperçu.

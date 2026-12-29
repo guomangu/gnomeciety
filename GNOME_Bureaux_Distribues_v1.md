@@ -9,6 +9,8 @@ Livrer une extension installable sur les deux postes et un compagnon utilisateur
 
 Proposer exactement deux lancements pour chaque application Waypipe autorisée. Normal affiche ses fenêtres directement. Compatibilité accrue utilise un bureau isolé plein écran sur une seule sortie, sans MangoHud. Demander H.264 dans les deux modes et distinguer la demande de la compression réellement obtenue. Découvrir les hôtes, applications et écrans à l’exécution. Les postes et logiciels cités dans la recette ne doivent pas être nécessaires au fonctionnement de l’extension. Préparer sa distribution sur GNOME Extensions sans publier.
 
+Chaque bureau isolé suit la définition, le format et l’échelle de sa propre sortie après déplacement. Contenir le rendu et les effets dans la fenêtre puis dans son écran, hors déplacement. Ne pas étirer ni couper les images à format fixe. Le focus ou le déplacement d’une autre application ne doit pas modifier ce cadrage.
+
 Exemple de recette de bout en bout :
 
 1. Laisser le clavier, la souris, la manette et le moniteur externe connectés au Dell. Conserver le montage RDP existant.
