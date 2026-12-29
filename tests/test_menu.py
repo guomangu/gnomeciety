@@ -22,6 +22,7 @@ Main.activateWindow = win => focused = win;
 shell.button.menu.close = () => {};
 """ + setup.replace("shell.gameWindows = () => [];", "")
            .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
+check(results.find('Mode prévu') && !results.find('Démarrage demandé'), 'premature launch status');
 check(shell.gameWindows().length === 1, 'Steam mistaken for game');
 results.find('Afficher le jeu').activate();
 check(!launches && focused === game && !game.minimized, 'game not restored');
@@ -473,8 +474,9 @@ const confirm = results.find('Lancer avec Waypipe');
 confirm.activate();
 confirm.activate();
 check(launches === 1, 'repeated launch');
+check(results.find('Demande reçue'), 'missing acknowledgement');
 shell.finish('launch', 'DONE', 'START_REQUESTED');
-check(notifications.at(-1).includes('Waypipe'), 'missing feedback');
+check(notifications.at(-1).includes('Waypipe') && results.find('Demande transmise'), 'missing feedback');
 menu.find('Applications').activate();
 results.find('Calculator').activate();
 rights.splice(rights.indexOf('app.prepare'), 1);

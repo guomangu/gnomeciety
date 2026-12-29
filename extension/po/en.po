@@ -513,8 +513,8 @@ msgstr "Copy server public key"
 msgid "Créez une invitation avec Waypipe."
 msgstr "Create an invitation with Waypipe."
 
-msgid "Demande envoyée"
-msgstr "Request sent"
+msgid "Demande reçue par le compagnon"
+msgstr "Request received by the companion"
 
 msgid "Deux connexions SSH vérifiées"
 msgstr "Both SSH connections verified"
@@ -594,8 +594,8 @@ msgstr "Check the LAN profile and its address."
 msgid "Vérifiez les droits sur le poste distant."
 msgstr "Check permissions on the remote computer."
 
-msgid "Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Fenêtres Waypipe."
-msgstr "Waypipe started. Check for the window and associate it under Waypipe windows."
+msgid "Demande transmise à Waypipe. Affichage de la fenêtre non confirmé."
+msgstr "Request sent to Waypipe. Window visibility unconfirmed."
 
 msgid "Waypipe indisponible"
 msgstr "Waypipe unavailable"
@@ -1134,8 +1134,8 @@ msgstr "Maximize"
 msgid "Ajuster à la zone utile"
 msgstr "Fit to work area"
 
-msgid "Démarrage demandé en fenêtre 1280 × 720"
-msgstr "Requested window size: 1280 × 720"
+msgid "Mode prévu · fenêtre 1280 × 720"
+msgstr "Planned mode · 1280 × 720 window"
 
 msgid "Afficher le jeu"
 msgstr "Show game"
@@ -1169,3 +1169,9 @@ msgstr "Bring window back on screen"
 
 msgid "Récupérer les barres de titre hors écran"
 msgstr "Recover off-screen title bars"
+
+msgid "Processus auxiliaire de Borderlands 2 actif, exécutable du jeu non détecté."
+msgstr "Borderlands 2 helper running, game executable not detected."
+
+msgid "Steam a commencé à suivre au moins un processus du jeu dans les cinq dernières minutes."
+msgstr "Steam started tracking at least one game process in the last five minutes."

@@ -529,10 +529,13 @@ export default class Computers extends Extension {
         const result = ok ? _('Terminé') : op.method === 'Launch'
             ? describeError(new Error(detail || state), _) : clean(detail || state);
         this.status.text = result;
+        if (op.method === 'Launch' && !ok)
+            op.render?.(result);
         if (op.method === 'Launch' && ok) {
             const message = detail === 'SIMULATED' ? _('Lancement simulé') :
-                _('Waypipe démarré. Vérifiez la fenêtre puis associez-la dans Fenêtres Waypipe.');
+                _('Demande transmise à Waypipe. Affichage de la fenêtre non confirmé.');
             this.status.text = message;
+            op.render?.(message);
             Main.notify(_('Ordinateurs'), clean(op.values[0]) + ' · ' + message);
         } else if (op.method === 'ActivateWorkspace') {
             const [host, session, target] = op.values;
@@ -577,6 +580,8 @@ export default class Computers extends Extension {
         this.call(method, signature, [...values, GLib.uuid_string_random()], id => {
             const op = {method, values, render, source, pendingReturn};
             this.operations.set(id, op);
+            if (method === 'Launch')
+                render?.(_('Demande reçue par le compagnon'));
             // Recover a missed signal without repeating the operation.
             op.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, method === 'Launch' ? 95 : 15, () => {
                 op.timer = 0;
@@ -586,8 +591,10 @@ export default class Computers extends Extension {
                 return GLib.SOURCE_REMOVE;
             });
         }, code => {
-            if (method === 'Launch')
+            if (method === 'Launch') {
                 this.status.text = describeError(new Error(code), _);
+                render?.(this.status.text);
+            }
             if (this.returns.get(values[0]) === pendingReturn)
                 this.returns.delete(values[0]);
             Main.notify(_('Ordinateurs'), this.status.text);
@@ -797,13 +804,19 @@ export default class Computers extends Extension {
                                             const rights = latest.find(row => row[0] === id)?.[3] ?? [];
                                             if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
                                                 return label(results, _('Droits ou réseau modifiés'));
-                                            label(results, _('Demande envoyée'));
-                                            this.run('Launch', '(sssss)', [id, app, profile, target]);
-                                        }, ready);
+                                            label(results, _('Demande en cours…'));
+                                            this.run('Launch', '(sssss)', [id, app, profile, target], message => {
+                                                if (ready())
+                                                    label(results, message);
+                                            });
+                                        }, code => {
+                                            if (ready())
+                                                label(results, describeError(new Error(code), _));
+                                        });
                                     };
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
                                     if (/borderlands\s*2|49520/i.test(app + ' ' + text)) {
-                                        label(results, _('Démarrage demandé en fenêtre 1280 × 720'));
+                                        label(results, _('Mode prévu · fenêtre 1280 × 720'));
                                         for (const win of this.gameWindows()) {
                                             const title = _('Afficher le jeu') + ' · ' + clean(win.get_title() || 'Borderlands 2');
                                             results.addMenuItem(new NavigationItem(title, () => {
