@@ -1,10 +1,12 @@
 # Premier changement de bureau sur l’Acer
 
+Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
+
 Le Dell a confirmé un aller-retour sur l’Acer avec trois bureaux disponibles. La bascule change le bureau actif de la session Acer. Elle ne diffuse aucune image et peut masquer Remmina sur le troisième écran. Prévoir un accès physique au clavier de l’Acer. Ne pas capturer sa dalle en retour. Les bureaux dynamiques peuvent être renumérotés ou disparaître.
 
 ## Revenir au bureau précédent depuis le menu GNOME
 
-Installer la version 0.12.13 sur le Dell puis rouvrir sa session GNOME.
+Installer la version 0.12.14 sur le Dell puis rouvrir sa session GNOME.
 Le compagnon Acer 0.5.2 peut rester en place. Dans **Ordinateurs → Acer → Bureaux**,
 repérer le bureau actif, choisir un autre bureau et confirmer. Attendre la
 confirmation du bureau actif. Rouvrir **Bureaux** puis choisir **Revenir au bureau
@@ -26,10 +28,9 @@ servent au diagnostic ou à la configuration initiale.
 
 ## Aperçu immédiat sur le Dell
 
-Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.12.13, inspecter la cible sans changer de bureau ni de droit.
+Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.12.14, inspecter la cible sans changer de bureau ni de droit.
 
 ```sh
-cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 unset DD_SIMULATE
 ./distributed-desktops workspace-access outgoing acer show
 ./distributed-desktops switch acer 2 | tee build/apercu-acer.json
@@ -55,12 +56,11 @@ La version 0.5.0 accepte les deux commandes. À partir de 0.5.1, utiliser aussi 
 Conserver les clés et les configurations. Ne pas relancer l’assistant d’appairage. Sur le Dell, vérifier les sommes puis transférer seulement le RPM au moyen de l’accès personnel existant. Adapter le compte si nécessaire. Ne pas utiliser la clé dd-control pour le transfert.
 
 ```sh
-cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 (cd dist && sha256sum -c SHA256SUMS)
-rpmfile=distributed-desktops-0.12.13-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.14-1.um45.x86_64.rpm
 sha256sum "dist/$rpmfile"
-scp -F /dev/null -o IdentitiesOnly=yes -o BindInterface=enp0s13f0u1 \
-  -o StrictHostKeyChecking=yes -o ForwardAgent=no "dist/$rpmfile" guom@192.168.250.2:
+scp -F /dev/null -o IdentitiesOnly=yes -o BindInterface=enp1s0 \
+  -o StrictHostKeyChecking=yes -o ForwardAgent=no "dist/$rpmfile" compte_distant@10.23.45.20:
 make install-rpm && make check-rpm
 ```
 
@@ -68,7 +68,7 @@ Sur l’Acer, vérifier que le condensat est identique avant l’installation du
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.13-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.14-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

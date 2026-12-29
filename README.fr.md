@@ -1,4 +1,7 @@
 # Installer sur Ultramarine 45, GNOME 51 sous Wayland
+
+Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
+
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 
 Pour le premier essai à deux postes, suivre les [commandes Dell et Acer](docs/CONNEXION.md). Le RPM installe aussi distributed-desktops-pair. L’extension propose Options → Gérer les ordinateurs pour ajouter, modifier et tester les profils.
@@ -9,7 +12,9 @@ Les commandes DNF nécessitent un administrateur. Les paquets présents sont con
 ```sh
 # Compagnon et Shell des deux côtés
 sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell iproute openssh-clients waypipe dbus-daemon procps-ng
-# Machine hôte Acer
+# Sur le poste d’affichage, pour les bureaux isolés et la compatibilité X11
+sudo dnf install kwin xwayland-satellite
+# Sur le poste distant
 sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-server-Xwayland
 # Pour construire, tester et empaqueter depuis les sources
 sudo dnf install make gettext rpm-build cpio nodejs desktop-file-utils rust cargo gcc rustfmt clippy
@@ -27,7 +32,7 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.12.13-1*.rpm
+rpm -qpl dist/distributed-desktops-0.12.14-1*.rpm
 make install-rpm && make check-rpm
 ```
 
@@ -57,7 +62,7 @@ Aucune machine par défaut. Poursuivre avec le [guide](docs/README.md). Pour tes
 ```sh
 make native
 mkdir -p build
-./distributed-desktops doctor --json --route 192.168.250.2 enp0s13f0u1 | tee build/diagnostic-dell.json
+./distributed-desktops doctor --json --route 10.23.45.20 enp1s0 | tee build/diagnostic-dell.json
 make check-session
 ```
 

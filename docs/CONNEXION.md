@@ -1,4 +1,6 @@
-# Première connexion du Dell à l’Acer · 0.12.13
+# Première connexion du Dell à l’Acer · 0.12.14
+
+Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
 
 Cette recette vise deux sessions GNOME 51 du même propriétaire, Ultramarine 45 x86_64 et le câble existant. Seuls les paquets s’installent avec sudo. Garder les sessions déverrouillées. Aucun accès WAN, lancement distant ou changement de bureau n’est nécessaire. Les commandes supposent que l’accès SSH habituel à l’Acer fonctionne déjà.
 
@@ -29,23 +31,22 @@ Le profil inverse sur l’Acer nécessiterait son propre appairage.
 
 ```sh
 id -un
-ip -4 route get 192.168.250.1
+ip -4 route get 10.23.45.10
 systemctl is-active sshd
 ssh-keygen -E sha256 -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-Attendre le compte guom, une route par enp8s0 avec source 192.168.250.2 et sshd actif. Si le nom diffère, le remplacer dans toutes les commandes Dell. Si le service est inactif, vérifier d’abord sa configuration et ses restrictions LAN. Ne pas ouvrir le pare-feu ni exposer SSH sur Internet pour cette recette.
+Attendre le compte compte_distant, une route par enp2s0 avec source 10.23.45.20 et sshd actif. Si le nom diffère, le remplacer dans toutes les commandes Dell. Si le service est inactif, vérifier d’abord sa configuration et ses restrictions LAN. Ne pas ouvrir le pare-feu ni exposer SSH sur Internet pour cette recette.
 
 ## 2. Dell · vérifier l’identité puis installer
 
 ```sh
-cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-ip -4 route get 192.168.250.2
-ssh-keygen -F 192.168.250.2 -l -E sha256
+ip -4 route get 10.23.45.20
+ssh-keygen -F 10.23.45.20 -l -E sha256
 (cd dist && sha256sum -c SHA256SUMS)
 ```
 
-La route attendue passe par enp0s13f0u1 avec source 192.168.250.1. Comparer la ligne ED25519 à l’empreinte du serveur relevée sur l’Acer. Si elle est différente ou absente, arrêter ici. Ne supprimer aucune entrée connue. Le RPM local est privé et non signé. Installer uniquement après contrôle des empreintes.
+La route attendue passe par enp1s0 avec source 10.23.45.10. Comparer la ligne ED25519 à l’empreinte du serveur relevée sur l’Acer. Si elle est différente ou absente, arrêter ici. Ne supprimer aucune entrée connue. Le RPM local est privé et non signé. Installer uniquement après contrôle des empreintes.
 
 ```sh
 make install-rpm && make check-rpm
@@ -57,12 +58,12 @@ test -e ~/.ssh/dd-control || test -e ~/.ssh/dd-control.pub || ssh-keygen -t ed25
 Choisir une phrase secrète. Si les fichiers existent, ne continuer que si cette paire est dédiée à ce projet. Ne jamais transférer le fichier privé. En cas de réinstallation, conserver les paramètres actuels. Le programme refuse d’écraser un profil différent.
 
 ```sh
-distributed-desktops-pair client --id acer --name Acer --user guom \
-  --address 192.168.250.2 --interface enp0s13f0u1 --key ~/.ssh/dd-control
-scp -F /dev/null -o BindInterface=enp0s13f0u1 -o StrictHostKeyChecking=yes \
+distributed-desktops-pair client --id acer --name Acer --user compte_distant \
+  --address 10.23.45.20 --interface enp1s0 --key ~/.ssh/dd-control
+scp -F /dev/null -o BindInterface=enp1s0 -o StrictHostKeyChecking=yes \
   -o HostKeyAlgorithms=ssh-ed25519 -o ForwardAgent=no \
-  dist/distributed-desktops-0.12.13-1.um45.x86_64.rpm ~/.ssh/dd-control.pub guom@192.168.250.2:
-sha256sum dist/distributed-desktops-0.12.13-1.um45.x86_64.rpm
+  dist/distributed-desktops-0.12.14-1.um45.x86_64.rpm ~/.ssh/dd-control.pub compte_distant@10.23.45.20:
+sha256sum dist/distributed-desktops-0.12.14-1.um45.x86_64.rpm
 ssh-keygen -E sha256 -lf ~/.ssh/dd-control.pub
 ```
 
@@ -72,15 +73,15 @@ Le transfert utilise l’accès personnel SSH existant et dépose deux fichiers 
 
 ```sh
 cd ~
-sha256sum distributed-desktops-0.12.13-1.um45.x86_64.rpm
+sha256sum distributed-desktops-0.12.14-1.um45.x86_64.rpm
 ```
 
 Comparer le condensat au Dell avant de continuer.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.12.13-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
+sudo dnf install ./distributed-desktops-0.12.14-1.um45.x86_64.rpm && /usr/bin/distributed-desktops --version
 unset DD_SIMULATE
-distributed-desktops-pair host --id dell --source 192.168.250.1 --public-key ~/dd-control.pub
+distributed-desktops-pair host --id dell --source 10.23.45.10 --public-key ~/dd-control.pub
 ```
 
 Saisir l’empreinte complète SHA256 de la **clé du Dell** lue sur le Dell, différente de la clé serveur de l’étape 1. L’outil ajoute une entrée limitée à l’adresse du Dell et à la commande peer --stdio. Les droits entrants sont catalog.list et workspaces.list. Une clé déjà autorisée autrement est refusée. Les deux opérations d’appairage sont répétables avec des paramètres identiques.

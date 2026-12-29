@@ -1,15 +1,14 @@
-# Ordinateurs pour GNOME 51 · 0.12.13 expérimentale
-[Plein écran de Borderlands 2 sur un seul moniteur et ajustement de Codex](docs/ASSISTANT.md#plein-écran-sur-un-seul-moniteur)
+# Ordinateurs pour GNOME 51 · 0.12.14 expérimentale
+[Lancer une application Waypipe dans un bureau isolé](docs/ASSISTANT.md#bureau-isolé-par-application)
 
 [Caméra et capture de la souris en plein écran isolé](docs/ASSISTANT.md#caméra-en-plein-écran-isolé)
 
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 [Bureau étendu et fenêtres hors écran](docs/ASSISTANT.md#bureau-étendu-et-fenêtres-hors-écran)
 
-
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.13](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.14](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 
@@ -17,7 +16,7 @@
 
 **Accès rapide** — Installer le compagnon sur les deux ordinateurs et ouvrir le menu **Ordinateurs → Étendre sur…**. Sur le poste écran, accepter le premier accès. Le menu **Écrans** permet de [synchroniser le mot de passe du partage](docs/ASSISTANT.md#reconnexion-automatique), de retenir la disposition et de révoquer l’accès.
 
-Pour le jeu, régler **Options → Jeu** et consulter [la mesure du débit Ethernet](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet). Le réglage initial de 60 i/s correspond aux écrans relevés sur le Dell.
+Pour le jeu, régler **Options → Jeu** et consulter [la mesure du débit Ethernet](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet). Adapter le débit au réseau et à la fréquence de l’écran.
 
 Le compagnon Python et Gio utilise une sonde et une politique de transport SSH en Rust. Calculatrice et Steam ont des traitements spécifiques. Les autres applications graphiques visibles sont résolues depuis les lanceurs du pair. Le lancement dépend du droit Waypipe et de la compatibilité de chaque programme. Voir [les prérequis et la recette](docs/ASSISTANT.md).
 

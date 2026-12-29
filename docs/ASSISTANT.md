@@ -1,8 +1,25 @@
-# Dell et Acer · passer à la version 0.12.13
+# Ordinateurs · passer à la version 0.12.14
+
+Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
+
+## Bureau isolé par application
+
+Sur le poste d’affichage sous GNOME Wayland, mettre à jour le compagnon et l’extension, puis rouvrir la session. Vérifier la présence de `kwin_wayland`, `dbus-run-session` et `waypipe`. Certaines applications X11 ont aussi besoin de `xwayland-satellite`.
+
+1. Activer Waypipe sur un poste de confiance et fermer les instances existantes de l’application distante après enregistrement. Une application à instance unique peut réutiliser un processus déjà ouvert.
+2. Dans **Ordinateurs → poste distant → Applications**, choisir une application puis **Lancer dans un bureau isolé**. Pour conserver la fenêtre classique, choisir **Lancer avec Waypipe**. Si le bureau isolé est indisponible, vérifier les dépendances et la version du compagnon local.
+3. Vérifier que l’application et ses fenêtres secondaires utilisant le même affichage restent ensemble sur une seule sortie KWin. La taille est négociée avec le compositeur. Aucun profil de jeu, plafonnement de fréquence ou contrôle automatique de la souris n’est demandé par ce mode. Le [plein écran pour les jeux compatibles](#plein-écran-sur-un-seul-moniteur) reste une action distincte.
+4. Enregistrer le travail et quitter les applications avant de fermer le bureau. L’isolation concerne l’affichage. Les programmes conservent l’accès au compte distant et peuvent se fermer en cas de coupure.
+
+Le compagnon annonce `app.isolated` pour les postes autorisés et équipés. En ligne de commande, remplacer l’alias et l’identifiant par ceux du catalogue.
+
+```sh
+distributed-desktops launch mon-poste org.gnome.Calculator.desktop --target app-isolated
+```
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.13. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.14. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
 1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
 2. Activer **Ordinateurs → Écrans → Garder les fenêtres sur un seul écran**. Déplacer une fenêtre flottante entre deux écrans. Elle doit passer librement pendant le glissement puis se ranger sur un seul écran environ 420 ms après le dépôt. Tester aussi une fenêtre plus grande que la destination.
@@ -13,7 +30,7 @@ Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur vi
 
 Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.13. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.14. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
 ### Plein écran sur un seul moniteur
 
@@ -25,7 +42,7 @@ Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer 
 
 ### Caméra en plein écran isolé
 
-Sur le Dell, activer **Ordinateurs → Options → Borderlands 2 · retenir la souris**, puis lancer le plein écran isolé. Entrer en partie et cliquer dans la fenêtre du jeu. Déplacer la souris dans les deux axes et vérifier que la caméra peut continuer à tourner au-delà de la largeur d’un écran. Les clics suivants doivent conserver la capture. Appuyer sur **Windows (Super)** pour retrouver le pointeur. Recliquer dans le jeu pour reprendre. Tester aussi le retour au jeu après Alt + Tab.
+Sur le Dell, activer **Ordinateurs → Options → Jeux · retenir la souris**, puis lancer le plein écran isolé. Entrer en partie et cliquer dans la fenêtre du jeu. Déplacer la souris dans les deux axes et vérifier que la caméra peut continuer à tourner au-delà de la largeur d’un écran. Les clics suivants doivent conserver la capture. Appuyer sur **Windows (Super)** pour retrouver le pointeur. Recliquer dans le jeu pour reprendre. Tester aussi le retour au jeu après Alt + Tab.
 
 Le compagnon du Dell vérifie la session KWin avant toute bascule. Le Shell demande à ce compositeur la capture relative au moyen de son raccourci interne. Aucun changement des raccourcis du bureau. Si le compositeur n’est pas reconnu, ne pas supposer que la capture est active. Voir le [code de KWin 6.8.4](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L65-L74) et la [création du périphérique relatif](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L460-L466).
 
@@ -41,13 +58,13 @@ Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces 
 
 Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
 
-### Profils 0.12.13 et souris
+### Profils 0.12.14 et souris
 
-1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Fenêtres et jeux sur ce poste**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer la synchronisation. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
-2. Sur le Dell, la même page propose séparément l’exclusion du flou et le mode flottant O-Tiling. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
+1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Sur cet ordinateur**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer **Synchroniser la résolution des jeux compatibles sur ce poste**. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
+2. Sur le Dell, les deux actions spécifiques sont accessibles uniquement en ligne de commande avec `distributed-desktops window-tools exclude-blur` et `distributed-desktops window-tools float-game`. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
 3. Enregistrer les parties et quitter Steam sur l’Acer. Garder les écrans actifs pour vérifier le déplacement. La désactivation temporaire de la dalle interne dans **Ordinateurs → Écrans** reste facultative pour isoler un problème de rendu à échelles mixtes.
 4. Dans **Acer → Applications → Borderlands 2**, choisir le mode fenêtré 1280 × 720 ou le plein écran isolé. Si Steam Cloud attend une décision, examiner sa fenêtre. Pour le jeu déjà ouvert en mode direct, choisir **Afficher le jeu**.
-5. En mode direct seulement, **Ordinateurs → Options → Borderlands 2 · retenir la souris** active les barrières. Alt + Tab libère temporairement le curseur, **Super + Maj + F11** désactive la protection. En mode isolé, utiliser le clic et la touche Windows.
+5. En mode direct seulement, **Ordinateurs → Options → Jeux · retenir la souris** active les barrières. Alt + Tab libère temporairement le curseur, **Super + Maj + F11** désactive la protection. En mode isolé, utiliser le clic et la touche Windows.
 
 Le raccourci normal conserve le mode fenêtré par défaut. La fermeture confirmée de Steam est refusée si le compagnon détecte une partie ou ne peut pas évaluer sa présence. Ne pas enchaîner les bascules plein écran si la taille oscille. Vérifier la stabilité avec le jeu au premier plan.
 
@@ -58,8 +75,8 @@ Pour conserver un diagnostic sur le Dell après reconnexion depuis le dossier du
 ```sh
 mkdir -p build
 make check-rpm
-distributed-desktops doctor --bridge | tee build/bridge-01213.json
-distributed-desktops waypipe-check acer | tee build/waypipe-01213.json
+distributed-desktops doctor --bridge | tee build/bridge-01214.json
+distributed-desktops waypipe-check acer | tee build/waypipe-01214.json
 ```
 
 Dans `runtime`, attendre `status=ok`, `o_tiling=active` et `delegated=true` si O-Tiling est actif. Le champ général `ready` vérifie la lecture des bureaux, indépendamment de la délégation. Un champ `borderlands_shortcut` nul indique un diagnostic distant trop ancien.
@@ -128,10 +145,9 @@ distributed-desktops display-access dell allow
 distributed-desktops display-access dell show
 ```
 
-Les valeurs attendues sont `automatic: true`, `share: true` et `remmina_profile: saved`. Le programme retrouve l’adresse privée dans la clé de contrôle gérée. En cas de SOURCE_UNAVAILABLE, vérifier l’adresse du câble directement sur le Dell, puis employer par exemple `distributed-desktops display-access dell allow --address 192.168.250.1` si elle correspond. Si le partage est désactivé, activer le partage de la liste des bureaux dans les réglages d’Ordinateurs. Pour retirer l’accord, choisir Écrans sur l’Acer ou exécuter `distributed-desktops display-access dell deny`.
+Les valeurs attendues sont `automatic: true`, `share: true` et `remmina_profile: saved`. Le programme retrouve l’adresse privée dans la clé de contrôle gérée. En cas de SOURCE_UNAVAILABLE, vérifier l’adresse du câble directement sur le Dell, puis employer par exemple `distributed-desktops display-access dell allow --address 10.23.45.10` si elle correspond. Si le partage est désactivé, activer le partage de la liste des bureaux dans les réglages d’Ordinateurs. Pour retirer l’accord, choisir Écrans sur l’Acer ou exécuter `distributed-desktops display-access dell deny`.
 
 Avec `quick_connect`, enregistrer un profil Remmina RDP vers cette adresse. Vérifier le certificat et utiliser le trousseau local pour les identifiants. Avec `ambiguous_or_invalid`, vérifier les doublons et l’adresse. Ces vérifications sont indépendantes de l’autorisation de l’extension.
-
 
 1. Sur le Dell, configurer une fois le **Partage du bureau** GNOME sur le réseau de confiance. Sur l’Acer, conserver un seul profil Remmina RDP pointant vers l’adresse privée du Dell. Tester sa connexion et vérifier le certificat puis fermer cette vue. Le bureau de l’Acer doit être déverrouillé et partagé avec le Dell par Ordinateurs.
 2. Dans le panneau du Dell, sélectionner **Étendre sur Acer**. Le mode étendu est choisi automatiquement. Si le partage est inactif, la page de configuration s’ouvre. Après activation, sélectionner à nouveau le bouton.
@@ -190,14 +206,13 @@ Depuis le Dell, utiliser le compte personnel pour le transfert. La clé de
 contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
-cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.12.13-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.14-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
-  -o BindInterface=enp0s13f0u1 -o StrictHostKeyChecking=yes \
+  -o BindInterface=enp1s0 -o StrictHostKeyChecking=yes \
   -o PubkeyAuthentication=no -o PreferredAuthentications=password,keyboard-interactive \
-  "dist/$rpmfile" guom@192.168.250.2:
+  "dist/$rpmfile" compte_distant@10.23.45.20:
 make install-rpm && make check-rpm
 ```
 
@@ -206,7 +221,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.13-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.14-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -229,8 +244,8 @@ les transferts de ports. Les clés générées automatiquement sont sans phrase
 secrète. Le contrôle des bureaux seul ne nécessite pas cet accès.
 
 1. **Dell** — Dans la section `acer`, choisir **Créer une invitation**.
-   Vérifier dans **Mon identité** l’adresse du câble, normalement
-   `192.168.250.1` sur `enp0s13f0u1`. Saisir cette adresse locale, activer
+   Vérifier dans **Mon identité** l’adresse du câble, par exemple
+   `10.23.45.10` sur `enp1s0`. Saisir cette adresse locale, activer
    **Inclure Waypipe et activer le lancement sortant** puis **Préparer les clés
    et l’invitation**. Cette étape ajoute le chemin de la seconde clé et la
    permission sortante au profil. Garder les deux empreintes affichées.
@@ -282,7 +297,6 @@ distants ne diffusent aucune image. Voir [les précautions Remmina](BASCULE.md).
 ## Vérifications facultatives dans le terminal du Dell
 
 ```sh
-cd ~/Documents/ecotonomica-main/workspace/gdm_replica
 unset DD_SIMULATE
 mkdir -p build
 distributed-desktops check-host acer --connect | tee build/controle-060.json
