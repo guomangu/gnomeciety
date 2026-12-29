@@ -43,14 +43,14 @@ class GeometryPolicy(unittest.TestCase):
         x11.d, x11.lib, x11.frame = 77, Mock(), Mock(return_value=self.frame)
         args = (self.frame, self.output, ":2", "wayland-abc")
         with patch.object(game_geometry, "game_process", return_value=False) as identity:
-            x11.shrink(*args)
+            x11.shrink(*args, confirmed=lambda: True)
             identity.assert_called_once_with(123, ":2", "wayland-abc")
             identity.return_value = True
             x11.frame.return_value = (42, 456, 12000, 6750)
-            x11.shrink(*args)
+            x11.shrink(*args, confirmed=lambda: True)
             x11.lib.XResizeWindow.assert_not_called()
             x11.frame.return_value = self.frame
-            x11.shrink(*args)
+            x11.shrink(*args, confirmed=lambda: True)
             x11.lib.XResizeWindow.assert_called_once()
             _, xid, width, height = x11.lib.XResizeWindow.call_args.args
             self.assertEqual((xid.value, width, height), (42, *self.output))
@@ -148,7 +148,7 @@ class RenderingChild(unittest.TestCase):
         self.identity = self.enterContext(patch.object(game_geometry, "game_process", return_value=True))
 
     def shrink(self):
-        return self.x.shrink(self.parent, self.output, ":2", "wayland-abc", child=self.child)
+        return self.x.shrink(self.parent, self.output, ":2", "wayland-abc", confirmed=lambda: True, child=self.child)
 
     def test_shrink_single_oversized_rendering_child_not_parent(self):
         self.assertEqual(self.x.oversized_child(self.parent, self.output), self.child)
@@ -210,6 +210,7 @@ class RenderingChild(unittest.TestCase):
 
     def baseline(self, count=3):
         self.guard, self.outputs = game_geometry.Guard(), Mock()
+        self.x.root_matches = Mock(side_effect=game_geometry._size)
         self.x.child_geometry.return_value = (0, 0, *self.old)
         self.observe_mode(self.old, 0, count)
 
@@ -274,4 +275,41 @@ class RenderingChild(unittest.TestCase):
                 self.observe_mode(self.output, 1.6, 1)
                 check.side_effect = None
                 self.observe_mode(self.output, 4)
+                self.x.lib.XResizeWindow.assert_not_called()
+
+    def test_no_shrink_inside_scaled_x11_root(self):
+        self.guard, self.outputs = game_geometry.Guard(), Mock()
+        self.x.child_geometry.side_effect = lambda xid: (
+            (0, 0, 4800, 2700) if xid == self.x.root else (240, 0, 4320, 2700))
+        self.observe_mode(self.output, 0, 12, frame=(42, 123, 4800, 2700))
+        self.x.frame.assert_not_called()
+        self.x.lib.XResizeWindow.assert_not_called()
+        self.x.child_geometry.side_effect = None
+        self.x.child_geometry.return_value = (0, 0, *self.output)
+        self.observe_mode(self.output, 4, frame=(42, 123, 4800, 2700))
+        self.x.lib.XResizeWindow.assert_called_once()
+
+    def test_root_mismatch_cancels_proof_even_on_final_read(self):
+        for checks in ([False], [True, True, True, False]):
+            self.baseline()
+            self.x.root_matches.side_effect = checks
+            self.observe_mode(self.output, 1, min(3, len(checks)))
+            self.assertIsNone(self.guard.matched)
+            self.assertIsNone(self.guard.sample)
+            self.x.root_matches.side_effect = game_geometry._size
+            self.observe_mode(self.output, 2)
+            self.x.lib.XResizeWindow.assert_not_called()
+
+    def test_recheck_both_modes_before_parent_or_child_shrink(self):
+        for frame in (self.parent, (42, 123, 4800, 2700)):
+            for root_change in (True, False):
+                self.baseline(0)
+                self.x.child_geometry.return_value = (0, 0, 4800, 2700)
+                self.observe_mode(self.output, 0, 2, frame=frame)
+                if root_change:
+                    self.x.root_matches.side_effect = [True, False]
+                else:
+                    self.outputs.size.side_effect = [self.output, self.old]
+                self.observe_mode(self.output, .6, 1, frame=frame)
+                self.assertIsNone(self.guard.sample)
                 self.x.lib.XResizeWindow.assert_not_called()
