@@ -1,8 +1,8 @@
-# Dell et Acer · passer à la version 0.12.11
+# Dell et Acer · passer à la version 0.12.12
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.11. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.12. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
 1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
 2. Activer **Ordinateurs → Écrans → Garder les fenêtres sur un seul écran**. Déplacer une fenêtre flottante entre deux écrans. Elle doit passer librement pendant le glissement puis se ranger sur un seul écran environ 420 ms après le dépôt. Tester aussi une fenêtre plus grande que la destination.
@@ -13,15 +13,23 @@ Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur vi
 
 Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.11. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.12. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
 ### Plein écran sur un seul moniteur
 
 Pour le Dell avec plusieurs écrans, choisir **Ordinateurs → Acer → Applications → Borderlands 2 → Plein écran isolé sur un moniteur sans MangoHud**. Enregistrer les parties et quitter Steam sur l’Acer avant le lancement. Ce mode a été validé en partie avec KWin et le compagnon 0.12.10 sur le Dell. La 0.12.11 retire le second choix plein écran direct du menu. Il n’impose pas de changer de bureau GNOME ni de mettre à jour l’Acer 0.12.8. En cas d’action absente, vérifier la version de l’extension, la session Wayland, les droits de lancement et la présence de `kwin_wayland`, `dbus-run-session`, `waypipe` et `xwayland-satellite` sur le Dell.
 
-Le compagnon démarre KWin dans une fenêtre GNOME avec un seul écran virtuel interne, puis Waypipe dans cet environnement. Le moteur démarre en 1920 × 1080. Ce mode utilise le transport standard sans H.264 et sans ajout de MangoHud par le compagnon. Les options personnelles de Steam restent actives. Une consommation réseau supérieure est possible. En 0.12.11, vérifier `mode=isolated` dans `distributed-desktops logs`. Lancer le jeu depuis une instance Steam déjà ouverte en mode direct ne bascule pas cette instance vers le profil isolé.
+Le compagnon démarre KWin dans une fenêtre GNOME avec un seul écran virtuel interne, puis Waypipe dans cet environnement. Le moteur démarre en 1920 × 1080. Ce mode utilise le transport standard sans H.264 et sans ajout de MangoHud par le compagnon. Les options personnelles de Steam restent actives. Une consommation réseau supérieure est possible. Depuis la 0.12.11, vérifier `mode=isolated` dans `distributed-desktops logs`. Lancer le jeu depuis une instance Steam déjà ouverte en mode direct ne bascule pas cette instance vers le profil isolé.
 
-Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer la fenêtre KWin, utiliser **Super + Maj + flèche** dans la direction du moniteur si les raccourcis GNOME sont ceux par défaut. Contrôler l’image après déplacement, notamment vers la dalle à 250 %. La touche Ctrl droite permet de basculer la capture du pointeur dans KWin 6.8. Les actions GNOME basées sur le titre DX9, dont le rappel du jeu, les barrières du pointeur et la prolongation de la désactivation de la dalle, ne voient pas la fenêtre interne. Quitter le jeu puis Steam avant de fermer le compositeur. En cas de fenêtre noire, revenir au profil fenêtré 1280 × 720 après fermeture de la session de jeu.
+Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer la fenêtre KWin, utiliser **Super + Maj + flèche** dans la direction du moniteur si les raccourcis GNOME sont ceux par défaut. Contrôler l’image après déplacement, notamment vers la dalle à 250 %. Les actions GNOME basées sur le titre DX9, dont le rappel du jeu, les barrières du pointeur et la prolongation de la désactivation de la dalle, ne voient pas la fenêtre interne. Quitter le jeu puis Steam avant de fermer le compositeur. En cas de fenêtre noire, revenir au profil fenêtré 1280 × 720 après fermeture de la session de jeu.
+
+### Caméra en plein écran isolé
+
+Sur le Dell, lancer la partie et attendre de pouvoir contrôler le personnage. Cliquer dans le jeu, puis appuyer **une fois sur Ctrl droit** et relâcher. Déplacer la souris dans les deux axes, puis vérifier que la caméra continue à tourner au-delà de la largeur de l’écran. Appuyer à nouveau sur **Ctrl droit** pour libérer la souris. Après un changement de fenêtre, redonner le focus au jeu avant de vérifier l’état de capture.
+
+Ce raccourci de KWin 6.8.4 est déjà disponible avec le compagnon 0.12.11. Un clic fonctionnel dans le menu confirme la réception des boutons. La caméra demande aussi le déplacement relatif. KWin crée le périphérique relatif quand le verrouillage devient actif. Le réglage GNOME de rétention vise la fenêtre DX9 directe, invisible depuis GNOME en mode isolé. Il ne faut pas modifier la sensibilité ni la résolution pour cet essai.
+
+Si la caméra reste immobile, distinguer un curseur qui sort encore de la fenêtre d’un curseur capturé sans rotation. Relever le mode indiqué par `distributed-desktops logs` et tester ensuite le retour au bureau. Voir le [code de KWin 6.8.4](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L65-L74) et la [création du périphérique relatif](https://github.com/KDE/kwin/blob/v6.8.4/src/backends/wayland/wayland_backend.cpp#L460-L466).
 
 ### Une fenêtre visible sur plusieurs bureaux
 
@@ -29,13 +37,13 @@ Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces 
 
 Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
 
-### Profils 0.12.11 et souris
+### Profils 0.12.12 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Fenêtres et jeux sur ce poste**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer la synchronisation. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
 2. Sur le Dell, la même page propose séparément l’exclusion du flou et le mode flottant O-Tiling. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
 3. Enregistrer les parties et quitter Steam sur l’Acer. Garder les écrans actifs pour vérifier le déplacement. La désactivation temporaire de la dalle interne dans **Ordinateurs → Écrans** reste facultative pour isoler un problème de rendu à échelles mixtes.
 4. Dans **Acer → Applications → Borderlands 2**, choisir le mode fenêtré 1280 × 720 ou le plein écran isolé. Si Steam Cloud attend une décision, examiner sa fenêtre. Pour le jeu déjà ouvert en mode direct, choisir **Afficher le jeu**.
-5. En mode direct seulement, **Ordinateurs → Options → Borderlands 2 · retenir la souris** active les barrières. Alt + Tab libère temporairement le curseur, **Super + Maj + F11** désactive la protection. En mode isolé, utiliser Ctrl droite dans KWin.
+5. En mode direct seulement, **Ordinateurs → Options → Borderlands 2 · retenir la souris** active les barrières. Alt + Tab libère temporairement le curseur, **Super + Maj + F11** désactive la protection. En mode isolé, utiliser **Ctrl droit** dans KWin.
 
 Le raccourci normal conserve le mode fenêtré par défaut. La fermeture confirmée de Steam est refusée si le compagnon détecte une partie ou ne peut pas évaluer sa présence. Ne pas enchaîner les bascules plein écran si la taille oscille. Vérifier la stabilité avec le jeu au premier plan.
 
@@ -46,8 +54,8 @@ Pour conserver un diagnostic sur le Dell après reconnexion depuis le dossier du
 ```sh
 mkdir -p build
 make check-rpm
-distributed-desktops doctor --bridge | tee build/bridge-01211.json
-distributed-desktops waypipe-check acer | tee build/waypipe-01211.json
+distributed-desktops doctor --bridge | tee build/bridge-01212.json
+distributed-desktops waypipe-check acer | tee build/waypipe-01212.json
 ```
 
 Dans `runtime`, attendre `status=ok`, `o_tiling=active` et `delegated=true` si O-Tiling est actif. Le champ général `ready` vérifie la lecture des bureaux, indépendamment de la délégation. Un champ `borderlands_shortcut` nul indique un diagnostic distant trop ancien.
@@ -179,7 +187,7 @@ contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
 cd ~/Documents/ecotonomica-main/workspace/gdm_replica
-rpmfile=distributed-desktops-0.12.11-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.12-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -194,7 +202,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.11-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.12-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
