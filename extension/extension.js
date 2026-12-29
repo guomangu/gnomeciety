@@ -1,3 +1,4 @@
+import {GameFullscreen} from './gameFullscreen.js';
 import {GamePointer} from './gamePointer.js';
 import {Corner} from "./corner.js";
 import {gameOptions, measureLink} from './performance.js';
@@ -237,6 +238,7 @@ export default class Computers extends Extension {
         options.icon.icon_name = 'preferences-system-symbolic';
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();
+        this.gameFullscreen = new GameFullscreen();
         this.gamePointer = new GamePointer(this.settings);
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
@@ -1029,6 +1031,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.gameFullscreen?.destroy();
+        this.gameFullscreen = null;
         this.gamePointer?.destroy();
         this.gamePointer = null;
         this.corner?.destroy();
