@@ -94,7 +94,8 @@ def install(path):
             "Empreinte du RPM incorrecte. Installation interrompue.")
     validate(path)
     print(f"Installation du RPM local non signé {path.name} ({digest})", flush=True)
-    subprocess.run(["sudo", "dnf", "install", str(path)], check=True)
+    options = [] if os.environ.get("DD_DNF_ONLINE") == "1" else ["--disablerepo=*"]
+    subprocess.run(["sudo", "dnf", *options, "install", str(path)], check=True)
     installed()
 
 
