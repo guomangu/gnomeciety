@@ -14,7 +14,7 @@ import sys
 import threading
 
 from gi.repository import Gio, GLib
-from . import core, inbox, game, steam_launch
+from . import core, inbox, game, game_isolation, steam_launch
 
 LIMIT = 1024 * 1024
 APPS = {
@@ -340,14 +340,20 @@ async def _exchange(args, q, sync=None):
         await proc.communicate()
 
 
-def _start_waypipe(args, *, slot=None):
+def _start_waypipe(args, *, slot=None, isolated=False):
     # Drain continuously so a verbose application cannot block on a full pipe.
     # Keep only a fixed error code between reads and a short overlap for split tokens.
+    env = dict(os.environ, LC_ALL='C')
+    launcher = game_isolation.command(args, env) if isolated else args
+    channel = None
     try:
-        child = sp.Popen(args, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
-                         stderr=sp.PIPE, bufsize=0, start_new_session=True,
-                         env=dict(os.environ, LC_ALL='C'))
+        if isolated:
+            channel = game_isolation.channel(env)
+        child = sp.Popen(launcher, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
+                         stderr=sp.PIPE, bufsize=0, start_new_session=True, env=env)
     except OSError:
+        if channel is not None:
+            channel.close()
         raise ValueError('WAYPIPE_START_FAILED') from None
     if slot is not None:
         slot.attach(child)
@@ -378,6 +384,18 @@ def _start_waypipe(args, *, slot=None):
 
     reader = threading.Thread(target=drain, daemon=True)
     reader.start()
+    if channel is not None:
+        try:
+            with channel:
+                game_isolation.deliver(channel, child.pid, args)
+        except (OSError, ValueError):
+            if slot is not None:
+                from . import waypipe_sessions
+                waypipe_sessions.stop(slot.host, slot.id)
+            else:
+                child.kill()
+                child.wait()
+            raise ValueError('WAYPIPE_START_FAILED') from None
 
     def watch_exit():
         if wait() and getattr(slot, 'stop_requested', False) is not True:
@@ -428,10 +446,15 @@ def close(view_id):
     raise ValueError('MANUAL_DISCONNECT')
 
 
-def call(host_id, request, *, sync_rdp=False):
+def call(host_id, request, *, sync_rdp=False, isolated=False):
     core.validate(request)
     h = core.hosts().get(host_id)
     op = request['op']
+    if isolated:
+        if op != 'app.prepare' or request.get('game_mode') != 'game-1080p':
+            raise ValueError('INVALID_REQUEST')
+        if not game_isolation.available():
+            raise ValueError('BACKEND_MISSING')
     if op == 'display.connect' and (not h or h.get('wan_enabled') or h.get('simulated')
                                     or 'workspaces.list' not in h['permissions']):
         raise ValueError('DENIED')
@@ -456,6 +479,8 @@ def call(host_id, request, *, sync_rdp=False):
             return _view(h, request)
         if op == 'app.prepare':
             request = game.prepare(request)
+            if isolated:
+                request = dict(request, game_video=False)
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
         ssh = _ssh(h, operation=op)
@@ -489,7 +514,13 @@ def call(host_id, request, *, sync_rdp=False):
             if (request['app'] == 'steam.desktop' or
                     (request.get('allow_xwls') and response.get('use_xwls') is True)):
                 cmd.append('--xwls')
-            _start(cmd + ['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket], slot=slot)
+            cmd.extend(['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket])
+            if isolated:
+                if not request.get('allow_xwls') or response.get('use_xwls') is not True:
+                    raise ValueError('GAME_XWAYLAND_MISSING')
+                _start_waypipe(cmd, slot=slot, isolated=True)
+            else:
+                _start(cmd, slot=slot)
             return {'ok': True, 'state': 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
