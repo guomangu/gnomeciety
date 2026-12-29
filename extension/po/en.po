@@ -1071,8 +1071,11 @@ msgstr "Steam is already running. Select Play in Steam or use Steam → Exit bef
 msgid "Le raccourci nécessite Steam natif sur le poste distant."
 msgstr "This shortcut requires native Steam on the remote computer."
 
-msgid "Impossible de vérifier si Steam est ouvert sur le poste distant."
-msgstr "Could not check whether Steam is running on the remote computer."
+msgid "Un processus de jeu a été détecté. Steam reste ouvert pour préserver la partie."
+msgstr "A game process was detected. Steam will stay open to protect your progress."
+
+msgid "Impossible de vérifier Steam ou les parties en cours. Vérifiez le poste distant avant de fermer Steam manuellement."
+msgstr "Could not check Steam or running games. Check the remote computer before closing Steam manually."
 
 msgid "Vérifiez la présence de xwayland-satellite sur les deux ordinateurs."
 msgstr "Check that xwayland-satellite is installed on both computers."
@@ -1098,8 +1101,8 @@ msgstr "Waypipe fitting active"
 msgid "Extension chargée dans GNOME"
 msgstr "Extension loaded in GNOME"
 
-msgid "Steam est déjà ouvert. Pour Borderlands 2, choisissez « Relancer Steam et ouvrir le jeu… » dans le catalogue."
-msgstr "Steam is already running. For Borderlands 2, choose “Restart Steam and open the game…” in the catalog."
+msgid "Steam est déjà ouvert. Quittez-le après avoir enregistré vos parties, puis choisissez le mode de lancement."
+msgstr "Steam is already running. Save your games and quit Steam, then select a launch mode."
 
 msgid "Steam reste ouvert. Vérifiez les jeux en cours sur le poste distant."
 msgstr "Steam is still running. Check for active games on the remote computer."
@@ -1107,8 +1110,8 @@ msgstr "Steam is still running. Check for active games on the remote computer."
 msgid "Steam n’a pas pu quitter. Fermez-le depuis son menu sur le poste distant."
 msgstr "Steam could not quit. Close it from its menu on the remote computer."
 
-msgid "Mettez à jour le compagnon distant pour relancer Steam."
-msgstr "Update the remote companion to restart Steam."
+msgid "Mettez à jour le compagnon distant pour utiliser cette option de lancement."
+msgstr "Update the remote companion to use this launch option."
 
 msgid "Relancer Steam et ouvrir le jeu…"
 msgstr "Restart Steam and open the game…"
@@ -1134,11 +1137,11 @@ msgstr "Maximize"
 msgid "Ajuster à la zone utile"
 msgstr "Fit to work area"
 
-msgid "Mode prévu · fenêtre 1280 × 720"
-msgstr "Planned mode · 1280 × 720 window"
+msgid "Mode par défaut · fenêtre 1280 × 720"
+msgstr "Default mode · 1280 × 720 window"
 
-msgid "Afficher le jeu"
-msgstr "Show game"
+msgid "Afficher le jeu et lui rendre le focus souris"
+msgstr "Show game and restore mouse focus"
 
 msgid "Processus de Borderlands 2 détecté sur le poste distant."
 msgstr "Borderlands 2 process detected on the remote computer."
@@ -1178,3 +1181,30 @@ msgstr "Steam started tracking at least one game process in the last five minute
 
 msgid "Steam Cloud a demandé une décision. Vérifiez la fenêtre Steam avant de relancer."
 msgstr "Steam Cloud requested a decision. Check the Steam window before launching again."
+
+msgid "Mettez à jour le compagnon local pour choisir un mode ou relancer Steam."
+msgstr "Update the local companion to select a mode or restart Steam."
+
+msgid "Échelles mixtes · la sortie du plein écran peut être instable."
+msgstr "Mixed display scales · exiting fullscreen may be unstable."
+
+msgid "Lancer en fenêtre 1280 × 720 sans MangoHud"
+msgstr "Launch in a 1280 × 720 window without MangoHud"
+
+msgid "Lancer en plein écran 1920 × 1080 sans MangoHud"
+msgstr "Launch fullscreen at 1920 × 1080 without MangoHud"
+
+msgid "Rétablir l’écran interne"
+msgstr "Restore built-in display"
+
+msgid "Échelles différentes. Le plein écran peut être instable."
+msgstr "Display scales differ. Fullscreen mode may be unstable."
+
+msgid "Désactiver l’écran interne pendant 2 minutes"
+msgstr "Turn off the built-in display for 2 minutes"
+
+msgid "Écran interne désactivé pour 2 minutes."
+msgstr "Built-in display turned off for 2 minutes."
+
+msgid "Disposition modifiée. Vérifiez les écrans dans les réglages GNOME."
+msgstr "The layout has changed. Check Displays in GNOME Settings."
