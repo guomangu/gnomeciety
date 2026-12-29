@@ -1,4 +1,4 @@
-# Ordinateurs · passer à la version 0.12.14
+# Ordinateurs · passer à la version 0.12.15
 
 Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
 
@@ -6,20 +6,27 @@ Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant
 
 Sur le poste d’affichage sous GNOME Wayland, mettre à jour le compagnon et l’extension, puis rouvrir la session. Vérifier la présence de `kwin_wayland`, `dbus-run-session` et `waypipe`. Certaines applications X11 ont aussi besoin de `xwayland-satellite`.
 
-1. Activer Waypipe sur un poste de confiance et fermer les instances existantes de l’application distante après enregistrement. Une application à instance unique peut réutiliser un processus déjà ouvert.
-2. Dans **Ordinateurs → poste distant → Applications**, choisir une application puis **Lancer dans un bureau isolé**. Pour conserver la fenêtre classique, choisir **Lancer avec Waypipe**. Si le bureau isolé est indisponible, vérifier les dépendances et la version du compagnon local.
-3. Vérifier que l’application et ses fenêtres secondaires utilisant le même affichage restent ensemble sur une seule sortie KWin. La taille est négociée avec le compositeur. Aucun profil de jeu, plafonnement de fréquence ou contrôle automatique de la souris n’est demandé par ce mode. Le [plein écran pour les jeux compatibles](#plein-écran-sur-un-seul-moniteur) reste une action distincte.
-4. Enregistrer le travail et quitter les applications avant de fermer le bureau. L’isolation concerne l’affichage. Les programmes conservent l’accès au compte distant et peuvent se fermer en cas de coupure.
+Dans **Ordinateurs → poste distant → Applications**, sélectionner le logiciel autorisé. Le catalogue propose deux lancements.
 
-Le compagnon annonce `app.isolated` pour les postes autorisés et équipés. En ligne de commande, remplacer l’alias et l’identifiant par ceux du catalogue.
+- **Normal · Waypipe** ouvre la fenêtre directement sur le bureau local avec les réglages habituels.
+- **Compatibilité accrue · plein écran isolé sans MangoHud** ouvre un bureau KWin en plein écran sur un seul moniteur. Waypipe y regroupe les fenêtres qui utilisent le même affichage, sans vidéo H.264. L’application reste libre de dimensionner sa fenêtre dans ce bureau. Le profil de jeu reconnu demande aussi le [plein écran au jeu](#plein-écran-sur-un-seul-moniteur).
+
+Avant de changer de mode, enregistrer le travail et fermer manuellement les instances distantes. Une application à instance unique pourrait réutiliser un processus déjà ouvert. Le menu ne ferme jamais Steam. L’isolation concerne uniquement l’affichage. Les programmes utilisent toujours le compte distant et une coupure peut les fermer.
+
+Le compagnon local désactive MangoHud dans l’environnement de KWin et transmet des options fixes à `env` avant le lancement distant, sans changer le format du ticket. Cela ne réécrit pas les options Steam, les scripts tiers ni les réglages d’une application qui réactive explicitement la surcouche.
+
+Si le second choix est indisponible, vérifier la version locale, KWin et les dépendances. Le compagnon doit annoncer `app.isolated` et `app.safe` pour une application ordinaire, ou `game.modes` et `game.isolated` pour le profil de jeu reconnu. Aucun repli automatique vers le lancement normal.
+
+Pour comparer en ligne de commande, remplacer l’alias et l’identifiant par ceux du catalogue et fermer l’application entre les deux essais.
 
 ```sh
+distributed-desktops launch mon-poste org.gnome.Calculator.desktop
 distributed-desktops launch mon-poste org.gnome.Calculator.desktop --target app-isolated
 ```
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.14. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Pour le placement du jeu, mettre à jour le Dell avec le RPM 0.12.15. Le compagnon Acer 0.12.8 peut rester installé. Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
 1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
 2. Activer **Ordinateurs → Écrans → Garder les fenêtres sur un seul écran**. Déplacer une fenêtre flottante entre deux écrans. Elle doit passer librement pendant le glissement puis se ranger sur un seul écran environ 420 ms après le dépôt. Tester aussi une fenêtre plus grande que la destination.
@@ -30,15 +37,15 @@ Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur vi
 
 Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.14. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.15. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
 ### Plein écran sur un seul moniteur
 
-Pour le Dell avec plusieurs écrans, choisir **Ordinateurs → Acer → Applications → Borderlands 2 → Plein écran isolé sur un moniteur sans MangoHud**. Enregistrer les parties et quitter Steam sur l’Acer avant le lancement. Ce mode a été validé en partie avec KWin et le compagnon 0.12.10 sur le Dell. La 0.12.11 retire le second choix plein écran direct du menu. Il n’impose pas de changer de bureau GNOME ni de mettre à jour l’Acer 0.12.8. En cas d’action absente, vérifier la version de l’extension, la session Wayland, les droits de lancement et la présence de `kwin_wayland`, `dbus-run-session`, `waypipe` et `xwayland-satellite` sur le Dell.
+Pour le Dell avec plusieurs écrans, choisir **Ordinateurs → Acer → Applications → Borderlands 2 → Compatibilité accrue · plein écran isolé sans MangoHud**. Enregistrer les parties et quitter Steam sur l’Acer avant le lancement. Le profil de jeu sous KWin a été validé en partie avec le compagnon 0.12.10 sur le Dell et 0.12.8 sur l’Acer. Vérifier le nouveau parcours après mise à jour du Dell. En cas d’action absente, vérifier la version de l’extension, la session Wayland, les droits de lancement et la présence de `kwin_wayland`, `dbus-run-session`, `waypipe` et `xwayland-satellite` sur le Dell.
 
 Le compagnon démarre KWin dans une fenêtre GNOME avec un seul écran virtuel interne, puis Waypipe dans cet environnement. Le moteur démarre en 1920 × 1080. Ce mode utilise le transport standard sans H.264 et sans ajout de MangoHud par le compagnon. Les options personnelles de Steam restent actives. Une consommation réseau supérieure est possible. Depuis la 0.12.11, vérifier `mode=isolated` dans `distributed-desktops logs`. Lancer le jeu depuis une instance Steam déjà ouverte en mode direct ne bascule pas cette instance vers le profil isolé.
 
-Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer la fenêtre KWin, utiliser **Super + Maj + flèche** dans la direction du moniteur si les raccourcis GNOME sont ceux par défaut. Contrôler l’image après déplacement, notamment vers la dalle à 250 %. Les actions GNOME basées sur le titre DX9, dont le rappel du jeu, les barrières du pointeur et la prolongation de la désactivation de la dalle, ne voient pas la fenêtre interne. Quitter le jeu puis Steam avant de fermer le compositeur. En cas de fenêtre noire, revenir au profil fenêtré 1280 × 720 après fermeture de la session de jeu.
+Vérifier les quatre coins de l’image, les clics et Alt + Tab. Pour déplacer la fenêtre KWin, utiliser **Super + Maj + flèche** dans la direction du moniteur si les raccourcis GNOME sont ceux par défaut. Contrôler l’image après déplacement, notamment vers la dalle à 250 %. Les actions GNOME basées sur le titre DX9, dont le rappel du jeu, les barrières du pointeur et la prolongation de la désactivation de la dalle, ne voient pas la fenêtre interne. Quitter le jeu puis Steam avant de fermer le compositeur. En cas de fenêtre noire, choisir **Normal · Waypipe** pour retrouver le profil fenêtré 1280 × 720 après fermeture de la session de jeu.
 
 ### Caméra en plein écran isolé
 
@@ -58,15 +65,15 @@ Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces 
 
 Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
 
-### Profils 0.12.14 et souris
+### Profils 0.12.15 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Sur cet ordinateur**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer **Synchroniser la résolution des jeux compatibles sur ce poste**. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
 2. Sur le Dell, les deux actions spécifiques sont accessibles uniquement en ligne de commande avec `distributed-desktops window-tools exclude-blur` et `distributed-desktops window-tools float-game`. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
 3. Enregistrer les parties et quitter Steam sur l’Acer. Garder les écrans actifs pour vérifier le déplacement. La désactivation temporaire de la dalle interne dans **Ordinateurs → Écrans** reste facultative pour isoler un problème de rendu à échelles mixtes.
-4. Dans **Acer → Applications → Borderlands 2**, choisir le mode fenêtré 1280 × 720 ou le plein écran isolé. Si Steam Cloud attend une décision, examiner sa fenêtre. Pour le jeu déjà ouvert en mode direct, choisir **Afficher le jeu**.
+4. Dans **Acer → Applications → Borderlands 2**, choisir **Normal · Waypipe** (fenêtre 1280 × 720) ou **Compatibilité accrue** (plein écran isolé). Si Steam Cloud attend une décision, examiner sa fenêtre. Pour le jeu déjà ouvert en mode direct, choisir **Afficher le jeu**.
 5. En mode direct seulement, **Ordinateurs → Options → Jeux · retenir la souris** active les barrières. Alt + Tab libère temporairement le curseur, **Super + Maj + F11** désactive la protection. En mode isolé, utiliser le clic et la touche Windows.
 
-Le raccourci normal conserve le mode fenêtré par défaut. La fermeture confirmée de Steam est refusée si le compagnon détecte une partie ou ne peut pas évaluer sa présence. Ne pas enchaîner les bascules plein écran si la taille oscille. Vérifier la stabilité avec le jeu au premier plan.
+Ne pas enchaîner les bascules plein écran si la taille oscille. Vérifier la stabilité avec le jeu au premier plan.
 
 Sur le moniteur virtuel, sélectionner une fenêtre normale puis ouvrir **Ordinateurs → Écrans**. Les commandes Réduire, Agrandir ou Restaurer et Ajuster à la zone utile dépendent de son état. Utiliser le raccourci O-Tiling indiqué pour rendre la fenêtre flottante, puis **Centrer à 80 %**. Vérifier les boutons natifs et le redimensionnement par les bords. Comparer avec la même fenêtre en mosaïque.
 
@@ -75,14 +82,12 @@ Pour conserver un diagnostic sur le Dell après reconnexion depuis le dossier du
 ```sh
 mkdir -p build
 make check-rpm
-distributed-desktops doctor --bridge | tee build/bridge-01214.json
-distributed-desktops waypipe-check acer | tee build/waypipe-01214.json
+distributed-desktops doctor --bridge | tee build/bridge-01215.json
+distributed-desktops waypipe-check acer | tee build/waypipe-01215.json
 ```
 
 Dans `runtime`, attendre `status=ok`, `o_tiling=active` et `delegated=true` si O-Tiling est actif. Le champ général `ready` vérifie la lecture des bureaux, indépendamment de la délégation. Un champ `borderlands_shortcut` nul indique un diagnostic distant trop ancien.
 Si Steam indique une partie active sans fenêtre, relever `game_launcher` (Launcher.exe associé au jeu), `game_session` (au moins un processus marqué 49520), `game_recent_add` et `game_recent_exit` (début ou fin de suivi d’au moins un processus dans les cinq dernières minutes). Un processus auxiliaire peut suffire. Une valeur nulle signifie que la sonde ne fournit aucune preuve. Une fin de suivi seule ne prouve pas un plantage.
-
-Après sauvegarde des parties, **Relancer Steam et ouvrir le jeu… → Quitter Steam et essayer sans MangoHud** permet de comparer sans le wrapper ajouté par le compagnon. Les options personnelles de Steam restent actives. La limitation OpenGL de MangoHud peut ne plus s’appliquer pendant cet essai.
 
 ## Fenêtres Waypipe sur plusieurs écrans
 
@@ -120,7 +125,7 @@ Ajuster les écrans dans GNOME et confirmer. Choisir **Écrans → Retenir cette
 
 ### Jouer sur le câble Ethernet
 
-Sur le Dell, ouvrir **Ordinateurs → Options**. Le plafond de jeu passe de 60 à 90 puis à 120 i/s et revient à 60 au clic suivant. Commencer à 60 sur un écran à 60 Hz. Laisser **Jeu · vidéo H.264** actif pour le premier essai. Quitter entièrement Steam sur l’Acer avant de le relancer depuis le Dell. Les processus existants conservent leur environnement.
+En mode **Normal · Waypipe**, ouvrir **Ordinateurs → Options** sur le Dell. Le plafond de jeu passe de 60 à 90 puis à 120 i/s et revient à 60 au clic suivant. Commencer à 60 sur un écran à 60 Hz. Laisser **Jeu · vidéo H.264** actif pour le premier essai. Quitter entièrement Steam sur l’Acer avant de le relancer depuis le Dell. Les processus existants conservent leur environnement.
 
 Dans **Options → Gérer les ordinateurs → Tester Waypipe**, vérifier la vidéo et MangoHud du pair. Pour les jeux OpenGL natifs, installer au besoin MangoHud sur l’Acer avec `sudo dnf install mangohud`. Certaines applications exigent des bibliothèques 32 bits, une option de lancement spécifique ou leur propre limiteur. Le plafond est demandé au moteur de rendu, sa prise en charge doit être vérifiée en jeu. Le profil vise Steam, les raccourcis Steam numériques et Borderlands. Il ne règle pas le débit de Moonlight ou de Remmina.
 
@@ -206,7 +211,7 @@ Depuis le Dell, utiliser le compte personnel pour le transfert. La clé de
 contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
-rpmfile=distributed-desktops-0.12.14-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.15-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -221,7 +226,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.14-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.15-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -271,7 +276,7 @@ secrète. Le contrôle des bureaux seul ne nécessite pas cet accès.
 
 Depuis le Dell, ouvrir **Ordinateurs → Acer → Applications**, sélectionner
 Calculatrice, vérifier le profil graphique et la route LAN, puis confirmer
-**Lancer avec Waypipe**. Vérifier visuellement l’apparition de la fenêtre.
+**Normal · Waypipe**. Vérifier visuellement l’apparition de la fenêtre.
 **Demande envoyée** ou `START_REQUESTED` ne garantissent pas son affichage.
 Une coupure peut fermer une application Waypipe et perdre le travail non enregistré.
 La recherche GNOME accepte aussi `calculatrice acer` après chargement du catalogue.
