@@ -8,12 +8,17 @@ function candidate(win) {
         win.get_title()?.startsWith('KDE Wayland Compositor ') && win.get_pid() > 1;
 }
 
-function scale(index) {
-    return Main.layoutManager.monitors[index]?.geometry_scale;
+// Snapshot logical geometry, not the monitor object that Shell may mutate.
+// Mutter and KWin negotiate physical pixels when fullscreen is requested.
+function geometry(monitor) {
+    if (!monitor)
+        return null;
+    const values = [monitor.width, monitor.height, monitor.geometry_scale];
+    return values.every(n => Number.isFinite(n) && n > 0) ? values.join('/') : null;
 }
 
-// A nested compositor may retain its previous scale across outputs. Only a
-// monitor transition can arm a correction. Resizes and pointer motion cannot.
+// Only an output transition or configuration change can arm a refresh.
+// Pointer motion and application resizes are not triggers.
 export class IsolatedScale {
     constructor(identify, manualBusy = () => false) {
         this.identify = identify;
@@ -21,17 +26,24 @@ export class IsolatedScale {
         this.pending = new Map();
         this.signals = [];
         const listen = (obj, signal, cb) => this.signals.push([obj, obj.connect(signal, cb)]);
-        listen(global.display, 'window-left-monitor', (_d, index, win) => {
-            if (!candidate(win) || this.manualBusy() || !scale(index))
-                return;
-            // Keep the first scale during rapid moves, including a round trip.
-            if (!this.pending.has(win)) {
-                const id = win.connect('unmanaged', () => this.clear(win));
-                this.pending.set(win, {id, pid: win.get_pid(), from: scale(index), revision: 0});
-            }
-            this.schedule(win);
-        });
+        this.outputs = Main.layoutManager.monitors.map(geometry);
+        listen(global.display, 'window-left-monitor', (_d, index, win) =>
+            this.begin(win, this.outputs[index]));
         listen(global.display, 'window-entered-monitor', (_d, _index, win) => this.schedule(win));
+        listen(Main.layoutManager, 'monitors-changed', () => {
+            const previous = this.outputs;
+            this.outputs = Main.layoutManager.monitors.map(geometry);
+            for (const actor of global.get_window_actors()) {
+                const win = actor.meta_window;
+                if (!candidate(win))
+                    continue;
+                const index = win.get_monitor();
+                if (this.pending.has(win))
+                    this.schedule(win);
+                else if (previous[index] !== this.outputs[index] && win.is_fullscreen())
+                    this.begin(win, previous[index]);
+            }
+        });
         const reschedule = () => {
             for (const win of this.pending.keys())
                 this.schedule(win);
@@ -51,6 +63,17 @@ export class IsolatedScale {
         listen(Main.overview, 'showing', reschedule);
         listen(Main.overview, 'hidden', reschedule);
         listen(Main.sessionMode, 'updated', reschedule);
+    }
+
+    begin(win, from) {
+        if (!candidate(win) || this.manualBusy() || !from)
+            return;
+        // Preserve the departure geometry during a rapid sequence of moves.
+        if (!this.pending.has(win)) {
+            const id = win.connect('unmanaged', () => this.clear(win));
+            this.pending.set(win, {id, pid: win.get_pid(), from, revision: 0});
+        }
+        this.schedule(win);
     }
 
     blocked() {
@@ -73,20 +96,24 @@ export class IsolatedScale {
             if (this.blocked())
                 return GLib.SOURCE_REMOVE;
             const index = win.get_monitor();
-            const valid = () => candidate(win) && win.get_pid() === state.pid &&
-                !this.manualBusy() && !win.minimized && win.get_monitor() === index;
-            if (!valid() || !scale(index)) {
+            const target = geometry(Main.layoutManager.monitors[index]);
+            const sameWindow = () => candidate(win) && win.get_pid() === state.pid;
+            const valid = () => sameWindow() && !this.manualBusy() && !win.minimized &&
+                win.get_monitor() === index && win.is_fullscreen() &&
+                target === geometry(Main.layoutManager.monitors[index]);
+            if (state.restore) {
+                // Even a monitor removal or minimization during the cycle must
+                // not strand the authenticated compositor in windowed mode.
+                if (sameWindow())
+                    this.finish(win, state);
                 this.clear(win);
-            } else if (state.restore) {
-                this.finish(win, state);
-                this.clear(win);
-            } else if (state.from === scale(index) || !win.is_fullscreen()) {
+            } else if (!target || target === state.from || !valid()) {
                 this.clear(win);
             } else {
                 this.identify(state.pid, owned => {
                     if (!current() || this.blocked())
                         return;
-                    if (owned !== true || !valid() || !win.is_fullscreen()) {
+                    if (owned !== true || !valid()) {
                         this.clear(win);
                         return;
                     }
