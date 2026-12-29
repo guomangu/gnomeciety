@@ -61,6 +61,33 @@ class SessionTest(unittest.TestCase):
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 42), (True,))
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 99), (False,))
 
+    def test_game_modes_require_launch_permission(self):
+        hosts = {"play": {"name": "Play", "permissions": ["app.prepare"]},
+                 "browse": {"name": "Browse", "permissions": ["catalog.list"]}}
+        with patch.object(self.manager, "current_hosts", return_value=hosts):
+            _, rows = self.call("GetSnapshot", "(t)", 0)
+        rights = {row[0]: row[3] for row in rows}
+        self.assertIn("game.modes", rights["play"])
+        self.assertNotIn("game.modes", rights["browse"])
+        self.assertEqual(hosts["play"]["permissions"], ["app.prepare"])
+
+    def test_game_modes_never_request_a_restart(self):
+        with patch("dd.service.remote", return_value={"state": "START_REQUESTED"}) as remote:
+            for mode in ("game-720p", "game-1080p"):
+                with self.subTest(mode=mode):
+                    args = ("acer", "Borderlands 2.desktop", "auto", mode, mode)
+                    key, = self.call("Launch", "(sssss)", *args)
+                    self.assertEqual(self.status(key), ("DONE", "START_REQUESTED"))
+                    self.assertEqual(self.call("Launch", "(sssss)", *args), (key,))
+                    remote.assert_called_once_with("acer", dict(v=1, id=mode, op="app.prepare",
+                        app="Borderlands 2.desktop", profile="auto", game_mode=mode,
+                        without_mangohud=True))
+                    remote.reset_mock()
+            with self.assertRaisesRegex(GLib.Error, "INVALID_REQUEST"):
+                self.call("Launch", "(sssss)", "acer", "Borderlands 2.desktop",
+                          "auto", "game-unknown", "invalid")
+            remote.assert_not_called()
+
     def test_search_launch_failure(self):
         self.call("ListApps", "(sss)", "acer", "calc", "")
         ids, = self.call("GetInitialResultSet", "(as)", ["calc", "acer"], iface=SEARCH)
