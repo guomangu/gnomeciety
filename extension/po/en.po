@@ -1185,8 +1185,17 @@ msgstr "Steam Cloud requested a decision. Check the Steam window before launchin
 msgid "Mettez à jour le compagnon local pour choisir un mode ou relancer Steam."
 msgstr "Update the local companion to select a mode or restart Steam."
 
-msgid "Échelles mixtes · risque de débordement en plein écran. Essayez 720p ou suspendez la dalle dans Écrans."
-msgstr "Mixed display scales · fullscreen may overflow. Try 720p or temporarily disable the built-in panel in Displays."
+msgid "Échelles mixtes · le plein écran direct peut déborder."
+msgstr "Mixed display scales · direct fullscreen may extend beyond the monitor."
+
+msgid "Le mode isolé n’est plus disponible sur ce poste."
+msgstr "Isolated mode is no longer available on this computer."
+
+msgid "Mode isolé · KWin local, sans vidéo H.264"
+msgstr "Isolated mode · local KWin, no H.264 video"
+
+msgid "Plein écran isolé sur un moniteur sans MangoHud"
+msgstr "Isolated fullscreen on one monitor without MangoHud"
 
 msgid "Lancer en fenêtre 1280 × 720 sans MangoHud"
 msgstr "Launch in a 1280 × 720 window without MangoHud"

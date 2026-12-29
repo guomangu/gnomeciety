@@ -1,4 +1,3 @@
-import {GameFullscreen} from './gameFullscreen.js';
 import {GamePointer} from './gamePointer.js';
 import {Corner} from "./corner.js";
 import {gameOptions, measureLink} from './performance.js';
@@ -238,7 +237,6 @@ export default class Computers extends Extension {
         options.icon.icon_name = 'preferences-system-symbolic';
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();
-        this.gameFullscreen = new GameFullscreen();
         this.gamePointer = new GamePointer(this.settings);
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
@@ -815,6 +813,8 @@ export default class Computers extends Extension {
                                                 return update(_('Droits ou réseau modifiés'));
                                             if (target !== 'current' && !rights.includes('game.modes'))
                                                 return update(_('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
+                                            if (target === 'game-isolated' && !rights.includes('game.isolated'))
+                                                return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
                                             this.run('Launch', '(sssss)', [id, app, profile, target], update);
                                         }, code => update(describeError(new Error(code), _)));
                                     };
@@ -822,7 +822,7 @@ export default class Computers extends Extension {
                                     if (/\bborderlands\s*2\b|(?:^|\D)49520(?:\D|$)/i.test(app + ' ' + text)) {
                                         label(results, _('Mode par défaut · fenêtre 1280 × 720'));
                                         if (this.screens?.mixedScale)
-                                            label(results, _('Échelles mixtes · risque de débordement en plein écran. Essayez 720p ou suspendez la dalle dans Écrans.'));
+                                            label(results, _('Échelles mixtes · le plein écran direct peut déborder.'));
                                         for (const win of this.gameWindows()) {
                                             const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || 'Borderlands 2');
                                             const activate = fullscreen => {
@@ -854,6 +854,11 @@ export default class Computers extends Extension {
                                         }
                                         results.addMenuItem(new NavigationItem(_('Lancer en fenêtre 1280 × 720 sans MangoHud'),
                                             () => launch('game-720p')));
+                                        if (permissions.includes('game.isolated')) {
+                                            label(results, _('Mode isolé · KWin local, sans vidéo H.264'));
+                                            results.addMenuItem(new NavigationItem(_('Plein écran isolé sur un moniteur sans MangoHud'),
+                                                () => launch('game-isolated')));
+                                        }
                                         results.addMenuItem(new NavigationItem(_('Lancer en plein écran 1920 × 1080 sans MangoHud'),
                                             () => launch('game-1080p')));
                                         results.addMenuItem(new NavigationItem(_('Relancer Steam et ouvrir le jeu…'), () => {
@@ -1031,8 +1036,6 @@ export default class Computers extends Extension {
     }
 
     disable() {
-        this.gameFullscreen?.destroy();
-        this.gameFullscreen = null;
         this.gamePointer?.destroy();
         this.gamePointer = null;
         this.corner?.destroy();
