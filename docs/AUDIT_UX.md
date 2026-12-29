@@ -6,9 +6,13 @@ Sous GNOME Shell 51.2 sans GPU, le banc lance réellement KWin et les deux extr�
 
 En simulant le refus de lire le seul lien `/proc/PID/exe` de KWin, le contrôle accepte le compositeur de la session de jeu à partir de sa filiation réelle et de son instant de démarrage. Il refuse les deux compositeurs applicatifs et les autres processus. Le test ne confirme ni le verrouillage externe du pointeur, ni la rotation de la caméra dans Proton, ni le débit réel, ni l’encodage GPU. Pour le contrôle physique, relancer une session de jeu après mise à jour et suivre la [recette caméra](ASSISTANT.md#caméra-en-plein-écran-isolé).
 
-## Deux modes sur deux machines
+## Comparaison sur deux machines
 
-Essai du 29 décembre 2026 avec le client 0.12.15 en préparation, GNOME sans écran physique, Waypipe 0.11.2 par SSH et compagnon distant 0.12.8. La Calculatrice GNOME a démarré en mode isolé. Le processus KWin avait le plein écran actif et le processus distant recevait `DISABLE_MANGOHUD=1`, sans variable d’activation ni bibliothèque MangoHud chargée. Seule la calculatrice de test a été arrêtée. En mode direct, premier lancement réussi puis échec de surface Vulkan sur le banc sans GPU. Vérifier le rendu sur les sorties physiques. Cette mesure précède la généralisation de H.264.
+Le 29 décembre, le Dell exécutait le compagnon et l’extension 0.12.14 avec le compagnon distant 0.12.8. En partie isolée, le journal indiquait un transport standard. Mesure du compteur de réception de l’interface pendant 30 secondes, 150 intervalles de 200 ms, sur un lien à 1 000 Mbit/s. Moyenne de 611,6 Mbit/s, 95e centile à 973,7 et pic à 976,1. L’interface inclut les autres flux. Ces pointes sont compatibles avec des saccades réseau sans établir leur cause unique. Avec la rétention activée, le titre de KWin indiquait un pointeur libre et le compagnon refusait le PID du compositeur lancé par son service. L’exécutable possède la capacité `cap_sys_nice`. Le refus de lecture du lien d’exécutable reste une hypothèse.
+
+Le 30 décembre, test du code 0.12.16 avec la Calculatrice GNOME sur le même hôte distant via SSH, Waypipe 0.11.2 des deux côtés et une session GNOME de test sans GPU. L’option H.264 est passée dans les deux modes. En compatibilité accrue, KWin démarre en plein écran. Malgré l’environnement de test avec MangoHud activé, KWin et la calculatrice reçoivent `DISABLE_MANGOHUD=1`, sans variable d’activation. En mode normal, la surface Vulkan échoue sur ce banc dépourvu de périphérique compatible. Le nouvel essai avec `GSK_RENDERER=cairo` limité à la calculatrice fonctionne. Les sessions de calculatrice ont été fermées après vérification. Le jeu en cours n’a pas été relancé.
+
+Après installation sur le Dell, reprendre la même scène animée, sur le même moniteur et à la même cadence. Vérifier la capture au clic et la libération par Super, puis comparer les compteurs réseau sur 30 secondes. Avec [Waypipe 0.11.2](https://man.archlinux.org/man/waypipe.1.en), la cible en bits par image concerne les tampons compatibles. Le journal confirme la demande de compression, pas le débit ni les images effectivement encodées.
 
 ## Bureau isolé par application
 
