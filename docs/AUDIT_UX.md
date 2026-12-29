@@ -1,5 +1,9 @@
 # Audit des parcours GNOME · 0.12.15
 
+## Deux modes sur deux machines
+
+Essai du 29 décembre 2026 avec le client 0.12.15 en préparation, GNOME sans écran physique, Waypipe 0.11.2 par SSH et compagnon distant 0.12.8. La Calculatrice GNOME a démarré en mode isolé. Le processus KWin avait le plein écran actif et le processus distant recevait `DISABLE_MANGOHUD=1`, sans variable d’activation ni bibliothèque MangoHud chargée. Seule la calculatrice de test a été arrêtée. En mode direct, premier lancement réussi puis échec de surface Vulkan sur le banc sans GPU. Vérifier le rendu sur les sorties physiques. Cette mesure précède la généralisation de H.264.
+
 ## Bureau isolé par application
 
 Sur GNOME Shell 51.2 sans écran physique, une sortie virtuelle de 1366 × 768 héberge KWin démarré par `dd.backend._start_waypipe` en mode application. Le banc remplace SSH par le client et le serveur Waypipe reliés par socket local. La fenêtre GTK 3 est affichée sur une seule sortie de 1366 × 768, en Wayland natif puis en X11 via `--xwls`. Un deuxième essai Wayland natif à 1600 × 900 confirme cette adaptation. Le banc ne vérifie ni SSH, ni le focus, ni le passage entre moniteurs physiques. Compléter par la [recette à deux postes](ASSISTANT.md#bureau-isolé-par-application).

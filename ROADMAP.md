@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T23:53:50+01:00_
+_Dernière mise à jour : 2026-12-29T23:58:50+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,7 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Dell 0.12.11. Reprendre après installation 0.12.14 et reconnexion pour tester une application distante isolée, le changement de moniteur et le focus à 250 %.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-29T23:39:54+01:00)
   - Contrôle ZIP sans marqueurs de recette réussi. Reprendre avec licence compatible, UUID et identité D-Bus contrôlés, URL de support et distribution autonome du compagnon. Voir docs/PUBLICATION.md.
-- [-] **Capture au clic, libération Super et réglages du jeu** (`BLOCKED` — 2026-12-29T23:39:54+01:00)
-  - Clavier Bluetooth confirmé en partie. Dell 0.12.11, KWin reste déverrouillé. Reprendre après installation 0.12.14 et reconnexion pour tester clic, caméra, Super, sensibilité et PhysX en partie.
-- [ ] **Deux lancements par application, normal et sans échec** (`IN_PROGRESS` — 2026-12-29T23:53:50+01:00)
-  - Conserver Waypipe normal et généraliser le plein écran isolé sans MangoHud.
+- [ ] **Capture au clic, libération Super et réglages du jeu** (`IN_PROGRESS` — 2026-12-29T23:58:50+01:00)
+  - Dell 0.12.14, contrôle KWin négatif en partie. Corriger identification et demander H.264 dans les deux modes.
