@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T01:10:14+01:00_
+_Dernière mise à jour : 2026-12-29T01:11:21+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,5 +12,3 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Accès GNOME bloqué ici. Reprendre sur Dell 0.12.6, tester glissement haut puis bas avec écran virtuel décalé et les boutons après récupération. Acer inchangé pour ce test.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
-- [ ] **Installation locale du RPM sans Terra** (`IN_PROGRESS` — 2026-12-29T01:10:14+01:00)
-  - Éviter les dépôts pour une mise à niveau locale.
