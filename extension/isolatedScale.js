@@ -20,7 +20,8 @@ function geometry(monitor) {
 // Only an output transition or configuration change can arm a refresh.
 // Pointer motion and application resizes are not triggers.
 export class IsolatedScale {
-    constructor(identify, manualBusy = () => false) {
+    constructor(identify, manualBusy = () => false, bounds = null) {
+        this.bounds = bounds;
         this.identify = identify;
         this.manualBusy = manualBusy;
         this.pending = new Map();
@@ -104,9 +105,7 @@ export class IsolatedScale {
             if (state.restore) {
                 // Even a monitor removal or minimization during the cycle must
                 // not strand the authenticated compositor in windowed mode.
-                if (sameWindow())
-                    this.finish(win, state);
-                this.clear(win);
+                this.finish(win, state);
             } else if (!target || target === state.from || !valid()) {
                 this.clear(win);
             } else {
@@ -120,8 +119,14 @@ export class IsolatedScale {
                     state.restore = true;
                     state.target = Main.layoutManager.monitors[index];
                     state.index = index;
-                    win.unmake_fullscreen();
-                    this.schedule(win);
+                    try {
+                        this.bounds?.begin(win);
+                        win.unmake_fullscreen();
+                        this.schedule(win);
+                    } catch (error) {
+                        this.clear(win);
+                        throw error;
+                    }
                 });
             }
             return GLib.SOURCE_REMOVE;
@@ -132,10 +137,16 @@ export class IsolatedScale {
         // Mutter can restore pre-fullscreen coordinates on the previous
         // monitor. Keep this transition pending through the move, so our own
         // monitor signals cannot arm a second fullscreen cycle.
-        if (state.target && state.target === Main.layoutManager.monitors[state.index] &&
-            win.get_monitor() !== state.index)
-            win.move_to_monitor(state.index);
-        win.make_fullscreen();
+        try {
+            if (!state.restore || !candidate(win) || win.get_pid() !== state.pid)
+                return;
+            if (state.target && state.target === Main.layoutManager.monitors[state.index] &&
+                win.get_monitor() !== state.index)
+                win.move_to_monitor(state.index);
+            win.make_fullscreen();
+        } finally {
+            this.clear(win);
+        }
     }
 
     clear(win) {
@@ -146,15 +157,14 @@ export class IsolatedScale {
         if (state.timer)
             GLib.Source.remove(state.timer);
         win.disconnect(state.id);
+        if (state.restore)
+            this.bounds?.end(win);
     }
 
     destroy() {
         for (const [obj, id] of this.signals.splice(0))
             obj.disconnect(id);
-        for (const [win, state] of this.pending) {
-            if (state.restore && candidate(win) && win.get_pid() === state.pid)
-                this.finish(win, state);
-            this.clear(win);
-        }
+        for (const [win, state] of this.pending)
+            this.finish(win, state);
     }
 }
