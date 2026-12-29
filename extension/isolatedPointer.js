@@ -98,10 +98,11 @@ export class IsolatedPointer {
             return;
         const now = GLib.get_monotonic_time();
         const superDown = Boolean(mods & (mask.SUPER_MASK | mask.MOD4_MASK));
-        if (superDown) {
+        if (superDown && !state.superDown) {
             state.release = grabbed || state.pending === true;
             state.retry = false;
         }
+        state.superDown = superDown;
         if (state.pending === grabbed) {
             state.pending = null;
             state.retry = false;
