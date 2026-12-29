@@ -29,7 +29,7 @@ results.find('Afficher le jeu et lui rendre le focus souris').activate();
 check(!launches && focused === game && !game.minimized, 'game not restored');
 """)
 
-    def test_fullscreen_moves_only_selected_game(self):
+    def test_focus_keeps_dx9_monitor_and_window_mode(self):
         setup = LAUNCH.split("check(results.find('Waypipe")[0]
         self.run_menu(SCENARIO + """
 let activated=false, monitor=2, fullscreen=false;
@@ -40,8 +40,9 @@ Main.activateWindow = win => activated = win === game;
 shell.button.menu.close = () => {};
 """ + setup.replace("shell.gameWindows = () => [];", "shell.gameWindows = () => [game];")
            .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
-results.find('Plein écran sur le moniteur principal').activate();
-check(activated && monitor===0 && fullscreen && !launches, 'not moved to primary');
+check(!results.find('Plein écran sur le moniteur principal'), 'direct fullscreen toggle');
+results.find('Afficher le jeu et lui rendre le focus souris').activate();
+check(activated && monitor===2 && !fullscreen && !launches, 'focus changed monitor or mode');
 """)
 
     def test_search_only_shows_prompt(self):
@@ -201,14 +202,15 @@ const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
 
     def test_game_modes(self):
         for target, action in (("game-720p", "Lancer en fenêtre 1280 × 720 sans MangoHud"),
-                               ("game-1080p", "Lancer en plein écran 1920 × 1080 sans MangoHud"),
                                ("game-isolated", "Plein écran isolé sur un moniteur sans MangoHud")):
             with self.subTest(target=target):
                 self.run_menu(SCENARIO + "shell.screens = {mixedScale: true}; rights.push('game.isolated');" +
                               LAUNCH.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
                               .replace("auto,current", "auto," + target)
                               .replace("const confirm = results.find('Lancer avec Waypipe');",
-                                       "check(results.find('Échelles mixtes'), 'missing warning');"
+                                       "check(!results.find('Lancer en plein écran 1920'), 'unsafe direct launch');"
+                                       "check(results.find('Quittez le jeu et Steam'), 'missing restart warning');"
+                                       "check(results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'isolated profile');"
                                        "const confirm = results.find('" + action + "');")
                               .replace("results.find('Lancer avec Waypipe').activate();",
                                        "results.find('" + action + "').activate();"))
@@ -218,7 +220,9 @@ const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
             "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
         self.run_menu(SCENARIO + setup + """
 check(!results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'missing KWin');
-check(results.find('Lancer en plein écran 1920'), 'lost direct profile');
+check(!results.find('Lancer en plein écran 1920'), 'unsafe direct fallback');
+check(results.find('Plein écran isolé indisponible'), 'missing dependency warning');
+check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost windowed fallback');
 """)
         for right in ('game.isolated', 'game.modes'):
             with self.subTest(right=right):
@@ -236,7 +240,7 @@ check(!launches, 'stale isolated mode was launched');
 check(results.find('compagnon local') && results.find('Lancer avec Waypipe'), 'legacy fallback');
 check(!results.find('Relancer Steam') && !results.find('sans MangoHud'), 'unsafe legacy action');
 """)
-        for action in ("Lancer en fenêtre", "Lancer en plein écran", "Quitter Steam et lancer Borderlands 2",
+        for action in ("Lancer en fenêtre", "Quitter Steam et lancer Borderlands 2",
                        "Quitter Steam et essayer sans MangoHud"):
             with self.subTest(action=action):
                 self.run_menu(SCENARIO + setup + """
