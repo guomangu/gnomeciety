@@ -206,7 +206,10 @@ class X11:
             return None
         return child
 
-    def shrink(self, frame, target, display, wayland, *, child=None):
+    def root_matches(self, size):
+        return _size(size) and self.child_geometry(self.root) == (0, 0, *size)
+
+    def shrink(self, frame, target, display, wayland, *, confirmed, child=None):
         window, pid, width, height = child or frame
         if (not _size(target) or target[0] > width or target[1] > height
                 or target == (width, height) or not game_process(pid, display, wayland)
@@ -215,9 +218,11 @@ class X11:
         if child is not None:
             if self.oversized_child(frame, target) != child:
                 return
-        return self._resize(frame, child, target, display, wayland)
+        return self._resize(frame, child, target, display, wayland, confirmed)
 
-    def _resize(self, frame, child, target, display, wayland):
+    def _resize(self, frame, child, target, display, wayland, confirmed):
+        if not confirmed():
+            return
         window, pid = (child or frame)[:2]
         self.lib.XResizeWindow(self.d, c.c_ulong(window), *target)
         self.lib.XSync(self.d, False)
@@ -230,7 +235,15 @@ class X11:
 
 def poll(guard, outputs, x11, display, wayland, now):
     size = outputs.size()
-    frame = x11.frame() if _size(size) else None
+    # Xwayland may still expose a scaled desktop. An apparent oversized
+    # fullscreen window can then be exactly right for its X11 root.
+    def confirmed():
+        if x11.root_matches(size) and outputs.size() == size:
+            return True
+        guard.observe(None, None, now)
+        return False
+
+    frame = x11.frame() if x11.root_matches(size) else None
     child = x11.render_child(frame) if frame and (frame[2:] == size or guard.matched) else None
     if child and not game_process(frame[1], display, wayland):
         frame = child = None
@@ -238,15 +251,15 @@ def poll(guard, outputs, x11, display, wayland, now):
     if not target:
         return
     if frame[2:] != size:
-        x11.shrink(frame, target, display, wayland)
+        x11.shrink(frame, target, display, wayland, confirmed=confirmed)
     elif child and guard.transition == target and guard.matched == (frame[:2], child):
         # Consume the proof even if final checks fail. No speculative retries.
         guard.matched = guard.transition = None
         if (game_process(frame[1], display, wayland) and x11.frame() == frame
-                and x11.render_child(frame) == child and outputs.size() == target):
-            x11._resize(frame, child, target, display, wayland)
+                and x11.render_child(frame) == child):
+            x11._resize(frame, child, target, display, wayland, confirmed)
     elif child:
-        x11.shrink(frame, target, display, wayland, child=child)
+        x11.shrink(frame, target, display, wayland, confirmed=confirmed, child=child)
 
 
 class Outputs:
