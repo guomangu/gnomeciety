@@ -35,6 +35,17 @@ class SessionTest(unittest.TestCase):
                 PATH, iface, self.manager.dispatch, None, None)
             self.addCleanup(self.server.unregister_object, registration)
         self.addCleanup(self.client.close_sync, None)
+        self.addCleanup(self.drain_manager)
+
+    def drain_manager(self):
+        # Search can queue a background refresh just before a test returns.
+        # Deliver its signal before closing the private bus, never in the next test.
+        deadline = time.monotonic() + 4
+        context = GLib.MainContext.default()
+        while self.manager.pending and time.monotonic() < deadline:
+            if not context.iteration(False):
+                time.sleep(0.005)
+        self.assertEqual(self.manager.pending, 0)
 
     def call(self, method, signature, *args, iface=MANAGER):
         done = []
@@ -70,6 +81,30 @@ class SessionTest(unittest.TestCase):
         self.assertIn("game.modes", rights["play"])
         self.assertNotIn("game.modes", rights["browse"])
         self.assertEqual(hosts["play"]["permissions"], ["app.prepare"])
+
+    def test_isolation_capability_requires_tools_and_launch_permission(self):
+        hosts = {"play": {"name": "Play", "permissions": ["app.prepare"]},
+                 "browse": {"name": "Browse", "permissions": ["catalog.list"]}}
+        with patch.object(self.manager, "current_hosts", return_value=hosts):
+            for available in (True, False):
+                with self.subTest(available=available), patch("dd.game_isolation.available", return_value=available):
+                    _, rows = self.call("GetSnapshot", "(t)", 0)
+                    rights = {row[0]: row[3] for row in rows}
+                    self.assertEqual("game.isolated" in rights["play"], available)
+                    self.assertIn("game.modes", rights["play"])
+                    self.assertNotIn("game.isolated", rights["browse"])
+        self.assertEqual(hosts["play"]["permissions"], ["app.prepare"])
+
+    def test_isolated_game_maps_to_remote_1080p_only(self):
+        with (patch("dd.game_isolation.available", return_value=True),
+              patch("dd.backend.call", return_value={"state": "START_REQUESTED"}) as remote):
+            args = ("acer", "Borderlands 2.desktop", "auto", "game-isolated", "isolated1")
+            operation, = self.call("Launch", "(sssss)", *args)
+            self.assertEqual(self.status(operation), ("DONE", "START_REQUESTED"))
+            self.assertEqual(self.call("Launch", "(sssss)", *args), (operation,))
+            remote.assert_called_once_with("acer", dict(v=1, id="isolated1", op="app.prepare",
+                app="Borderlands 2.desktop", profile="auto", game_mode="game-1080p",
+                without_mangohud=True), isolated=True)
 
     def test_game_modes_never_request_a_restart(self):
         with patch("dd.service.remote", return_value={"state": "START_REQUESTED"}) as remote:

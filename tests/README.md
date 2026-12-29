@@ -143,10 +143,10 @@ Les suites `test_window_recovery.py` et `test_imported_windows.py` couvrent auss
 
 `test_panel_trial.py` simule les changements temporaires de Mutter, l’expiration, une réponse tardive, la désactivation, les changements de topologie et la suspension de la mémorisation. Rejouer avec `python3 -B -m unittest discover -s tests -p test_panel_trial.py`.
 
-`test_menu.py` vérifie les deux cibles du jeu, le retrait de `game.modes`, les avertissements et la reprise du focus sur une fenêtre réduite sans lancement. `test_steam_launch.py` couvre les cibles `game-720p` et `game-1080p`, le refus des pairs anciens et la protection d’une partie détectée avant émission du ticket et avant fermeture de Steam.
+`test_menu.py` vérifie les trois cibles du jeu, le retrait de `game.modes` ou de `game.isolated`, les avertissements et la reprise du focus sur une fenêtre réduite sans lancement. `test_steam_launch.py` couvre les cibles `game-720p` et `game-1080p`, le refus des pairs anciens et la protection d’une partie détectée avant émission du ticket et avant fermeture de Steam.
 
 Les tests de placement simulent aussi le maintien jusqu’à la fermeture DX9. `test_game_pointer.py` couvre les quatre barrières et leur retrait, `test_window_tools.py` la conservation des réglages locaux, `test_game_display.py` la sauvegarde et le périmètre de la synchronisation Proton. Compléter avec le contrôle matériel de docs/ASSISTANT.md.
 
 `make check-ui` charge les préférences compilées dans une session graphique. Le test attend la promesse de chargement sans boucle principale imbriquée pour laisser GJS traiter les réponses du compagnon.
 
-`test_game_fullscreen.py` rejoue sous GJS les trois écrans logiques du Dell, le déplacement du jeu DX9, la mise à l’échelle, le refus de redimensionnement et la désactivation. Vérifier séparément sur matériel le rendu Proton et l’alignement du pointeur.
+`test_bus.py` vérifie la capacité locale et la conversion de `game-isolated` en `game-1080p` sans MangoHud pour le pair. `test_game_isolation.py` couvre le lancement Waypipe sur une seule sortie KWin imbriquée, la désactivation de H.264 sur cette route, la conservation du profil direct et les erreurs sans repli implicite. Les tests hors ligne ne démarrent pas le jeu. Sur le Dell, vérifier les quatre coins et les clics du menu après déplacement et retour du focus, puis quitter Steam et contrôler la fermeture de la session imbriquée.

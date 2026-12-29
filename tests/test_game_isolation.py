@@ -1,0 +1,160 @@
+"""One-output launch protocol, without starting a compositor or contacting Steam."""
+import json
+import os
+import shlex
+import subprocess
+import sys
+import unittest
+from unittest.mock import AsyncMock, patch
+
+from dd import backend, core, game_isolation, waypipe_sessions
+
+
+class IsolatedLaunch(unittest.TestCase):
+    def setUp(self):
+        self.request = dict(op="app.prepare", v=1, id="isolated", app="Borderlands 2.desktop",
+                            profile="auto", game_mode="game-1080p", without_mangohud=True)
+        self.reply = dict(ticket="a" * 64, plain_supported=True, game_mode="game-1080p",
+                          game_video=True, use_xwls=True)
+        self.enterContext(patch.dict(os.environ, WAYLAND_DISPLAY="wayland-test"))
+        self.enterContext(patch.object(core, "hosts", return_value={"acer": {"permissions": ["app.prepare"]}}))
+        self.enterContext(patch.object(backend, "_ssh", return_value=["acer"]))
+        self.enterContext(patch("shutil.which", side_effect=lambda tool: "/usr/bin/" + tool))
+        self.enterContext(patch.object(backend.game, "preferences", return_value=(60, True)))
+        self.enterContext(patch.object(backend.game, "video_available", return_value=True))
+        self.available = self.enterContext(patch.object(game_isolation, "available", return_value=True))
+        self.exchange = self.enterContext(patch.object(backend, "_exchange", AsyncMock(return_value=self.reply)))
+        self.start = self.enterContext(patch.object(backend, "_start_waypipe"))
+        self.direct = self.enterContext(patch.object(backend, "_start"))
+
+    def test_local_only_with_no_video_even_if_peer_advertises_it(self):
+        result = backend.call("acer", self.request, isolated=True)
+        self.assertEqual(result["state"], "START_REQUESTED")
+        sent = self.exchange.await_args.args[1]
+        self.assertEqual(sent["game_mode"], "game-1080p")
+        self.assertIs(sent["without_mangohud"], True)
+        self.assertIs(sent["game_video"], False)
+        self.assertNotIn("isolated", sent)
+        self.assertNotIn("restart_steam", sent)
+        self.start.assert_called_once()
+        self.assertIs(self.start.call_args.kwargs["isolated"], True)
+        self.assertIsNotNone(self.start.call_args.kwargs["slot"])
+        self.assertEqual(self.start.call_args.args[0], ["waypipe", "--xwls", "ssh", "acer",
+            "distributed-desktops", "redeem", self.reply["ticket"]])
+
+    def test_no_direct_fallback_without_kwin(self):
+        self.available.return_value = False
+        with self.assertRaisesRegex(ValueError, "BACKEND_MISSING"):
+            backend.call("acer", self.request, isolated=True)
+        self.exchange.assert_not_called()
+        self.direct.assert_not_called()
+        self.start.assert_not_called()
+        self.assertEqual(waypipe_sessions.list_sessions("acer"), [])
+
+    def test_no_fallback_without_xwayland_or_mode_acknowledgement(self):
+        for key, error in (("use_xwls", "GAME_XWAYLAND_MISSING"),
+                           ("game_mode", "STEAM_UPDATE_REQUIRED"),
+                           ("plain_supported", "STEAM_UPDATE_REQUIRED")):
+            with self.subTest(key=key):
+                self.exchange.return_value = {k: v for k, v in self.reply.items() if k != key}
+                with self.assertRaisesRegex(ValueError, error):
+                    backend.call("acer", self.request, isolated=True)
+                self.direct.assert_not_called()
+                self.start.assert_not_called()
+
+    def test_direct_profile_keeps_negotiated_video(self):
+        self.available.return_value = False
+        backend.call("acer", self.request)
+        self.direct.assert_called_once()
+        args = self.direct.call_args.args[0]
+        self.assertEqual(args[:3], ["waypipe", "--video=h264,bpf=1000000", "--xwls"])
+        self.assertIs(self.exchange.await_args.args[1]["game_video"], True)
+
+    def test_isolated_is_not_a_remote_mode(self):
+        with self.assertRaisesRegex(ValueError, "INVALID_REQUEST"):
+            core.validate(dict(self.request, game_mode="game-isolated"))
+
+
+class IsolationTransport(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.object(game_isolation, "available", return_value=True))
+        self.env = {"WAYLAND_DISPLAY": "wayland-test", "DISPLAY": ":17",
+                    "WAYLAND_SOCKET": "31", "SESSION_MANAGER": "outer-session"}
+        self.args = ["waypipe", "--xwls", "ssh", "path with spaces and 'quotes'; $HOME", "acer",
+                     "distributed-desktops", "redeem", "a" * 64]
+
+    def test_one_output_and_no_ticket_in_launcher(self):
+        cmd = game_isolation.command(self.args, self.env)
+        self.assertEqual(cmd[:3], ["dbus-run-session", "--", "kwin_wayland"])
+        for option, value in (("--output-count", "1"), ("--width", "1920"), ("--height", "1080"),
+                              ("--scale", "1"), ("--fullscreen", "true"),
+                              ("--wayland-display", "wayland-test")):
+            self.assertEqual(cmd[cmd.index(option) + 1], value)
+        for flag in ("--no-global-shortcuts", "--no-kactivities", "--no-lockscreen"):
+            self.assertIn(flag, cmd)
+        for arg in (self.args[3], self.args[-1]):
+            self.assertNotIn(arg, repr((cmd, self.env)))
+        for inherited in ("DISPLAY", "WAYLAND_SOCKET", "SESSION_MANAGER"):
+            self.assertNotIn(inherited, self.env)
+        second = game_isolation.command(self.args, dict(self.env))
+        self.assertNotEqual(cmd[cmd.index("--socket") + 1], second[second.index("--socket") + 1])
+
+    def test_argv_round_trip_only_to_private_session(self):
+        # Run the real helper with execvp replaced by an argv recorder. The peer
+        # PID/UID, process group, session and socket checks remain real.
+        cmd = game_isolation.command(self.args, self.env)
+        self.env["WAYLAND_DISPLAY"] = cmd[cmd.index("--socket") + 1]
+        helper = shlex.split(cmd[cmd.index("--exit-with-session") + 1])
+        script = """
+import json, os, runpy, sys
+os.execvp = lambda binary, args: print(json.dumps([binary, args]))
+runpy.run_path(sys.argv[1], run_name="__main__")
+"""
+        for own in (True, False):
+            with self.subTest(own=own), game_isolation.channel(self.env) as server:
+                server.settimeout(3)
+                with subprocess.Popen([sys.executable, "-I", "-B", "-c", script, helper[-1]],
+                                      env=self.env, start_new_session=True, text=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) as peer:
+                    if own:
+                        game_isolation.deliver(server, peer.pid, self.args)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "WAYPIPE_START_FAILED"):
+                            game_isolation.deliver(server, os.getsid(0), self.args)
+                    output, errors = peer.communicate(timeout=4)
+                    self.assertNotIn(self.args[-1], errors)
+                    if own:
+                        self.assertEqual(peer.returncode, 0, errors)
+                        self.assertEqual(json.loads(output), ["waypipe", self.args])
+                    else:
+                        self.assertNotEqual(peer.returncode, 0)
+                        self.assertFalse(output)
+
+    def test_direct_display_and_video_routes_are_not_accepted(self):
+        for args in (["waypipe", "ssh"], ["waypipe", "--video=h264", "--xwls", "ssh"]):
+            with self.assertRaisesRegex(ValueError, "GAME_XWAYLAND_MISSING"):
+                game_isolation.command(args, self.env)
+
+    def test_delivery_timeout_stops_dedicated_session(self):
+        popen = subprocess.Popen
+
+        def stand_in(cmd, **kwargs):
+            self.assertEqual(cmd[0], "dbus-run-session")
+            self.assertTrue(kwargs["start_new_session"])
+            self.assertFalse(kwargs.get("shell"))
+            return popen([sys.executable, "-I", "-c", "import time; time.sleep(5)"], **kwargs)
+
+        with (patch.dict(os.environ, self.env),
+              patch.object(backend.sp, "Popen", side_effect=stand_in),
+              patch.object(game_isolation, "deliver", side_effect=TimeoutError),
+              patch.object(waypipe_sessions, "_GRACE", 0.05),
+              waypipe_sessions.reserve("test-dell", "Borderlands 2.desktop") as slot):
+            try:
+                with self.assertRaisesRegex(ValueError, "WAYPIPE_START_FAILED"):
+                    backend._start_waypipe(self.args, slot=slot, isolated=True)
+                self.assertIsNotNone(slot.child.returncode)
+                self.assertEqual(waypipe_sessions.list_sessions("test-dell"), [])
+            finally:
+                if slot.child is not None and slot.child.poll() is None:
+                    slot.child.kill()
+                    slot.child.wait()
