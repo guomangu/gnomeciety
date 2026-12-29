@@ -40,7 +40,7 @@ def cli(binary):
 
 def extension(root):
     folder = root / "usr/share/gnome-shell/extensions/distributed-desktops@example.org"
-    for name in ("tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "bridge.js"):
+    for name in ("tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "bridge.js"):
         file = folder / name
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
