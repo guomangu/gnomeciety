@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T21:17:14+01:00_
+_Dernière mise à jour : 2026-12-29T23:09:34+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Jeu réel 1920 × 1080 et disparition de l’ombre confirmés en mode isolé sur Dell 0.12.10. Partie laissée ouverte. Après installation de la 0.12.11 et reconnexion, vérifier le déplacement du jeu vers la dalle à 250 % et le retour de focus.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Caméra et mouvements relatifs en plein écran isolé** (`IN_PROGRESS` — 2026-12-29T23:09:34+01:00)
+  - Préserver le plein écran et rétablir les mouvements relatifs de la caméra sous Proton.
