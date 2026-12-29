@@ -1,4 +1,6 @@
 """Game pacing is negotiated only for launchers. No game or GPU is needed."""
+import gettext
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -78,6 +80,8 @@ for (const expected of [90,120,60]) {
 }
 items[1].toggled(null, false);
 if (video) throw Error('toggle');
+if (!items[2].label.text.includes('mode direct') || !items[2].label.text.includes('Super + Maj + F11'))
+    throw Error('direct confinement and release');
 items[2].toggled(null,true);
 if (!pointer || video) throw Error("pointer toggle");
 items[2].setToggleState=v=>{if(v)throw Error("release");};
@@ -87,6 +91,22 @@ pointer=false;changed();items[2].destroy();if(changed)throw Error("signal");
             path = Path(tmp) / "check.js"
             path.write_text("\n".join(line for line in js.splitlines() if not line.startswith("import ")) + scenario)
             subprocess.run(["gjs", "-m", path], check=True, timeout=5)
+
+    def test_pointer_instructions_translated(self):
+        po = Path(__file__).resolve().parents[1] / "extension/po/en.po"
+        mo = subprocess.check_output(["msgfmt", "--check", "-o", "-", po], timeout=5)
+        catalog = gettext.GNUTranslations(io.BytesIO(mo))
+        messages = (
+            "Borderlands 2 · mode direct · retenir la souris (libérer avec Super + Maj + F11)",
+            "Mode isolé · Ctrl droit pour capturer ou libérer la souris",
+            "En partie, appuyez une fois sur Ctrl droit pour la caméra, puis à nouveau pour libérer la souris.",
+        )
+        for message in messages:
+            with self.subTest(message=message):
+                translation = catalog.gettext(message)
+                self.assertNotEqual(translation, message)
+                self.assertIn("release", translation.lower())
+                self.assertIn("f11" if "F11" in message else "right ctrl", translation.lower())
 
     def test_grant_replaces_only_selected_peer(self):
         prefs = Mock()
