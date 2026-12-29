@@ -7,6 +7,12 @@ import time
 from . import core
 
 APP_ID = "49520"
+# Local UI hints only. Remote execution always revalidates the resolved argv.
+GAME_NAME = "Borderlands 2"
+GAME_CLASS = "steam_app_" + APP_ID
+GAME_APPS = (GAME_NAME + ".desktop", GAME_CLASS + ".desktop")
+PROFILE_HINTS = (*("game.app:" + app for app in GAME_APPS),
+                 "game.class:" + GAME_CLASS, "game.title:" + GAME_NAME + " (32-bit, DX9)")
 URI = ("steam://rungameid/" + APP_ID, "steam://run/" + APP_ID)
 
 

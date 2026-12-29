@@ -344,7 +344,9 @@ def _start_waypipe(args, *, slot=None, isolated=False):
     # Drain continuously so a verbose application cannot block on a full pipe.
     # Keep only a fixed error code between reads and a short overlap for split tokens.
     env = dict(os.environ, LC_ALL='C')
-    launcher = game_isolation.command(args, env) if isolated else args
+    launcher = args
+    if isolated:
+        launcher = game_isolation.command(args, env, application=isolated == game_isolation.APPLICATION)
     channel = None
     try:
         if isolated:
@@ -356,7 +358,7 @@ def _start_waypipe(args, *, slot=None, isolated=False):
             channel.close()
         raise ValueError('WAYPIPE_START_FAILED') from None
     if slot is not None:
-        slot.attach(child, isolated=isolated)
+        slot.attach(child, isolated=isolated is True)
     wait = slot.wait if slot is not None else child.wait
     reason = None
     initial = 'WAYPIPE_START_FAILED'
@@ -450,10 +452,17 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
     core.validate(request)
     h = core.hosts().get(host_id)
     op = request['op']
+    application = isolated == game_isolation.APPLICATION
     if isolated:
-        if op != 'app.prepare' or request.get('game_mode') != 'game-1080p':
+        if op != 'app.prepare':
             raise ValueError('INVALID_REQUEST')
-        if not game_isolation.available():
+        if application:
+            if any(k in request for k in ('game_mode', 'game_fps', 'game_video',
+                                          'without_mangohud', 'restart_steam')):
+                raise ValueError('INVALID_REQUEST')
+        elif isolated is not True or request.get('game_mode') != 'game-1080p':
+            raise ValueError('INVALID_REQUEST')
+        if not game_isolation.available(require_xwls=not application or request['app'] == 'steam.desktop'):
             raise ValueError('BACKEND_MISSING')
     if op == 'display.connect' and (not h or h.get('wan_enabled') or h.get('simulated')
                                     or 'workspaces.list' not in h['permissions']):
@@ -477,7 +486,7 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
     try:
         if op == 'view.open':
             return _view(h, request)
-        if op == 'app.prepare':
+        if op == 'app.prepare' and not application:
             request = game.prepare(request)
             if isolated:
                 request = dict(request, game_video=False)
@@ -514,9 +523,9 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 cmd.append('--xwls')
             cmd.extend(['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket])
             if isolated:
-                if not request.get('allow_xwls') or response.get('use_xwls') is not True:
+                if not application and (not request.get('allow_xwls') or response.get('use_xwls') is not True):
                     raise ValueError('GAME_XWAYLAND_MISSING')
-                _start_waypipe(cmd, slot=slot, isolated=True)
+                _start_waypipe(cmd, slot=slot, isolated=isolated)
             else:
                 _start(cmd, slot=slot)
             # Report only the accepted local route. Standard transport can also
