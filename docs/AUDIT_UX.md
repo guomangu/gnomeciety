@@ -1,4 +1,10 @@
-# Audit des parcours GNOME · 0.12.11
+# Audit des parcours GNOME · 0.12.12
+
+## Caméra dans KWin imbriqué
+
+Dernier lancement constaté sur le Dell 0.12.11 en mode isolé standard. Clics reçus mais caméra immobile avec les seules barrières GNOME activées. Le verrou externe de KWin se bascule par Ctrl droit. [Explication et essai matériel](ASSISTANT.md#caméra-en-plein-écran-isolé). La 0.12.12 explique les deux commandes sans modifier le transport ni simuler une frappe.
+
+Banc local GNOME Shell 51.2, session et dossier personnel temporaires, périphérique virtuel Clutter, Waypipe 0.11.2 client et serveur avec Xwayland Satellite, fenêtre SDL2 X11. En mode direct, le client reçoit des déplacements relatifs tandis que la position du pointeur reste fixe. Avec KWin 6.8.4 imbriqué, la demande de verrou interne est acceptée. L’acteur externe 0 × 0 reste sans focus sur ce banc sans périphérique DRM. Il ne permet pas de tester le verrou externe. La rotation réelle de la caméra avec Ctrl droit reste à confirmer sous Proton.
 
 ## Bureaux et jeu
 
