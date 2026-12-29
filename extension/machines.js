@@ -351,10 +351,14 @@ function checks(section, id, host) {
                         report.subtitle += '\n' + _('Processus de Borderlands 2 détecté sur le poste distant.');
                     else if (result.game_launcher)
                         report.subtitle += '\n' + _('Lanceur du jeu actif, exécutable du jeu non détecté.');
+                    else if (result.game_helper)
+                        report.subtitle += '\n' + _('Processus auxiliaire de Borderlands 2 actif, exécutable du jeu non détecté.');
                     else if (result.game_session)
                         report.subtitle += '\n' + _('Processus associé au jeu, exécutable non détecté.');
                     else if (result.borderlands_running === false && result.borderlands_shortcut)
                         report.subtitle += '\n' + _('Aucun processus de Borderlands 2 reconnu.');
+                    if (result.game_recent_add)
+                        report.subtitle += '\n' + _('Steam a commencé à suivre au moins un processus du jeu dans les cinq dernières minutes.');
                     if (result.game_recent_exit)
                         report.subtitle += '\n' + _('Steam a cessé de suivre au moins un processus du jeu dans les cinq dernières minutes.');
                     if (result.steam_running)
