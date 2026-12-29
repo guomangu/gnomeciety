@@ -45,9 +45,10 @@ def extension(root):
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
     require(not (folder / "gameFullscreen.js").exists(), "Ancien découpage du jeu encore présent.")
-    helper = root / "usr/libexec" / NAME / "dd/game_isolation.py"
-    require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
-            "Module de lancement isolé absent.")
+    for name in ("game_isolation.py", "game_geometry.py"):
+        helper = root / "usr/libexec" / NAME / "dd" / name
+        require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
+                f"Module de jeu isolé absent ou invalide ({name}).")
     bridge = (folder / "bridge.js").read_text(encoding="utf-8")
     require(f"const RUNTIME_VERSION = '{VERSION}';" in bridge.splitlines(),
             f"Le pont GNOME ne correspond pas à la version {VERSION}.")
