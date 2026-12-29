@@ -1,6 +1,6 @@
 """Transport de session. Aucun service TCP, aucune commande fournie par le pair."""
 import asyncio
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import ipaddress
 import json
 import os
@@ -458,6 +458,8 @@ def close(view_id):
 
 def call(host_id, request, *, sync_rdp=False, isolated=False):
     core.validate(request)
+    if 'isolated_game' in request:
+        raise ValueError('INVALID_REQUEST')
     h = core.hosts().get(host_id)
     op = request['op']
     application = isolated == game_isolation.APPLICATION
@@ -498,6 +500,10 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             request = game.prepare(request, application=application)
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
+        if isolated is True:
+            if request.get('allow_xwls') is not True:
+                raise ValueError('GAME_XWAYLAND_MISSING')
+            request = dict(request, isolated_game=True)
         ssh = _ssh(h, operation=op)
         reservation = nullcontext()
         if op == 'app.prepare':
@@ -549,6 +555,50 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
         raise ValueError('BACKEND_MISSING') from None
 
 
+def _waypipe_game_session():
+    """Only a direct child of Waypipe's private Xwayland server may watch."""
+    parent = Path('/proc') / str(os.getppid())
+    try:
+        if not os.path.samefile(parent / 'exe', '/usr/bin/waypipe'):
+            return False
+        with (parent / 'cmdline').open('rb') as stream:
+            args = stream.read(4096).split(b'\0')[:-1]
+    except OSError:
+        return False
+    if b'server' not in args:
+        return False
+    opts = args[:args.index(b'server')]
+    if b'--xwls' not in opts or b'--display' not in opts:
+        return False
+    index = opts.index(b'--display') + 1
+    return index < len(opts) and opts[index] == os.environb.get(b'WAYLAND_DISPLAY')
+
+
+@contextmanager
+def _game_geometry(env):
+    """Keep Xlib separate from the launcher. EOF also covers parent death."""
+    script = Path(__file__).resolve().with_name('game_geometry.py')
+    try:
+        child = sp.Popen([sys.executable, '-I', str(script)], env=env, stdin=sp.PIPE,
+                         stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+    except OSError:
+        yield
+        return
+    try:
+        yield
+    finally:
+        child.stdin.close()
+        try:
+            child.wait(timeout=1)
+        except sp.TimeoutExpired:
+            child.terminate()
+            try:
+                child.wait(timeout=1)
+            except sp.TimeoutExpired:
+                child.kill()
+                child.wait(timeout=1)
+
+
 def redeem(ticket):
     if not re.fullmatch('[0-9a-f]{64}', ticket):
         raise ValueError('DENIED')
@@ -586,4 +636,8 @@ def redeem(ticket):
         from . import game_display
         game_display.apply(q.get('game_mode'))
         mark_launch()
-    return sp.call(cmd, env=env, cwd=cwd)
+    watch = (shortcut and q.get('isolated_game') is True and q.get('use_xwls') is True
+             and q.get('game_mode') == 'game-1080p' and q.get('without_mangohud') is True
+             and _waypipe_game_session())
+    with _game_geometry(env) if watch else nullcontext():
+        return sp.call(cmd, env=env, cwd=cwd)

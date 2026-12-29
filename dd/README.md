@@ -4,6 +4,10 @@
 `backend.py` applique les contrôles de transport et sélectionne les adaptateurs.
 Le catalogue décrit les applications visibles. Le pair résout les entrées graphiques via `catalog_launch.py` à la préparation et à la consommation du ticket. Les arguments sont issus du lanceur local. Les autorisations absentes sont refusées.
 
+## Fenêtre du jeu isolé
+
+À partir de 0.12.18 sur les deux postes, le client ajoute `isolated_game=true` au ticket du profil de jeu plein écran sans MangoHud. Le compagnon distant contrôle le raccourci Steam et le lancement privé par Waypipe avec `--xwls` et le même affichage Wayland. Pendant le lancement, `game_geometry.py` surveille dans un processus distinct les dépassements de la sortie unique via `wl_output` et redimensionne la fenêtre X11 du jeu vérifié. Le processus s’arrête à la fermeture du canal du lanceur. Une version antérieure reste utilisable sans cette correction interne. Tester avec `python3 -m unittest discover -s tests -p 'test_game*.py'`.
+
 ## État local
 
 - Configuration JSON v1 dans `$XDG_CONFIG_HOME/distributed-desktops/config.json`
