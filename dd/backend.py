@@ -161,9 +161,10 @@ def _dispatch(q, sync=None):
                 restart = restart and active
             satellite = (q['app'] not in APPS and q.get('allow_xwls') is True
                          and bool(shutil.which('xwayland-satellite')))
-            video = game.is_game(q['app']) and q.get('game_video') is True and game.video_available()
+            video = q.get('game_video') is True and game.video_available()
             return {'ticket': core.prepare(dict(q, use_xwls=satellite, steam_shortcut=shortcut, restart_steam=restart)), 'use_xwls': satellite,
-                    'game_video': video, 'restart_supported': shortcut, 'plain_supported': shortcut,
+                    'video_supported': video, 'game_video': video and game.is_game(q['app']),
+                    'restart_supported': shortcut, 'plain_supported': shortcut,
                     'guarded_restart': shortcut, 'game_mode': q.get('game_mode')}
         raise ValueError('DENIED')
 
@@ -378,6 +379,12 @@ def _start_waypipe(args, *, slot=None, isolated=False):
                     if error.encode() in block:
                         reason = error
                         break
+                if (b'Video encoding/decoding is disabled' in block or
+                        b'video support is disabled' in block or b'video support not compiled' in block or
+                        b"unexpected argument '--video" in block):
+                    if reason != 'VIDEO_UNAVAILABLE':
+                        print('Waypipe VIDEO_UNAVAILABLE', file=sys.stderr, flush=True)
+                    reason = 'VIDEO_UNAVAILABLE'
                 if initial == 'WAYPIPE_START_FAILED':
                     code = ssh_error(block)
                     if code != 'HOST_OFFLINE':
@@ -389,7 +396,8 @@ def _start_waypipe(args, *, slot=None, isolated=False):
     if channel is not None:
         try:
             with channel:
-                game_isolation.deliver(channel, child.pid, args)
+                attest = slot.attest_helper if slot is not None and isolated is True else None
+                game_isolation.deliver(channel, child.pid, args, attest=attest)
         except (OSError, ValueError):
             if slot is not None:
                 from . import waypipe_sessions
@@ -486,10 +494,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
     try:
         if op == 'view.open':
             return _view(h, request)
-        if op == 'app.prepare' and not application:
-            request = game.prepare(request)
-            if isolated:
-                request = dict(request, game_video=False)
+        if op == 'app.prepare':
+            request = game.prepare(request, application=application)
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
         ssh = _ssh(h, operation=op)
@@ -531,12 +537,10 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 _start_waypipe(cmd, slot=slot, isolated=isolated)
             else:
                 _start(cmd, slot=slot)
-            # Report only the accepted local route. Standard transport can also
-            # run directly, so video negotiation alone cannot identify isolation.
-            if 'game_fps' in request or 'game_mode' in request:
-                print('Waypipe game fps=%s video=%s mode=%s' % (
-                    request.get('game_fps', 'default'), 'h264' if video_args else 'standard',
-                    'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
+            # Report the requested transport, never the ticket or application name.
+            kind = 'game fps=%s' % request['game_fps'] if 'game_fps' in request else 'app'
+            print('Waypipe %s video=h264 mode=%s' % (
+                kind, 'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
             return {'ok': True, 'state': 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')

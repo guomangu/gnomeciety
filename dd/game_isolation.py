@@ -10,6 +10,9 @@ import socket
 import struct
 import sys
 
+# Waypipe takes a target in bits per frame, not a link throughput cap.
+# The session helper is run with python -I, so keep its allowlist standalone.
+VIDEO_OPTIONS = {fps: f"--video=h264,bpf={60_000_000 // fps}" for fps in (60, 90, 120)}
 APPLICATION = "app"
 _SOCKET = "DD_GAME_SOCKET"
 _LANGUAGE = "DD_GAME_ORIGINAL_LANGUAGE"
@@ -19,16 +22,20 @@ _LIMIT = 65536
 def available(*, require_xwls=True):
     return bool(os.getenv("WAYLAND_DISPLAY") and os.getenv("XDG_RUNTIME_DIR") and
                 all(shutil.which(tool) for tool in
-                    ("dbus-run-session", "kwin_wayland", "waypipe")) and
+                    ("dbus-run-session", "/usr/bin/kwin_wayland", "waypipe")) and
                 (not require_xwls or shutil.which("xwayland-satellite")))
+
+
+def _valid_prefix(args, application):
+    return (len(args) >= 3 and args[0] == "waypipe" and args[1] in VIDEO_OPTIONS.values()
+            and ((application and args[2] == "ssh") or args[2:4] == ["--xwls", "ssh"]))
 
 
 def command(args, env, *, application=False):
     """KWin parses its session argument. Only the fixed helper goes there."""
-    native = application and args[:2] == ["waypipe", "ssh"]
-    if not native and args[:3] != ["waypipe", "--xwls", "ssh"]:
+    if not _valid_prefix(args, application):
         raise ValueError("GAME_XWAYLAND_MISSING")
-    if not available(require_xwls=not native) or not env.get("WAYLAND_DISPLAY"):
+    if not available(require_xwls=args[2] == "--xwls") or not env.get("WAYLAND_DISPLAY"):
         raise ValueError("BACKEND_MISSING")
     name = ("dd-app-" if application else "dd-game-") + secrets.token_hex(16)
     # The standalone session helper runs under python -I without package imports.
@@ -50,7 +57,7 @@ def command(args, env, *, application=False):
     # Fullscreen KWin tracks the actual host output. Only the game preset
     # requests a specific initial render size and scale.
     geometry = [] if application else ["--width", "1920", "--height", "1080", "--scale", "1"]
-    return ["dbus-run-session", "--", "kwin_wayland",
+    return ["dbus-run-session", "--", "/usr/bin/kwin_wayland",
             "--wayland-display", env["WAYLAND_DISPLAY"], "--socket", name,
             *geometry,
             "--output-count", "1", "--fullscreen", "true",
@@ -71,7 +78,7 @@ def channel(env):
         raise
 
 
-def deliver(server, leader, args):
+def deliver(server, leader, args, *, attest=None):
     data = json.dumps(args).encode("ascii")
     if len(data) > _LIMIT:
         raise ValueError("WAYPIPE_START_FAILED")
@@ -81,6 +88,8 @@ def deliver(server, leader, args):
         pid, uid, _ = struct.unpack("iII", conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
         if uid != os.getuid() or os.getsid(pid) != leader or os.getpgid(pid) != leader:
             raise ValueError("WAYPIPE_START_FAILED")
+        if attest is not None:
+            attest(pid)
         if conn.send(data) != len(data):
             raise ValueError("WAYPIPE_START_FAILED")
 
@@ -96,8 +105,7 @@ def _session():
         args = json.loads(conn.recv(_LIMIT))
     if not isinstance(args, list) or not all(isinstance(arg, str) for arg in args):
         return 1
-    native = name.startswith("dd-app-") and args[:2] == ["waypipe", "ssh"]
-    if not native and args[:3] != ["waypipe", "--xwls", "ssh"]:
+    if not _valid_prefix(args, name.startswith("dd-app-")):
         return 1
     os.environ.pop("LANGUAGE", None)
     if _LANGUAGE in os.environ:
