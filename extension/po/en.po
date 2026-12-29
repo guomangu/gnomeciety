@@ -1163,3 +1163,9 @@ msgstr "Related process running, game executable not detected."
 
 msgid "Steam a cessé de suivre au moins un processus du jeu dans les cinq dernières minutes."
 msgstr "Steam stopped tracking at least one game process in the last five minutes."
+
+msgid "Ramener la fenêtre dans l’écran"
+msgstr "Bring window back on screen"
+
+msgid "Récupérer les barres de titre hors écran"
+msgstr "Recover off-screen title bars"

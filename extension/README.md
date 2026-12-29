@@ -141,3 +141,5 @@ Dans Écrans, les commandes manuelles ciblent la fenêtre active du moniteur vir
 Dans le catalogue, **Afficher le jeu** réactive une fenêtre identifiée localement par titre ou classe. Une fenêtre de jeu locale peut aussi correspondre. Aucune association automatique au pair. Dans Écrans, le centrage explicite à 80 % respecte la zone utile. Le raccourci flottant est lu sans modifier O-Tiling.
 
 Tester Waypipe distingue le processus du jeu, son lanceur et les processus associés. La relance sans MangoHud demande la même confirmation que la relance ordinaire et vaut pour une seule demande.
+
+`screens.js` fournit les sorties Mutter à `windowRecovery.js`. Sur un bureau étendu, le contrôle ponctuel intervient après stabilisation, y compris avec O-Tiling, uniquement si un coin de la barre de titre reste inaccessible. `recoveryGeometry.js` utilise les coordonnées logiques et la zone utile. Aucun suivi continu des changements de taille. Vérifier avec les tests de récupération et [la recette du bureau étendu](../docs/ASSISTANT.md#bureau-étendu-et-fenêtres-hors-écran).

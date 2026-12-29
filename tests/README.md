@@ -136,3 +136,5 @@ Vérifier la confirmation et son annulation dans test_menu, le ticket et le dél
 Le test de récupération du jeu dans test_menu distingue Steam du jeu réduit et vérifie l’absence de second lancement. test_waypipe sépare les deux processus. test_placement couvre le centrage et la restauration sur moniteur virtuel.
 
 Les tests steam_probe et steam_events utilisent un arbre de processus fictif et des journaux synthétiques. Ils vérifient notamment les identifiants voisins, les processus terminés, la fenêtre temporelle et les bornes de lecture.
+
+Les tests GJS test_recovery_geometry et test_window_recovery rejouent les limites logiques du bureau étendu, puis les signaux et délais avec une boucle simulée. Vérifier aussi les boutons natifs dans une session GNOME.

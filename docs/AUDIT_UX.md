@@ -1,4 +1,4 @@
-# Audit des parcours GNOME · 0.12.5
+# Audit des parcours GNOME · 0.12.6
 
 ## Contrôle avant diffusion
 
@@ -7,6 +7,7 @@
 | Coin actif | Survol sans barrière entre écrans | Tester le moniteur externe et la traversée vers le Dell. Vérifier l’absence de double bascule et le plein écran. |
 | Version active | Comparaison du compagnon et du code chargé | Vérifier Mon identité, puis doctor --bridge après reconnexion. |
 | Borderlands 2 | Reconnaissance du raccourci par la commande locale | Vérifier la détection sur Acer, le refus sans confirmation, la relance confirmée et le lancement fenêtré, la détection du processus et la restauration sans deuxième lancement. |
+| Écran virtuel décalé | Rendre les coins de la barre de titre accessibles | Rejouer le déplacement haut puis bas de la recette du bureau étendu. Contrôler la stabilité après reconnexion et la désactivation dans Écrans. |
 | O-Tiling | Priorité dès l’activation et jusqu’à la fin de la désactivation | Avec une fenêtre de test, vérifier la mention dans Fenêtres Waypipe avant et après bascule. Contrôler le placement sans lancer de jeu ni modifier la topologie. Interrompre l’essai en cas de clignotement. |
 | Fenêtres Waypipe sans O-Tiling | Ajustement à la zone utile sans intervention pendant le glissement | Ouvrir Steam en mode fenêtré. Le déplacer par la souris puis au clavier entre deux écrans de tailles et échelles différentes. Vérifier les quatre bords, le retour à la taille précédente, le redimensionnement manuel et le plein écran. Garder une fenêtre locale comme témoin. |
 | Installation seule | Détection du compagnon absent dans les préférences et accès à l’ajout depuis le menu vide | Profil vierge, libellés français et anglais |

@@ -7,7 +7,7 @@
 - `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 200 tests Python, 5 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - `dbus-run-session -- true` échoue au bind dans le bac à sable. Les tests Gio utilisent deux tubes anonymes et le vrai protocole D-Bus, sans courtier de session ni Shell actif. Aucune connexion SSH depuis Codex.
-- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.5*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
+- `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.6*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
@@ -131,3 +131,9 @@ Dell, 29 décembre 2026, RPM installé 0.12.3. Meta-0 ajouté à 00 h 32, Waypip
 Le 29 décembre 2026, bridge-0124 confirme O-Tiling actif et la délégation. waypipe-0124 confirme SSH et Steam, sans nom de jeu reconnu. La distinction entre le lanceur et le jeu est motivée par les [retours Proton pour 49520](https://github.com/ValveSoftware/Proton/issues/2791). Le mode de compatibilité de l’Acer reste inconnu. Le format du journal de suivi peut varier et la détection reste indicative.
 
 260 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. Traductions, RPM extrait, sommes et ZIP validés. Session privée interdite et affichage inaccessible. Comparer le diagnostic pendant le défaut puis après l’essai sans le wrapper, selon docs/ASSISTANT.md.
+
+## Validation 0.12.6
+
+Le 29 décembre 2026, le Dell en 0.12.4 a une configuration enregistrée avec DP-6 en 1920 × 1080 et Meta-0 en 1366 × 768 à (1920, 312). La capture à échelle 2,5 montre les boutons au-dessus de Meta-0. Reproduction en pixels logiques avec une zone utile simulée commençant à y=344. Le cadre (1486, 216, 1246, 788) devient (1920, 344, 1246, 736). Les limites réelles sont relues à chaque correction. API [fin du déplacement](https://mutter.gnome.org/meta/signal.Display.grab-op-end.html) et [cadre Mutter](https://mutter.gnome.org/meta/method.Window.move_resize_frame.html) contrôlées avec la typelib 51 locale.
+
+266 tests Python, 5 contrôles complémentaires et 9 tests Rust réussis. Traductions, contenu RPM, ZIP et sommes vérifiés. check-session bloqué par la création du socket et check-ui sans accès graphique. Tester le parcours du bureau étendu dans docs/ASSISTANT.md sur Dell après installation. Le problème des clics quand la barre est déjà visible reste à distinguer du défaut de placement.

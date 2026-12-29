@@ -10,6 +10,7 @@ import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {remember, restore} from './layoutMemory.js';
 import {plan} from './placement.js';
+import {WindowRecovery} from './windowRecovery.js';
 import {layout} from './topology.js';
 
 const service = 'org.gnome.Mutter.DisplayConfig';
@@ -207,7 +208,7 @@ function addWindowActions(menu, outputs) {
         });
 }
 
-function addMoves(menu, outputs) {
+function addMoves(menu, outputs, recovery) {
     const display = global.display;
     const win = display.get_focus_window();
     if (outputs.length < 2 || !win || win.get_window_type() !== Meta.WindowType.NORMAL ||
@@ -228,6 +229,7 @@ function addMoves(menu, outputs) {
                 return;
             }
             win.move_to_monitor(target.index);
+            recovery?.schedule(win, 420, target.index);
         }, 'window-new-symbolic');
     }
 }
@@ -235,6 +237,7 @@ function addMoves(menu, outputs) {
 export class Screens {
     constructor(menu, Section, Action, settings) {
         this.settings = settings;
+        this.recovery = new WindowRecovery(settings);
         this.Action = Action;
         this.item = new PopupMenu.PopupSubMenuMenuItem(_('Écrans'), true);
         this.item.icon.icon_name = 'video-display-symbolic';
@@ -248,6 +251,7 @@ export class Screens {
             this.changed = this.rdp.connect('changed', () => this.refresh());
         }
         this.monitor = Main.layoutManager.connect('monitors-changed', () => {
+            this.recovery.clear();
             this.observe();
             this.refresh();
         });
@@ -400,6 +404,7 @@ export class Screens {
         const outputs = state ? layout(state) : [];
         const remote = outputs.filter(o => o.virtual);
         const target = remote[0]?.names[0];
+        this.recovery?.update(outputs);
         this.virtual = remote.length > 0;
         this.onChange?.();
         const title = outputs.length ? _('Écrans') + ' · ' + outputs.length : _('Écrans');
@@ -410,8 +415,28 @@ export class Screens {
             diagram(menu, outputs);
         else
             note(menu, _('Disposition indisponible'));
+        if (remote.length && this.recovery) {
+            const win = global.display.get_focus_window();
+            if (this.recovery.target(win)) {
+                menu.addAction(_('Ramener la fenêtre dans l’écran'), () => {
+                    if (global.display.get_focus_window() === win)
+                        this.recovery.recover(win);
+                }, 'window-restore-symbolic');
+            }
+            const key = 'recover-titlebars';
+            const toggle = new PopupMenu.PopupSwitchMenuItem(_('Récupérer les barres de titre hors écran'),
+                this.settings.get_boolean(key));
+            toggle.connect('toggled', (_row, enabled) => {
+                this.settings.set_boolean(key, enabled);
+                if (enabled)
+                    this.recovery.schedule(global.display.get_focus_window());
+                else
+                    this.recovery.cancel();
+            });
+            menu.addMenuItem(toggle);
+        }
         addWindowActions(menu, outputs);
-        addMoves(menu, outputs);
+        addMoves(menu, outputs, this.recovery);
         if (remote.length) {
             let canMove = false;
             try {
@@ -476,6 +501,7 @@ export class Screens {
     }
 
     destroy() {
+        this.recovery.clear();
         this.cancelObservation();
         this.memorySignals.forEach(id => this.settings.disconnect(id));
         this.token.cancel();

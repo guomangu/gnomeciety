@@ -12,3 +12,5 @@ autorisés. Ce réglage client n’accorde aucun droit sur l’hôte.
 `remember-layout` active la mémorisation de la géométrie `saved-layout`. Les listes `rdp-send` et `rdp-receive` sont vides au départ et ne contiennent que les références des postes autorisés.
 
 `corner-assist` active le survol de secours. Le réglage système `enable-hot-corners` garde la priorité.
+
+Le réglage local `recover-titlebars` est actif par défaut. Il est modifiable dans Écrans pendant une extension du bureau.
