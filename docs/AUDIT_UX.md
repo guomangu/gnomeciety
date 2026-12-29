@@ -1,8 +1,10 @@
-# Audit des parcours GNOME · 0.12.10
+# Audit des parcours GNOME · 0.12.11
 
 ## Bureaux et jeu
 
-Le 29 décembre 2026, l’utilisateur a signalé un jeu tronqué et un débordement malgré la 0.12.9 chargée. Le test GTK de cette version ne reproduisait pas le rendu Proton. Découpage retiré. Le menu plein écran direct demande de ne pas ajouter MangoHud. Le journal confirmait H.264, sans preuve de la présence effective de MangoHud.
+Le 29 décembre 2026, mesure sur le jeu réel, Dell 0.12.10 et Acer 0.12.8. Le mode direct H.264 demandait 1920 × 1080, mais la surface X11 globale mesurait 5590 × 3480 et le jeu 3840 × 2400 en (1750,1080). Après fermeture normale du jeu, synchronisation Steam et relance avec `game-isolated`, la surface et le jeu mesurent tous deux 1920 × 1080 en (0,0). Image complète et disparition de l’ombre sur les autres écrans confirmées par l’utilisateur. Le fichier de préférences indiquait toujours 1366 × 768 dans les deux cas. L’essai ne sépare pas les effets du transport et de l’isolation. Vérifier séparément le déplacement du jeu réel vers la dalle à 250 %.
+
+En 0.12.11, un seul choix plein écran dans le menu. Sous GNOME 51.2 isolé, une fenêtre GTK de 1510 × 902 auparavant à cheval sur deux moniteurs est ramenée après dépôt à 1338 × 739 en (1934,12). Le tampon et l’acteur, marges comprises, tiennent dans le moniteur de 1366 × 768 en (1920,0). Retour vérifié sans erreur JavaScript. Voir [cadre Mutter](https://mutter.gnome.org/meta/method.Window.get_frame_rect.html) et [tampon client](https://mutter.gnome.org/meta/method.Window.get_buffer_rect.html).
 
 Sur le Dell, avant la modification demandée, une seule fenêtre X11 Codex apparaissait dans la liste des clients avec `_NET_WM_DESKTOP=4294967295`. Après passage de `org.gnome.mutter workspaces-only-on-primary` à false, la même fenêtre annonce 0 (premier bureau). Valeurs relues après le changement. La présence visuelle d’un doublon résiduel dans l’aperçu reste à vérifier avec les extensions de personnalisation actives. Voir [GNOME](https://help.gnome.org/gnome-help/multitasking-workspace-behavior.html) et [EWMH](https://specifications.freedesktop.org/wm/latest/ar01s05.html).
 
