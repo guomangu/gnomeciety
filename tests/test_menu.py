@@ -272,6 +272,23 @@ check(changes.at(-1) === '802:fullscreen' && delays.size === 0, 'fullscreen not 
 
 """)
 
+    def test_primary_refresh_recovers_from_old_windowed_coordinates(self):
+        self.run_menu(SCENARIO + RESTORE + """
+const game = wins[2];
+game.make_fullscreen();
+const unmake = game.unmake_fullscreen;
+game.unmake_fullscreen = () => { unmake(); game.move_to_monitor(1); };
+changes.length = 0;
+restore();
+replies.get(801)(false);
+replies.get(802)(true);
+tick();
+check(!game.is_fullscreen() && game.get_monitor() === 1, 'missing simulated old geometry');
+tick(); tick();
+check(game.is_fullscreen() && game.get_monitor() === 2, 'lost primary monitor');
+check(!delays.size && changes.slice(-2).join() === '802:move:2,802:fullscreen', 'wrong order or loop');
+""")
+
     def test_user_move_cancels_primary_refresh(self):
         self.run_menu(SCENARIO + RESTORE + """
 restore();
