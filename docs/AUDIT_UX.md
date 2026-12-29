@@ -1,4 +1,10 @@
-# Audit des parcours GNOME · 0.12.18
+# Audit des parcours GNOME · 0.12.19
+
+## Contrôles 0.12.19 du 30 décembre 2026
+
+Banc GNOME Shell 51.2 sans écran physique, profil temporaire, animations désactivées, bureaux communs à toutes les sorties. Le module `IsolatedScale` a piloté deux fenêtres GTK Wayland de test avec attestation simulée. La première a suivi le parcours A → B → A → C → B → C → A. A et B mesurent 1366 × 768 et 1920 × 1080 à 100 %. C mesure 3840 × 2400 à 250 %, soit 1536 × 960 en coordonnées logiques. Chaque transfert a produit un seul cycle de plein écran avec un cadre final aux dimensions logiques attendues. Sur 45 relevés, la seconde fenêtre est restée en plein écran sur A dans son propre bureau, sans prendre le focus ni apparaître sur tous les bureaux.
+
+Sur A, la rotation en portrait puis le retour en paysage ont produit deux cycles. Le client GTK a reçu 768 × 1366 puis 1366 × 768. Ces mesures ne valident ni les pixels produits par un jeu dans KWin ni le transport distant. La hausse de définition de la surface enfant X11 et le retour à la taille initiale sont couverts par simulation dans `test_game_geometry.py`.
 
 ## Contrôles 0.12.18 du 30 décembre 2026
 

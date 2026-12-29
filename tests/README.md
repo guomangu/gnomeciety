@@ -1,6 +1,6 @@
 # Validation hors ligne
 
-`test_game_geometry.py` simule les tailles physiques des sorties, un jeu de 12000 × 6750, un rendu enfant de 4800 × 2700 dans un parent de 1920 × 1080, les filiations ambiguës ou perdues, les changements de focus et les identités X11 et Steam. `test_game_isolation.py` et `test_steam_launch.py` vérifient le marqueur du ticket et la durée de vie du contrôleur sur le serveur Waypipe privé. Aucun écran réel ne change de taille.
+`test_game_geometry.py` simule les tailles physiques des sorties, la hausse contrôlée du rendu de 1366 × 768 à 1920 × 1080 et le retour, un jeu de 12000 × 6750, un rendu enfant de 4800 × 2700 dans un parent de 1920 × 1080, les filiations ambiguës ou perdues, les changements de focus et les identités X11 et Steam. `test_game_isolation.py` et `test_steam_launch.py` vérifient le marqueur du ticket et la durée de vie du contrôleur sur le serveur Waypipe privé. Aucun écran réel ne change de taille.
 
 `test_isolated_pointer.py` vérifie le routage des sous-surfaces après identification et la restauration au changement de focus, de plein écran et à la désactivation.
 
