@@ -25,6 +25,7 @@ class _Slot:
         self.id = uuid.uuid4().hex
         self.child = None
         self.deadline = None
+        self.stop_requested = False
 
     def attach(self, child):
         with _lock:
@@ -60,6 +61,7 @@ class _Slot:
             return child.poll()
         if self.deadline is None and (stop or exited):
             if self._signal(signal.SIGTERM):
+                self.stop_requested = stop
                 self.deadline = time.monotonic() + _GRACE
             elif not exited:
                 raise ValueError("DENIED")

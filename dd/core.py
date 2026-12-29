@@ -213,10 +213,14 @@ def catalog():
                   key=lambda app: (app["name"].casefold(), app["id"]))
 
 
+def state_root():
+    return Path(os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("XDG_CACHE_HOME")
+                or Path.home()/".cache") / "distributed-desktops"
+
+
 @contextmanager
 def _db():
-    root = Path(os.environ.get("XDG_RUNTIME_DIR") or os.environ.get("XDG_CACHE_HOME")
-                or Path.home()/".cache") / "distributed-desktops"
+    root = state_root()
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     stat = root.stat()
     _require(not root.is_symlink() and stat.st_uid == os.getuid() and not stat.st_mode & 0o077, "DENIED")

@@ -4,13 +4,49 @@ import os
 from pathlib import Path
 import re
 import stat
+import tempfile
 import time
 
+from . import core
 
-_EVENT = re.compile(rb"^\[([0-9 :-]{19})\]\s+AppID 49520 (adding|no longer tracking) PID [0-9]+\b")
+
+_EVENT = re.compile(rb"^\[([0-9 :-]{19})\]\s+AppID ([0-9]+) (adding|no longer tracking) PID [0-9]+\b")
 
 
-def recent_events(home=None, now=None):
+def _marker():
+    name = "demo-49520" if os.getenv("DD_SIMULATE") == "1" else "launch-49520"
+    return core.state_root() / name
+
+
+def mark_launch():
+    """Record the remote clock just before launch in the ticket directory."""
+    path = _marker()
+    try:
+        info = path.parent.lstat()
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            return
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+            try:
+                os.replace(tmp.name, path)
+            except OSError:
+                os.unlink(tmp.name)
+    except OSError:
+        # A diagnostic must never prevent launch after ticket redemption.
+        pass
+
+
+def launch_time():
+    try:
+        info = _marker().lstat()
+    except OSError:
+        return None
+    if stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid():
+        # Steam logs have one-second precision.
+        return int(info.st_mtime)
+    return None
+
+
+def recent_events(home=None, now=None, since=None):
     root = Path.home() if home is None else home
     now = time.time() if now is None else now
     result = {}
@@ -34,9 +70,11 @@ def recent_events(home=None, now=None):
                 stamp = datetime.datetime.fromisoformat(match[1].decode()).timestamp()
             except (OSError, OverflowError, ValueError):
                 continue
-            if not 0 <= now - stamp <= 300:
+            if not result:
+                result = {"game-recent-add": False, "game-recent-exit": False}
+            if match[2] != b"49520" or not 0 <= now - stamp <= 300 or (since is not None and stamp < since):
                 continue
-            result["game-recent-add" if match[2] == b"adding" else "game-recent-exit"] = True
+            result["game-recent-add" if match[3] == b"adding" else "game-recent-exit"] = True
         if result:
             break
     return result
