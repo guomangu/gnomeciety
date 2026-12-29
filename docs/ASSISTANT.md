@@ -31,6 +31,10 @@ Le compagnon du Dell vérifie la session KWin avant toute bascule. Le Shell dema
 
 Sur l’Acer, dans le dossier WillowGame/Config du préfixe Proton 49520, vérifier après fermeture du jeu `PhysXLevel=0` dans la section SystemSettings de WillowEngine.ini. Pour l’essai de sensibilité, `MouseSensitivity=6.0` et `bEnableMouseSmoothing=false` dans Engine.PlayerInput de WillowInput.ini. Le profil du jeu peut imposer des préférences différentes. Vérifier le niveau PhysX et la vitesse réelle en partie. Ces réglages sont locaux au jeu et le paquet du Dell ne réécrit pas les fichiers à chaque lancement.
 
+### Clavier du Dell dans le jeu
+
+Attendre que le menu soit interactif. Cliquer dans le jeu puis vérifier Échap et Espace avec le clavier connecté au Dell. La session isolée de test utilise un clavier X11 américain. Les liaisons W, A, S et D par défaut correspondent aux positions physiques Z, Q, S et D sur un clavier français. Vérifier séparément la navigation et les déplacements. Une liaison fonctionnelle dans Steam ou dans un client de test ne garantit pas le focus de la fenêtre du jeu.
+
 ### Une fenêtre visible sur plusieurs bureaux
 
 Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces de travail sur tous les écrans pour les faire basculer ensemble. Pour revenir au comportement initial du Dell, choisir l’écran principal uniquement. Une fenêtre explicitement épinglée à tous les bureaux peut encore être visible partout. Pour XWayland, `xprop _NET_WM_DESKTOP` suivi d’un clic permet de distinguer un index commençant à zéro de 4294967295 (tous les bureaux). Le réglage reste sous le contrôle de l’utilisateur. L’extension ne l’écrit pas.

@@ -1,10 +1,12 @@
-# Audit des parcours GNOME · 0.12.12
+# Audit des parcours GNOME · 0.12.13
 
 ## Caméra dans KWin imbriqué
 
-Dernier lancement constaté sur le Dell 0.12.11 en mode isolé standard. Clics reçus mais caméra immobile avec les seules barrières GNOME activées. Le verrou externe de KWin se bascule par Ctrl droit. [Explication et essai matériel](ASSISTANT.md#caméra-en-plein-écran-isolé). La 0.12.12 explique les deux commandes sans modifier le transport ni simuler une frappe.
+Le plein écran isolé sur le Dell 0.12.11 fonctionne visuellement, mais le joueur a signalé une rotation très rapide et un curseur qui sort encore de la fenêtre. Le réglage des barrières directes ne ciblait pas KWin. La 0.12.13 ajoute un contrôleur local de capture sur la session de jeu vérifiée. [Procédure de jeu](ASSISTANT.md#caméra-en-plein-écran-isolé).
 
-Banc local GNOME Shell 51.2, session et dossier personnel temporaires, périphérique virtuel Clutter, Waypipe 0.11.2 client et serveur avec Xwayland Satellite, fenêtre SDL2 X11. En mode direct, le client reçoit des déplacements relatifs tandis que la position du pointeur reste fixe. Avec KWin 6.8.4 imbriqué, la demande de verrou interne est acceptée. L’acteur externe 0 × 0 reste sans focus sur ce banc sans périphérique DRM. Il ne permet pas de tester le verrou externe. La rotation réelle de la caméra avec Ctrl droit reste à confirmer sous Proton.
+Sous GNOME Shell 51.2 isolé, une fenêtre GTK simulant les deux titres de KWin avec identification simulée reçoit trois bascules dans la séquence clic, deuxième clic sans effet, Super, nouveau clic. Le contrôle du PID a été vérifié séparément avec le compositeur KWin et le processus D-Bus frère refusé. Les essais ne valident pas la caméra Proton, l’interaction avec l’inhibition de raccourcis du compositeur ou un changement de focus durant la commande. Le menu Steam et le jeu partagent une même fenêtre KWin. Le contrôleur ne lit que les masques nécessaires pendant le focus vérifié et ne journalise aucune touche. Une pression de moins de 16 ms peut passer entre deux lectures.
+
+Clavier Bluetooth reconnu sur le Dell. Espace et Échap ont été confirmées par le joueur et par une fenêtre GTK X11 de test sur le même affichage Waypipe de l’Acer. Après relance, le PID de la fenêtre de premier plan et le PID de la fenêtre recevant le clavier correspondent tous deux à Borderlands en plein écran. Le niveau PhysX bas et les deux réglages de souris ont été relus dans les fichiers pendant cette partie. Les valeurs effectives restent à contrôler dans le jeu. La disposition X11 est américaine et GNOME est en français. L’écart peut changer les lettres, mais ne suffit pas à expliquer la perte d’Échap et Espace dans le jeu.
 
 ## Bureaux et jeu
 
