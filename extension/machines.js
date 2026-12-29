@@ -352,7 +352,7 @@ function checks(section, id, host) {
                     else if (result.game_launcher)
                         report.subtitle += '\n' + _('Lanceur du jeu actif, exécutable du jeu non détecté.');
                     else if (result.game_helper)
-                        report.subtitle += '\n' + _('Processus auxiliaire de Borderlands 2 actif, exécutable du jeu non détecté.');
+                        report.subtitle += '\n' + _('Autre processus associé à Borderlands 2 détecté. Exécutable du jeu non reconnu.');
                     else if (result.game_session)
                         report.subtitle += '\n' + _('Processus associé au jeu, exécutable non détecté.');
                     else if (result.borderlands_running === false && result.borderlands_shortcut)

@@ -758,8 +758,9 @@ export default class Computers extends Extension {
                     const request = current;
                     results.removeAll();
                     label(results, _('Chargement…'));
+                    const isCurrent = () => generation === this.generation && request === current;
                     const ready = () => {
-                        if (generation !== this.generation || request !== current)
+                        if (!isCurrent())
                             return false;
                         results.removeAll();
                         return true;
@@ -797,22 +798,19 @@ export default class Computers extends Extension {
                                         if (sent || !ready())
                                             return;
                                         sent = true;
-                                        label(results, _('Demande en cours…'));
+                                        const progress = label(results, _('Demande en cours…'));
+                                        const update = message => {
+                                            if (isCurrent())
+                                                progress.text = message;
+                                        };
                                         this.call('GetSnapshot', '(t)', [0], (_rev, latest) => {
-                                            if (!ready())
+                                            if (!isCurrent())
                                                 return;
                                             const rights = latest.find(row => row[0] === id)?.[3] ?? [];
                                             if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
-                                                return label(results, _('Droits ou réseau modifiés'));
-                                            label(results, _('Demande en cours…'));
-                                            this.run('Launch', '(sssss)', [id, app, profile, target], message => {
-                                                if (ready())
-                                                    label(results, message);
-                                            });
-                                        }, code => {
-                                            if (ready())
-                                                label(results, describeError(new Error(code), _));
-                                        });
+                                                return update(_('Droits ou réseau modifiés'));
+                                            this.run('Launch', '(sssss)', [id, app, profile, target], update);
+                                        }, code => update(describeError(new Error(code), _)));
                                     };
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
                                     if (/borderlands\s*2|49520/i.test(app + ' ' + text)) {
