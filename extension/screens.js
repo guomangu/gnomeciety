@@ -420,6 +420,16 @@ export class Screens {
         else
             note(menu, _('Disposition indisponible'));
         if (this.trial) {
+            if (this.trialTimer)
+                menu.addAction(_('Prolonger jusqu’à la fermeture de Borderlands 2'), () => {
+                    const games = global.get_window_actors().map(actor => actor.meta_window)
+                        .filter(win => win?.get_window_type() === Meta.WindowType.NORMAL &&
+                            /^Borderlands 2 \(32-bit, DX9\)$/i.test(win.get_title() ?? ''));
+                    if (games.length !== 1 || !this.holdForGame(games[0]))
+                        Main.notify(_('Écrans'), _('Ouvrez une seule fenêtre de jeu DX9 avant de prolonger.'));
+                    else
+                        this.refresh();
+                });
             menu.addAction(_('Rétablir l’écran interne'), () => this.endTrial());
         } else if (this.mixedScale) {
             note(menu, _('Échelles différentes. Le plein écran peut être instable.'));
@@ -529,10 +539,24 @@ export class Screens {
         }
     }
 
+    holdForGame(win, call = request) {
+        if (this.busy || !this.trial || !this.trialTimer || this.token.is_cancelled())
+            return false;
+        const id = win.connect('unmanaged', () => this.endTrial(call));
+        this.gameHold = {win, id};
+        GLib.Source.remove(this.trialTimer);
+        this.trialTimer = 0;
+        return true;
+    }
+
     async endTrial(call = request) {
         if (this.busy || !this.trial)
             return;
         this.busy = true;
+        if (this.gameHold) {
+            this.gameHold.win.disconnect(this.gameHold.id);
+            this.gameHold = null;
+        }
         if (this.trialTimer)
             GLib.Source.remove(this.trialTimer);
         this.trialTimer = 0;

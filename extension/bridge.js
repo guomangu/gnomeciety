@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const RUNTIME_VERSION = '0.12.7';
+const RUNTIME_VERSION = '0.12.8';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
   <method name="Runtime">

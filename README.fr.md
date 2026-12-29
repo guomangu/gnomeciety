@@ -14,7 +14,7 @@ sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-ser
 # Pour construire, tester et empaqueter depuis les sources
 sudo dnf install make gettext rpm-build cpio nodejs desktop-file-utils rust cargo gcc rustfmt clippy
 # Sondes X11 et VA-API facultatives
-sudo dnf install xdpyinfo libva-utils
+sudo dnf install xdpyinfo libva-utils xprop
 # Si un client RDP est nécessaire
 sudo dnf install remmina remmina-plugins-rdp
 ```
@@ -27,7 +27,7 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.12.7-1*.rpm
+rpm -qpl dist/distributed-desktops-0.12.8-1*.rpm
 make install-rpm && make check-rpm
 ```
 

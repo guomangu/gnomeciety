@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import sys
+import subprocess
 import uuid
 
 from . import __version__
@@ -50,6 +51,7 @@ def parser():
     command("demo")
     command("configure", "file").add_argument("--apply", action="store_true")
     command("profiles")
+    command("window-tools").add_argument("action", choices=("fit-codex", "float-game", "exclude-blur"))
     command("trust").add_argument("action", choices=("public", "pin"))
     command("waypipe-check", "host")
     command("waypipe-tools")
@@ -114,6 +116,12 @@ def read_profile(stream):
 
 
 def run(a):
+    if a.cmd == "window-tools":
+        from . import window_tools
+        try:
+            return window_tools.run(a.action)
+        except (OSError, ValueError, RecursionError, subprocess.SubprocessError) as error:
+            raise ValueError("CONFIG_IO_ERROR") from error
     if a.cmd == "trust":
         from . import trust
         return trust.public() if a.action == "public" else trust.pin(read_profile(sys.stdin.buffer))

@@ -1,3 +1,4 @@
+import {GamePointer} from './gamePointer.js';
 import {Corner} from "./corner.js";
 import {gameOptions, measureLink} from './performance.js';
 import {DisplayLink} from './displayLink.js';
@@ -236,6 +237,7 @@ export default class Computers extends Extension {
         options.icon.icon_name = 'preferences-system-symbolic';
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();
+        this.gamePointer = new GamePointer(this.settings);
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
         this.overviewToggle.connect('toggled', (_item, enabled) => {
@@ -818,10 +820,10 @@ export default class Computers extends Extension {
                                     if (/\bborderlands\s*2\b|(?:^|\D)49520(?:\D|$)/i.test(app + ' ' + text)) {
                                         label(results, _('Mode par défaut · fenêtre 1280 × 720'));
                                         if (this.screens?.mixedScale)
-                                            label(results, _('Échelles mixtes · la sortie du plein écran peut être instable.'));
+                                            label(results, _('Échelles mixtes · risque de débordement en plein écran. Essayez 720p ou suspendez la dalle dans Écrans.'));
                                         for (const win of this.gameWindows()) {
                                             const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || 'Borderlands 2');
-                                            results.addMenuItem(new NavigationItem(title, () => {
+                                            const activate = fullscreen => {
                                                 if (sent || !ready())
                                                     return;
                                                 if (!this.gameWindows().includes(win))
@@ -830,8 +832,19 @@ export default class Computers extends Extension {
                                                 this.button.menu.close();
                                                 if (win.minimized)
                                                     win.unminimize();
+                                                if (fullscreen) {
+                                                    const primary = Main.layoutManager.primaryIndex;
+                                                    if (primary >= 0 && win.get_monitor() !== primary)
+                                                        win.move_to_monitor(primary);
+                                                    if (!win.is_fullscreen())
+                                                        win.make_fullscreen();
+                                                }
                                                 Main.activateWindow(win);
-                                            }));
+                                            };
+                                            results.addMenuItem(new NavigationItem(title, () => activate(false)));
+                                            if (/^Borderlands 2 \(32-bit, DX9\)$/i.test(win.get_title() ?? ''))
+                                                results.addMenuItem(new NavigationItem(
+                                                    _('Plein écran sur le moniteur principal'), () => activate(true)));
                                         }
                                         if (!permissions.includes('game.modes')) {
                                             label(results, _('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
@@ -1016,6 +1029,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.gamePointer?.destroy();
+        this.gamePointer = null;
         this.corner?.destroy();
         this.corner = null;
         this.stopTilingWatch?.();

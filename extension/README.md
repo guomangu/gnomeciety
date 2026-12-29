@@ -149,3 +149,7 @@ Les deux contrôleurs de placement consultent `managesOwnFrame` dans `windowFit.
 Le menu 49520 propose les modes sans MangoHud en fenêtre 1280 × 720 et en plein écran 1920 × 1080, signale les échelles mixtes et vérifie `game.modes` avant un choix de mode ou une relance. « Afficher le jeu » restaure et active la fenêtre sans la redimensionner, sans garantir la capture du pointeur.
 
 `panelTrial.js` vérifie que seule la dalle interne non principale utilise une échelle différente de l’écran externe principal et de l’écran virtuel. `screens.js` permet de la désactiver explicitement pendant deux minutes, sans mémoriser l’essai. La restauration manuelle, à échéance ou à la désactivation vérifie les sorties et la géométrie avant de demander à Mutter un changement temporaire. En cas de modification concurrente ou de fermeture brutale du Shell, vérifier la disposition dans les réglages Écrans de GNOME.
+
+Pendant l’essai, **Prolonger jusqu’à la fermeture de Borderlands 2** remplace le compte à rebours par le signal de fermeture de l’unique fenêtre DX9. Le bouton de restauration reste disponible. Le retour au premier plan et le plein écran sur le moniteur principal sont deux actions explicites distinctes.
+
+`gamePointer.js` utilise des barrières unidirectionnelles Mutter dans l’intersection du jeu DX9 et du moniteur. Activation dans Options. Alt + Tab suspend les barrières, Super + Maj + F11 coupe le réglage. Aucun déplacement forcé du curseur. `prefs.js` propose séparément le réglage vidéo du compagnon et trois actions locales ponctuelles via `window-tools`.

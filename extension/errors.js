@@ -12,6 +12,7 @@ export function describeError(error, _) {
         BRIDGE_UNAVAILABLE: _('Activez Ordinateurs sur le poste distant.'),
         APP_ALREADY_RUNNING: _('Steam est déjà ouvert. Quittez-le après avoir enregistré vos parties, puis choisissez le mode de lancement.'),
         GAME_ALREADY_RUNNING: _('Un processus de jeu a été détecté. Steam reste ouvert pour préserver la partie.'),
+        GAME_CONFIG_INVALID: _('Fichier vidéo du jeu incompatible. Désactivez la synchronisation sur le poste de jeu.'),
         STEAM_EXIT_TIMEOUT: _('Steam reste ouvert. Vérifiez les jeux en cours sur le poste distant.'),
         STEAM_EXIT_FAILED: _('Steam n’a pas pu quitter. Fermez-le depuis son menu sur le poste distant.'),
         STEAM_UPDATE_REQUIRED: _('Mettez à jour le compagnon distant pour utiliser cette option de lancement.'),

@@ -37,7 +37,8 @@ try {
         const window = new Adw.PreferencesWindow();
         prefs.fillPreferencesWindow(window);
         window.present();
-        const loop = new GLib.MainLoop(null, false);
+        let finish;
+        const ready = new Promise(resolve => { finish = resolve; });
         let success = false;
         const deadline = GLib.get_monotonic_time() + 5000000;
         GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
@@ -47,10 +48,10 @@ try {
                 success = true;
             if (!success && GLib.get_monotonic_time() < deadline)
                 return GLib.SOURCE_CONTINUE;
-            loop.quit();
+            finish();
             return GLib.SOURCE_REMOVE;
         });
-        loop.run();
+        await ready;
         window.destroy();
         if (!success)
             throw new Error('Liste indisponible');

@@ -1185,8 +1185,8 @@ msgstr "Steam Cloud requested a decision. Check the Steam window before launchin
 msgid "Mettez à jour le compagnon local pour choisir un mode ou relancer Steam."
 msgstr "Update the local companion to select a mode or restart Steam."
 
-msgid "Échelles mixtes · la sortie du plein écran peut être instable."
-msgstr "Mixed display scales · exiting fullscreen may be unstable."
+msgid "Échelles mixtes · risque de débordement en plein écran. Essayez 720p ou suspendez la dalle dans Écrans."
+msgstr "Mixed display scales · fullscreen may overflow. Try 720p or temporarily disable the built-in panel in Displays."
 
 msgid "Lancer en fenêtre 1280 × 720 sans MangoHud"
 msgstr "Launch in a 1280 × 720 window without MangoHud"
@@ -1208,3 +1208,75 @@ msgstr "Built-in display turned off for 2 minutes."
 
 msgid "Disposition modifiée. Vérifiez les écrans dans les réglages GNOME."
 msgstr "The layout has changed. Check Displays in GNOME Settings."
+
+msgid "Plein écran sur le moniteur principal"
+msgstr "Full screen on the primary monitor"
+
+msgid "Borderlands 2 · retenir la souris (libérer avec Super + Maj + F11)"
+msgstr "Borderlands 2 · keep pointer inside (release with Super + Shift + F11)"
+
+msgid "Fenêtres et jeux sur ce poste"
+msgstr "Windows and games on this computer"
+
+msgid "Actions ponctuelles. Les marges et Smart Gaps restent inchangés."
+msgstr "One-time actions. Gaps and Smart Gaps remain unchanged."
+
+msgid "Ajuster Codex à l’écran virtuel"
+msgstr "Fit Codex to the virtual monitor"
+
+msgid "Une seule fenêtre Codex XWayland. Autorise une taille minimale de 580 × 580 jusqu’à sa fermeture."
+msgstr "One Codex XWayland window only. Allow a minimum size of 580 × 580 until it closes."
+
+msgid "O-Tiling · laisser flotter Borderlands 2"
+msgstr "O-Tiling · float Borderlands 2"
+
+msgid "Sauvegarde config.json et ajoute deux exceptions. Reconnectez la session pour les charger."
+msgstr "Back up config.json and add two exceptions. Sign in again to load them."
+
+msgid "Blur my Shell · exclure Borderlands 2"
+msgstr "Blur my Shell · exclude Borderlands 2"
+
+msgid "Ajoute la classe Steam 49520 et le titre DX9 aux exceptions du flou."
+msgstr "Add the Steam 49520 class and DX9 title to blur exceptions."
+
+msgid "Appliquer"
+msgstr "Apply"
+
+msgid "Exceptions déjà présentes."
+msgstr "Exceptions already present."
+
+msgid "Exceptions enregistrées. Reconnectez la session."
+msgstr "Exceptions saved. Sign in again."
+
+msgid "Exceptions enregistrées."
+msgstr "Exceptions saved."
+
+msgid "Le flou global est désactivé. Aucun changement."
+msgstr "Global blur is disabled. No changes made."
+
+msgid "Placement demandé. Vérifiez la fenêtre sur l’écran virtuel."
+msgstr "Placement requested. Check the window on the virtual monitor."
+
+msgid "Gardez une seule fenêtre Codex visible et non maximisée."
+msgstr "Keep one visible, unmaximized Codex window."
+
+msgid "Un seul écran virtuel de 1280 × 720 ou plus est nécessaire."
+msgstr "Requires a single virtual monitor of at least 1280 × 720."
+
+msgid "Action impossible. Vérifiez le compagnon et la configuration locale."
+msgstr "Action unavailable. Check the companion and local configuration."
+
+msgid "Prolonger jusqu’à la fermeture de Borderlands 2"
+msgstr "Extend until Borderlands 2 closes"
+
+msgid "Ouvrez une seule fenêtre de jeu DX9 avant de prolonger."
+msgstr "Open exactly one DX9 game window before extending."
+
+msgid "Fichier vidéo du jeu incompatible. Désactivez la synchronisation sur le poste de jeu."
+msgstr "Incompatible video settings file. Disable synchronization on the gaming computer."
+
+msgid "Synchroniser la résolution de Borderlands 2 sur ce poste"
+msgstr "Sync Borderlands 2 resolution on this computer"
+
+msgid "Pour les profils 720p et 1080p, sauvegarde WillowEngine.ini avant la première modification. À activer sur le PC de jeu."
+msgstr "For the 720p and 1080p profiles, back up WillowEngine.ini before the first change. Enable on the gaming computer."

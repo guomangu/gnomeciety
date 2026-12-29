@@ -36,7 +36,7 @@ check(!trial.matches(active), 'connector reused');
 
     def test_temporary_calls_and_fallbacks(self):
         self.simulate(MODEL + """
-for (const kind of ['manual','expiry','changed','stale','fail','disable','late','reject','timeout']) {
+for (const kind of ['game','manual','expiry','changed','stale','fail','disable','late','reject','timeout']) {
     const menu = Object.create(Screens.prototype);
     let current = mixed(), cancelled = false, clock = 1, timed = null, learned = 0;
     const methods = [];
@@ -72,10 +72,18 @@ for (const kind of ['manual','expiry','changed','stale','fail','disable','late',
         }
     };
     await menu.beginTrial(mixed(), call);
-    if (['manual','expiry','changed'].includes(kind)) {
+    if (['game','manual','expiry','changed'].includes(kind)) {
         check(timed && menu.trial && !learned, 'memory or timer');
         if (kind === 'changed') current[2][1][1] += 30;
-        if (kind === 'expiry') {
+        if (kind === 'game') {
+            let onClose;
+            const win = {connect: (name, cb) => {onClose = cb; return 42;},
+                         disconnect: id => {check(id === 42, 'hold id'); onClose = null;}};
+            check(menu.holdForGame(win, call) && !timed && menu.trial, 'hold');
+            check(!menu.holdForGame(win, call), 'duplicate');
+            await onClose();
+            check(!onClose, 'stale signal');
+        } else if (kind === 'expiry') {
             const fn = timed;
             timed = null;
             fn();

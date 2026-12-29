@@ -66,10 +66,11 @@ class Action {
 }
 const PopupMenu = {PopupSwitchMenuItem: Action};
 const items = [];
-let value = 60, video = true;
+let value = 60, video = true, pointer = false, changed;
 gameOptions({addMenuItem:x=>items.push(x)}, {
     get_uint:()=>value, set_uint:(k,v)=>{value=v;return true},
-    get_boolean:()=>video, set_boolean:(k,v)=>video=v,
+    get_boolean:k=>k==="game-video"?video:pointer, set_boolean:(k,v)=>{if(k==="game-video")video=v;else pointer=v;},
+    connect:(k,cb)=>{changed=cb;return 1;},disconnect:()=>{changed=null;},
 }, Action);
 for (const expected of [90,120,60]) {
     items[0].activate();
@@ -77,6 +78,10 @@ for (const expected of [90,120,60]) {
 }
 items[1].toggled(null, false);
 if (video) throw Error('toggle');
+items[2].toggled(null,true);
+if (!pointer || video) throw Error("pointer toggle");
+items[2].setToggleState=v=>{if(v)throw Error("release");};
+pointer=false;changed();items[2].destroy();if(changed)throw Error("signal");
 """
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "check.js"

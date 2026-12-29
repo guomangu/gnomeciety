@@ -18,6 +18,14 @@ export function gameOptions(menu, settings, Action) {
     const video = new PopupMenu.PopupSwitchMenuItem(_('Jeu · vidéo H.264'), settings.get_boolean('game-video'));
     video.connect('toggled', (_row, enabled) => settings.set_boolean('game-video', enabled));
     menu.addMenuItem(video);
+    const pointer = new PopupMenu.PopupSwitchMenuItem(
+        _('Borderlands 2 · retenir la souris (libérer avec Super + Maj + F11)'),
+        settings.get_boolean('game-pointer'));
+    pointer.connect('toggled', (_row, enabled) => settings.set_boolean('game-pointer', enabled));
+    const signal = settings.connect('changed::game-pointer', () =>
+        pointer.setToggleState(settings.get_boolean('game-pointer')));
+    pointer.connect('destroy', () => settings.disconnect(signal));
+    menu.addMenuItem(pointer);
 }
 
 export function measureLink(id, token) {

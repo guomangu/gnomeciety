@@ -144,3 +144,7 @@ Les suites `test_window_recovery.py` et `test_imported_windows.py` couvrent auss
 `test_panel_trial.py` simule les changements temporaires de Mutter, l’expiration, une réponse tardive, la désactivation, les changements de topologie et la suspension de la mémorisation. Rejouer avec `python3 -B -m unittest discover -s tests -p test_panel_trial.py`.
 
 `test_menu.py` vérifie les deux cibles du jeu, le retrait de `game.modes`, les avertissements et la reprise du focus sur une fenêtre réduite sans lancement. `test_steam_launch.py` couvre les cibles `game-720p` et `game-1080p`, le refus des pairs anciens et la protection d’une partie détectée avant émission du ticket et avant fermeture de Steam.
+
+Les tests de placement simulent aussi le maintien jusqu’à la fermeture DX9. `test_game_pointer.py` couvre les quatre barrières et leur retrait, `test_window_tools.py` la conservation des réglages locaux, `test_game_display.py` la sauvegarde et le périmètre de la synchronisation Proton. Compléter avec le contrôle matériel de docs/ASSISTANT.md.
+
+`make check-ui` charge les préférences compilées dans une session graphique. Le test attend la promesse de chargement sans boucle principale imbriquée pour laisser GJS traiter les réponses du compagnon.

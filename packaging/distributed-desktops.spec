@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.7
+Version: 0.12.8
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -13,6 +13,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.8-1
+- Profils de jeu, protection du pointeur et essai temporaire sans dalle interne
+
 * Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.7-1
 - Ajustement au dépôt et diagnostic du lancement Steam 49520
 

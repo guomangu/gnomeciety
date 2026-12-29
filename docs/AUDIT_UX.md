@@ -1,6 +1,15 @@
-# Audit des parcours GNOME · 0.12.7
+# Audit des parcours GNOME · 0.12.8
 
-## Validation du 29 décembre 2026
+## Validation Dell et Acer du 29 décembre 2026
+
+Le test matériel a utilisé les RPM 0.12.6 avec des commandes équivalentes aux nouveaux profils. Le démarrage direct en plein écran sans la dalle interne, avec 1920 × 1080 dans le moteur et la fenêtre, a donné une image complète confirmée sur le Dell externe. Après réactivation à 250 %, le jeu pouvait rester stable au repos puis passer à 3840 × 2400 à la reprise du focus. Avec les deux sorties à 100 %, la sortie du plein écran a donné 1863 × 1048 avec un débordement, un aller-retour bref puis 46,5 secondes stables. La topologie et l’échelle ont changé ensemble, ce test ne permet pas d’isoler une cause unique.
+
+Dans GNOME 51.2 isolé, une fenêtre GTK 800 × 600 au titre DX9 en (560,256) a reçu quatre barrières. Les mouvements relatifs ont été bornés à x=560…1359 et y=256…855. Après Super + Maj + F11, zéro barrière et passage à x=2360 sur l’autre écran. Vérifier en partie réelle après installation sur les deux postes. L’émulation ne valide pas les mouvements relatifs de caméra sous Proton.
+
+Sur Meta-0 en 1366 × 768, O-Tiling avec marges de 60 pixels et Smart Gaps désactivé a partagé Codex en 603 × 648 puis rétabli 1246 × 648 après retrait des fenêtres de test. La réduction ponctuelle de la taille minimale ne garantit pas que toutes les vues internes de Codex restent utilisables.
+
+
+## Essais antérieurs de la version 0.12.7
 
 Le diagnostic initial est conservé au commit a584f0a. Les deux RPM actifs pendant les essais étaient en 0.12.6. La commande corrigée a été reproduite directement dans la session Steam Waypipe sur Acer. Le placement corrigé a été testé dans une session GNOME 51.2 isolée. La recette intégrée après installation des deux RPM reste à faire.
 

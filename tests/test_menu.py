@@ -29,6 +29,21 @@ results.find('Afficher le jeu et lui rendre le focus souris').activate();
 check(!launches && focused === game && !game.minimized, 'game not restored');
 """)
 
+    def test_fullscreen_moves_only_selected_game(self):
+        setup = LAUNCH.split("check(results.find('Waypipe")[0]
+        self.run_menu(SCENARIO + """
+let activated=false, monitor=2, fullscreen=false;
+const game = {get_title:()=> 'Borderlands 2 (32-bit, DX9)',get_monitor:()=>monitor,
+    move_to_monitor:i=>monitor=i, is_fullscreen:()=>fullscreen, make_fullscreen:()=>fullscreen=true};
+Main.layoutManager = {primaryIndex:0};
+Main.activateWindow = win => activated = win === game;
+shell.button.menu.close = () => {};
+""" + setup.replace("shell.gameWindows = () => [];", "shell.gameWindows = () => [game];")
+           .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
+results.find('Plein écran sur le moniteur principal').activate();
+check(activated && monitor===0 && fullscreen && !launches, 'not moved to primary');
+""")
+
     def test_search_only_shows_prompt(self):
         self.run_menu(SCENARIO + """
 shell.reveal = ['acer', 'session', 'w1'];
@@ -267,6 +282,7 @@ function gameOptions() {}
 function measureLink() {}
 const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATING:8};
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
+class GamePointer {destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}

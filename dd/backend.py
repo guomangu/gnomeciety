@@ -365,7 +365,7 @@ def _start_waypipe(args, *, slot=None):
                 block = tail + data
                 tail = block[-64:]
                 for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
-                              'APP_ALREADY_RUNNING', 'GAME_ALREADY_RUNNING', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
+                              'APP_ALREADY_RUNNING', 'GAME_ALREADY_RUNNING', 'GAME_CONFIG_INVALID', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
                               'STEAM_MISSING', 'PROFILE_CHANGED'):
                     if error.encode() in block:
                         reason = error
@@ -532,5 +532,7 @@ def redeem(ticket):
         raise ValueError('APP_ALREADY_RUNNING')
     if shortcut:
         from .steam_events import mark_launch
+        from . import game_display
+        game_display.apply(q.get('game_mode'))
         mark_launch()
     return sp.call(cmd, env=env, cwd=cwd)
