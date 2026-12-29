@@ -140,3 +140,7 @@ Les tests `test_steam_probe.py` et `test_steam_events.py` distinguent auxiliaire
 Les tests GJS test_recovery_geometry et test_window_recovery rejouent les limites logiques du bureau étendu, puis les signaux et délais avec une boucle simulée. Vérifier aussi les boutons natifs dans une session GNOME.
 
 Les suites `test_window_recovery.py` et `test_imported_windows.py` couvrent aussi l’exclusion du jeu DX9. `test_steam_events.py` distingue une décision Cloud en attente d’une action déjà poursuivie.
+
+`test_panel_trial.py` simule les changements temporaires de Mutter, l’expiration, une réponse tardive, la désactivation, les changements de topologie et la suspension de la mémorisation. Rejouer avec `python3 -B -m unittest discover -s tests -p test_panel_trial.py`.
+
+`test_menu.py` vérifie les deux cibles du jeu, le retrait de `game.modes`, les avertissements et la reprise du focus sur une fenêtre réduite sans lancement. `test_steam_launch.py` couvre les cibles `game-720p` et `game-1080p`, le refus des pairs anciens et la protection d’une partie détectée avant émission du ticket et avant fermeture de Steam.
