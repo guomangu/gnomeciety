@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T00:18:02+01:00_
+_Dernière mise à jour : 2026-12-30T00:27:16+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,5 +12,7 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Dell chargé en 0.12.14. Reprendre après mise à jour 0.12.16 et reconnexion pour vérifier le déplacement physique entre sorties et le focus à 250 %.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-29T23:39:54+01:00)
   - Contrôle ZIP sans marqueurs de recette réussi. Reprendre avec licence compatible, UUID et identité D-Bus contrôlés, URL de support et distribution autonome du compagnon. Voir docs/PUBLICATION.md.
-- [ ] **Capture au clic, libération Super et réglages du jeu** (`IN_PROGRESS` — 2026-12-30T00:18:02+01:00)
-  - 0.12.16 reconnait KWin mais pointeur libre. Résoudre la capture et le placement sur une seule sortie, surveiller les passages au noir.
+- [-] **Capture au clic, libération Super et réglages du jeu** (`BLOCKED` — 2026-12-30T00:27:16+01:00)
+  - 0.12.17 testée sur 3 écrans imbriqués et SDL avec sous-surface. Reprendre caméra et Super après installation sur le Dell. Reste le débordement interne X11.
+- [ ] **Adapter le jeu distant à la taille logique de la sortie isolée** (`IN_PROGRESS` — 2026-12-30T00:27:16+01:00)
+  - Prévenir l’accumulation du facteur 2,5 côté Xwayland en mode compatibilité.
