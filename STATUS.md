@@ -6,7 +6,7 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 340 tests Python, 6 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 341 tests Python, 6 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
 - [Essais GNOME isolés et lancement Waypipe sur Acer](docs/AUDIT_UX.md). Plein écran isolé validé sur le Dell 0.12.10, capture au clic depuis la 0.12.13, rotation et transfert inter-écrans à vérifier en partie.
 - `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.15*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
