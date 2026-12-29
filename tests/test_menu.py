@@ -8,6 +8,22 @@ import unittest
 
 
 class MenuTests(unittest.TestCase):
+    def test_isolated_resize_cannot_authorize_pointer_or_game_action(self):
+        self.run_menu(SCENARIO + """
+const probes = [], answers = [];
+Gio.DBusCallFlags = {NO_AUTO_START:1};
+Gio.DBus.session.call = (_bus, _path, _iface, method, arg, _type, flags, _ms, token, reply) => {
+    probes.push(method);
+    check(flags === 1 && token === shell.cancel && arg.deepUnpack()[0] === 801, 'bad attestation');
+    reply({call_finish:()=>new GLib.Variant('(b)', [method === 'IsIsolatedClient'])}, {});
+};
+shell.isolatedScale.identify(801, value=>answers.push(value));
+shell.isolatedPointer.identify(801, value=>answers.push(value));
+shell.identifyIsolatedGame(801, value=>answers.push(value));
+check(probes.join() === 'IsIsolatedClient,IsIsolatedGameClient,IsIsolatedGameClient', 'wrong scope '+probes);
+check(answers.join() === 'true,false,false', 'access leaked from resize '+answers);
+""")
+
     def test_show_game_without_launch(self):
         setup = LAUNCH_SETUP
         self.run_menu(SCENARIO + """
@@ -400,8 +416,8 @@ function measureLink() {}
 const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATING:8};
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class GamePointer {sync(){} destroy(){}}
-class IsolatedPointer {destroy(){}}
-class IsolatedScale {destroy(){}}
+class IsolatedPointer {constructor(_settings, identify){this.identify = identify;} destroy(){}}
+class IsolatedScale {constructor(identify){this.identify = identify;} destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}

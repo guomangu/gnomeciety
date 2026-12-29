@@ -198,7 +198,7 @@ class IsolationTransport(unittest.TestCase):
         with (patch.dict(os.environ, self.env), patch.object(backend.sp, "Popen", return_value=child) as start,
               patch.object(game_isolation, "channel"), patch.object(game_isolation, "deliver") as deliver):
             backend._start_waypipe(args, slot=slot, isolated="app")
-        slot.attach.assert_called_once_with(child, isolated=False)
+        slot.attach.assert_called_once_with(child, isolated="app")
         cmd = start.call_args.args[0]
         self.assertEqual(cmd[:3], ["dbus-run-session", "--", "/usr/bin/kwin_wayland"])
         self.assertEqual(cmd[cmd.index("--output-count") + 1], "1")
@@ -206,15 +206,16 @@ class IsolationTransport(unittest.TestCase):
         self.assertFalse({"--width", "--height", "--scale"}.intersection(cmd))
         self.assertNotIn(args[-1], repr(cmd))
         self.assertEqual(deliver.call_args.args[1:], (child.pid, args))
-        self.assertIsNone(deliver.call_args.kwargs.get("attest"))
+        self.assertIs(deliver.call_args.kwargs["attest"], slot.attest_helper)
 
-    def test_only_game_passes_attestation_callback(self):
+    def test_game_keeps_distinct_attestation_scope(self):
         child = Mock(pid=123, stderr=io.BytesIO())
         slot = Mock()
         slot.wait.return_value = 0
         with (patch.dict(os.environ, self.env), patch.object(backend.sp, "Popen", return_value=child),
               patch.object(game_isolation, "channel"), patch.object(game_isolation, "deliver") as deliver):
             backend._start_waypipe(self.args, slot=slot, isolated=True)
+        slot.attach.assert_called_once_with(child, isolated=True)
         self.assertIs(deliver.call_args.kwargs["attest"], slot.attest_helper)
 
     def test_compatibility_uses_fullscreen_without_inherited_hud(self):

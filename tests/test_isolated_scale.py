@@ -1,4 +1,4 @@
-"""Exercise monitor transitions in GJS with a clock and an authenticated game stub."""
+"""Exercise monitor transitions in GJS with a clock and an authenticated nested compositor stub."""
 from pathlib import Path
 import subprocess
 import unittest
@@ -60,9 +60,23 @@ advance(1000);
 check(fullscreen && monitor === 2 && !timers.size, 'new destination was overridden');
 """)
 
-    def test_no_refresh_on_hover_same_scale_or_rapid_round_trip(self):
+    def test_same_scale_different_resolutions_both_directions(self):
         self.run_case("""
 let probes = 0;
+start((pid, done) => { probes++; done(pid === 301); });
+transfer(2); // 1920x1080 → 1366x768
+advance(1200);
+check(changes.join() === 'leave2,enter2', 'stale larger resolution');
+transfer(0);
+advance(1200);
+check(changes.join() === 'leave2,enter2,leave0,enter0', 'stale smaller resolution');
+check(probes === 2 && fullscreen && !timers.size, 'unexpected cycle or ownership checks');
+""")
+
+    def test_no_refresh_on_hover_identical_geometry_or_rapid_round_trip(self):
+        self.run_case("""
+let probes = 0;
+Main.layoutManager.monitors[2] = {...Main.layoutManager.monitors[0], x:1920};
 start((_pid, done) => { probes++; done(true); });
 display.emit('notify::focus-window');
 display.emit('pointer-motion');
@@ -75,6 +89,49 @@ advance(100);
 transfer(2);
 advance(1000);
 check(!changes.length && !probes && !timers.size, 'unnecessary fullscreen transition');
+""")
+
+    def test_mode_change_on_current_monitor_only(self):
+        self.run_case("""
+const layout = Main.layoutManager;
+start();
+layout.monitors[2].width = 1280;
+layout.emit('monitors-changed');
+advance(1200);
+check(!changes.length, 'reacted to a different display');
+for (const property of ['width', 'height', 'geometry_scale']) {
+    const before = changes.length;
+    layout.monitors[0][property] = {width:1600, height:900, geometry_scale:1.25}[property];
+    layout.emit('monitors-changed');
+    advance(100);
+    layout.emit('monitors-changed');
+    advance(1200);
+    check(changes.slice(before).join() === 'leave0,enter0', 'wrong cycle on '+property);
+    layout.monitors = layout.monitors.map(m => ({...m}));
+    layout.emit('monitors-changed');
+    advance(1200);
+    check(changes.length === before+2 && !timers.size, 'loop on '+property);
+}
+""")
+
+    def test_mode_change_during_drag_and_rejected_owner(self):
+        self.run_case("""
+const layout = Main.layoutManager;
+let allow = false;
+start((_pid, done) => done(allow));
+layout.monitors[0].width = 1600;
+layout.emit('monitors-changed');
+advance(1200);
+check(!changes.length, 'unauthenticated resize');
+allow = true;
+display.emit('grab-op-begin', win, Meta.GrabOp.MOVING);
+layout.monitors[0].height = 900;
+layout.emit('monitors-changed');
+advance(1200);
+check(!changes.length, 'resize during drag');
+display.emit('grab-op-end', win, Meta.GrabOp.MOVING);
+advance(1200);
+check(changes.join() === 'leave0,enter0' && !timers.size, 'missed final dimensions');
 """)
 
     def test_overview_defers_and_disable_restores_fullscreen(self):
