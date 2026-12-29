@@ -1,7 +1,7 @@
-# Ordinateurs pour GNOME 51 · 0.12.10 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.11 expérimentale
 [Plein écran de Borderlands 2 sur un seul moniteur et ajustement de Codex](docs/ASSISTANT.md#plein-écran-sur-un-seul-moniteur)
 
-[Profils de jeu, souris et écrans à échelles différentes](docs/ASSISTANT.md#profils-01210-et-souris)
+[Profils de jeu, souris et écrans à échelles différentes](docs/ASSISTANT.md#profils-01211-et-souris)
 
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
 [Bureau étendu et fenêtres hors écran](docs/ASSISTANT.md#bureau-étendu-et-fenêtres-hors-écran)
@@ -9,7 +9,7 @@
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.10](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.11](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 

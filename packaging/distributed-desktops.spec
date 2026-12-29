@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.10
+Version: 0.12.11
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -15,6 +15,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.11-1
+- Clarifier le plein écran isolé et ajuster les fenêtres flottantes après dépôt
+
 * Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.10-1
 - Sortie Wayland imbriquée facultative pour le jeu et retrait du découpage
 
