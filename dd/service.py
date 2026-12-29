@@ -344,7 +344,7 @@ class Manager:
                         rights.append("game.modes")
                         rights.extend(backend.steam_launch.PROFILE_HINTS)
                         if game_isolation.available(require_xwls=False):
-                            rights.append("app.isolated")
+                            rights.extend(("app.isolated", "app.safe"))
                         if game_isolation.available():
                             rights.append("game.isolated")
                     rows.append((host, config["name"], self.states.get(host, "unknown"),

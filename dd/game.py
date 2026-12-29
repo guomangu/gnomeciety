@@ -1,4 +1,4 @@
-"""Game-only frame pacing and Waypipe video negotiation."""
+"""Launch environment, game frame pacing and Waypipe video negotiation."""
 import re
 import shutil
 import subprocess
@@ -48,10 +48,38 @@ def video_args(request, reply):
     return []
 
 
+_HUD_KEYS = ("MANGOHUD", "MANGOHUD_NEXT", "MANGOHUD_CONFIG", "MANGOHUD_CONFIGFILE", "MANGOHUD_PRESETSFILE")
+
+
+def isolation_env_args() -> list[str]:
+    # Fixed arguments only, including when redeem runs on an older host.
+    return ["env", *(part for key in _HUD_KEYS for part in ("-u", key)), "DISABLE_MANGOHUD=1"]
+
+
+def disable_mangohud(env: dict[str, str]) -> None:
+    for key in _HUD_KEYS:
+        env.pop(key, None)
+    env["DISABLE_MANGOHUD"] = "1"
+    # Preserve unrelated preloads and layers, including graphics drivers.
+    for key, separator, pattern in (
+        ("LD_PRELOAD", r"[: ]+", r"(?:.*/)?libMangoHud(?:_opengl|_dlsym|_next)?\.so(?:\.\d+)*"),
+        ("VK_INSTANCE_LAYERS", ":", r"VK_LAYER_MANGOHUD_overlay(?:_x86(?:_64)?)?"),
+    ):
+        if key not in env:
+            continue
+        parts = re.split(separator, env[key])
+        keep = [part for part in parts if not re.fullmatch(pattern, part, re.I)]
+        if len(keep) != len(parts):
+            if any(keep):
+                env[key] = ":".join(keep)
+            else:
+                env.pop(key)
+
+
 def limit(request, command, env):
-    if request.get("without_mangohud") is True:
-        env.pop("MANGOHUD", None)
-        env.pop("MANGOHUD_CONFIG", None)
+    plain = request.get("without_mangohud") is True or env.get("DISABLE_MANGOHUD") == "1"
+    if plain:
+        disable_mangohud(env)
     fps = request.get("game_fps")
     if not is_game(request["app"]) or fps not in RATES:
         return command
@@ -60,7 +88,7 @@ def limit(request, command, env):
     overrides = [f"{key}.maxFrameRate = {fps}" for key in ("dxgi", "d3d9", "dxvk")]
     env["DXVK_CONFIG"] = "; ".join(filter(None, [env.get("DXVK_CONFIG"), *overrides]))
     # Avoid injecting libraries by hand. The local wrapper handles OpenGL and Vulkan.
-    if request.get("without_mangohud") is True:
+    if plain:
         return command
     wrapper = shutil.which("mangohud")
     if wrapper:

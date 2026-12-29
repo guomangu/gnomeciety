@@ -521,7 +521,10 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             if (request['app'] == 'steam.desktop' or
                     (request.get('allow_xwls') and response.get('use_xwls') is True)):
                 cmd.append('--xwls')
-            cmd.extend(['ssh', *_ssh(h, True, op), 'distributed-desktops', 'redeem', ticket])
+            cmd.extend(['ssh', *_ssh(h, True, op)])
+            if isolated:
+                cmd.extend(game.isolation_env_args())
+            cmd.extend(['distributed-desktops', 'redeem', ticket])
             if isolated:
                 if not application and (not request.get('allow_xwls') or response.get('use_xwls') is not True):
                     raise ValueError('GAME_XWAYLAND_MISSING')
