@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T23:13:07+01:00_
+_Dernière mise à jour : 2026-12-29T23:23:10+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -14,3 +14,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
 - [-] **Caméra et mouvements relatifs en plein écran isolé** (`BLOCKED` — 2026-12-29T23:13:07+01:00)
   - Aide Ctrl droit et distinction mode direct intégrées et testées en 0.12.12. Banc sans GPU ne donnant aucun focus à KWin. Reprendre avec le résultat de l’essai en partie après Ctrl droit sur le Dell, disponible dès 0.12.11.
+- [ ] **Capture au clic, libération Super et réglages du jeu** (`IN_PROGRESS` — 2026-12-29T23:23:10+01:00)
+  - Capture automatique ciblée KWin, PhysX bas et réduction de sensibilité sur l’Acer
