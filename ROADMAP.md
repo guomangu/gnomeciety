@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T01:44:19+01:00_
+_Dernière mise à jour : 2026-12-29T02:10:03+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - RPM 0.12.7 construit. Élévation locale indisponible, session de jeu à préserver. Après installation sur les deux postes et reconnexion, retester le lancement depuis le menu et le placement RDP avec O-Tiling.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Intégration des profils jeu et écrans mixtes 0.12.8** (`IN_PROGRESS` — 2026-12-29T02:10:03+01:00)
+  - Modes 49520, test temporaire réversible de la dalle, ajustement Codex, exceptions ciblées sans Smart Gaps.
