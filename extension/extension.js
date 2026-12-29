@@ -250,7 +250,7 @@ export default class Computers extends Extension {
         this.gamePointer = new GamePointer(this.settings, win => this.matchesGame(win));
         this.isolatedPointer = new IsolatedPointer(this.settings,
             (pid, done) => this.identifyIsolatedGame(pid, done));
-        this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedGame(pid, done),
+        this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedClient(pid, done),
             () => Boolean(this.restoreRequest));
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
@@ -624,15 +624,25 @@ export default class Computers extends Extension {
     }
 
     identifyIsolatedGame(pid, done) {
+        this.identifyIsolatedClient(pid, done, true);
+    }
+
+    identifyIsolatedClient(pid, done, gameOnly = false) {
         const token = this.cancel;
-        Gio.DBus.session.call(bus, path, iface, 'IsIsolatedGameClient',
+        const method = gameOnly ? 'IsIsolatedGameClient' : 'IsIsolatedClient';
+        Gio.DBus.session.call(bus, path, iface, method,
             new GLib.Variant('(u)', [pid]), new GLib.VariantType('(b)'),
             Gio.DBusCallFlags.NO_AUTO_START, 1500, token, (conn, result) => {
                 let owned = false;
                 try {
                     [owned] = conn.call_finish(result).deepUnpack();
-                } catch {
-                    // A missing or older companion never authorizes an action.
+                } catch (error) {
+                    // Earlier companions can only attest isolated games.
+                    if (!gameOnly && this.cancel === token && !token.is_cancelled() &&
+                        error.matches?.(Gio.DBusError, Gio.DBusError.UNKNOWN_METHOD)) {
+                        this.identifyIsolatedGame(pid, done);
+                        return;
+                    }
                 }
                 done(owned === true && this.cancel === token && !token.is_cancelled());
             });
