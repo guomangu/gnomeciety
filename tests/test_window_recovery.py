@@ -23,15 +23,42 @@ emit('grab-op-begin', win);
 emit('map', {meta_window:win});
 flush();
 check(!moves.length, 'interrupted drag');
-emit('grab-op-end', win);
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
 check(!moves.length, 'no delay');
 flush();
 check(JSON.stringify(moves) === '[[false,1920,344,1246,736]]', 'capture not fixed');
 check(!timers.size, 'feedback loop');
-emit('grab-op-end', win);
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
 frame = {x:1920,y:350,width:850,height:500};
 flush();
 check(moves.length === 1, 'fought tiler');
+""")
+
+    def test_virtual_transfer(self):
+        self.run_case("""
+frame = {x:1950,y:400,width:1200,height:900};
+function drop(from, to, op = Meta.GrabOp.MOVING) {
+    monitor = from;
+    emit('grab-op-begin', win, op);
+    monitor = to;
+    emit('grab-op-end', win, op);
+    flush();
+}
+drop(0, 1, Meta.GrabOp.RESIZING_N);
+drop(1, 1);
+win.get_tile_match = () => win;
+drop(0, 1);
+win.get_tile_match = () => null;
+win.get_min_size = () => [true,500,800];
+drop(0, 1);
+check(!moves.length, 'resize, same monitor, tiling or excessive minimum');
+win.get_min_size = () => [true,500,500];
+drop(0, 1, Meta.GrabOp.KEYBOARD_MOVING);
+check(JSON.stringify(moves) === '[[false,1950,344,1200,736]]', 'virtual transfer');
+check(!timers.size, 'repeated configure');
+frame = {x:20,y:400,width:1200,height:900};
+drop(1, 0);
+check(moves.length === 1, 'physical return changed');
 """)
 
     def test_pending_changes(self):
@@ -41,15 +68,15 @@ check(timers.size === 1, 'repeated schedule');
 enabled = false;
 flush();
 enabled = true;
-emit('grab-op-end', win);
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
 live = [];
 flush();
 live = [win];
-emit('grab-op-end', win);
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
 monitors[1].y++;
 flush();
 monitors[1].y--;
-emit('grab-op-end', win);
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
 guard.clear();
 flush();
 check(!moves.length && !signals.size && !timers.size, 'stale correction');
@@ -81,13 +108,14 @@ const emit = (name,...args) => signals.get(name)(null,...args);
 const GLib = {Source:{remove:id=>timers.delete(id)},timeout_add:(_p,_ms,fn)=>{
     timers.set(++serial,fn);return serial;}};
 function flush(){for(const [id,fn] of [...timers]){timers.delete(id);fn();}}
-const Meta = {WindowType:{NORMAL:0},TabList:{NORMAL:0}};
+const Meta = {GrabOp:{MOVING:1,MOVING_UNCONSTRAINED:1025,KEYBOARD_MOVING:257,RESIZING_N:32769},WindowType:{NORMAL:0},TabList:{NORMAL:0}};
 const monitors = [{index:0,x:0,y:0,width:1920,height:1080},
     {index:1,x:1920,y:312,width:1366,height:768}];
 const outputs = monitors.map(m=>({...m,names:[m.index?'Meta-0':'DP-6'],virtual:m.index===1}));
 const Main = {layoutManager:{monitors},overview:emitter};
 let frame = {x:1486,y:216,width:1246,height:788};
-const win = {get_window_type:()=>0,get_frame_rect:()=>frame,get_transient_for:()=>null,
+let monitor = 0;
+const win = {get_monitor:()=>monitor,get_min_size:()=>[false,0,0],get_window_type:()=>0,get_frame_rect:()=>frame,get_transient_for:()=>null,
     is_skip_taskbar:()=>false,is_fullscreen:()=>false,get_maximize_flags:()=>0,
     get_tile_match:()=>null,allows_move:()=>true,allows_resize:()=>true,
     get_work_area_for_monitor:i=>i?{x:1920,y:344,width:1366,height:736}:monitors[0],

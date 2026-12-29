@@ -25,6 +25,23 @@ check(recover(frame, screens, 0)?.index === 0, 'explicit target ignored');
 check(recover(frame, screens, 99)?.index === 1, 'invalid target');
 """)
 
+    def test_drop_fits_work_area_without_distorting_other_axis(self):
+        self.check_geometry("""
+for (const y of [301,312,400]) {
+    const tall = {x:1950,y,width:1200,height:900};
+    check(recover(tall, screens) === null, 'unrequested fit');
+    const fixed = recover(tall, screens, 1);
+    check(fixed?.y === 344 && fixed.height === 736 && fixed.x === 1950 && fixed.width === 1200,
+          'panel or bottom edge');
+    check(recover(fixed, screens, 1) === null, 'second configure');
+}
+const wide = recover({x:1950,y:400,width:1450,height:500}, screens, 1);
+check(wide?.x === 1920 && wide.width === 1366 && wide.height === 500, 'right edge');
+const low = recover({x:1950,y:700,width:800,height:500}, screens, 1);
+check(low?.y === 580 && low.height === 500, 'move without shrink');
+check(recover({...frame, y: 400, height: 600}, screens, 1) === null, 'intentional span');
+""")
+
     def test_virtual_left_and_negative_coordinates(self):
         self.check_geometry("""
 const left = {...remote, x: -1366, area: {...remote.area, x: -1366}};
