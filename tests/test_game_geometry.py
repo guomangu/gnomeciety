@@ -131,3 +131,70 @@ class GameIdentity(unittest.TestCase):
         for name in ("steam", "Launcher.exe", "Borderlands2.ex2"):
             (proc / "comm").write_text(name + "\n")
             self.assertFalse(valid())
+
+
+class RenderingChild(unittest.TestCase):
+    output = (1920, 1080)
+    parent = (42, 123, *output)
+    child = (73, 123, 4800, 2700)
+
+    def setUp(self):
+        self.x = game_geometry.X11.__new__(game_geometry.X11)
+        self.x.d, self.x.lib, self.x.root = 77, Mock(), 1
+        self.x.frame = Mock(return_value=self.parent)
+        self.x.children = Mock(return_value=(73,))
+        self.x.child_geometry = Mock(return_value=(0, 0, 4800, 2700))
+        self.x.prop = Mock(return_value=())
+        self.identity = self.enterContext(patch.object(game_geometry, "game_process", return_value=True))
+
+    def shrink(self):
+        return self.x.shrink(self.parent, self.output, ":2", "wayland-abc", child=self.child)
+
+    def test_shrink_single_oversized_rendering_child_not_parent(self):
+        self.assertEqual(self.x.oversized_child(self.parent, self.output), self.child)
+        for owner in ((), (123,)):
+            with self.subTest(owner=owner):
+                self.x.prop.return_value = owner
+                self.x.child_geometry.side_effect = [(0, 0, 4800, 2700), (0, 0, *self.output)]
+                self.assertTrue(self.shrink())
+                self.x.lib.XResizeWindow.assert_called_once()
+                _, xid, width, height = self.x.lib.XResizeWindow.call_args.args
+                self.assertEqual((xid.value, width, height), (73, 1920, 1080))
+                self.x.lib.reset_mock()
+
+    def test_lost_parentage_after_request_is_not_retried(self):
+        self.x.children.side_effect = [(73,), (74,)]
+        self.assertIs(self.shrink(), False)
+        self.x.lib.XResizeWindow.assert_called_once()
+
+    def test_ambiguous_or_lost_parentage(self):
+        for children in [(), (73, 74), (74,)]:
+            with self.subTest(children=children):
+                self.x.children.return_value = children
+                if len(children) != 1:
+                    self.assertIsNone(self.x.oversized_child(self.parent, self.output))
+                self.shrink()
+                self.x.lib.XResizeWindow.assert_not_called()
+
+    def test_reject_offset_or_small_child(self):
+        for rect in [None, (1, 0, 4800, 2700), (0, -1, 4800, 2700), (0, 0, 1920, 1080),
+                     (0, 0, 1280, 720), (0, 0, 4800, 720), (0, 0, 1280, 2700)]:
+            with self.subTest(rect=rect):
+                self.x.child_geometry.return_value = rect
+                self.assertIsNone(self.x.oversized_child(self.parent, self.output))
+                self.shrink()
+                self.x.lib.XResizeWindow.assert_not_called()
+
+    def test_recheck_parent_geometry_focus_and_child_owner(self):
+        self.assertIsNone(self.x.oversized_child(self.parent, (1366, 768)))
+        for frame in [None, (42, 123, 1536, 960), (43, 123, *self.output), (42, 456, *self.output)]:
+            with self.subTest(frame=frame):
+                self.x.frame.return_value = frame
+                self.shrink()
+        self.x.frame.return_value = self.parent
+        self.x.prop.return_value = (456,)
+        self.shrink()
+        self.x.prop.return_value = (123,)
+        self.identity.return_value = False
+        self.shrink()
+        self.x.lib.XResizeWindow.assert_not_called()
