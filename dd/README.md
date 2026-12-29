@@ -180,9 +180,11 @@ Une application prise en charge mais absente du catalogue de l’hôte
 donne `APP_NOT_FOUND`, sans création de ticket.
 
 Le client surveille la sortie initiale de Waypipe pendant trois secondes
-et ne retourne que des codes fixes. Un processus encore actif à cette
-échéance ne garantit pas l’apparition d’une fenêtre. Un échec ultérieur
-ne provoque aucune relance. Les tests de `test_waypipe.py` remplacent le
+ou 22 secondes pour une relance Steam. `START_REQUESTED` confirme la transmission
+sans garantir l’apparition d’une fenêtre. Après ce délai, une sortie en erreur
+de Waypipe produit dans le journal du service le message `Waypipe late failure`
+avec un code prédéfini, sauf arrêt demandé. Le client ne relance rien.
+Les tests de `test_waypipe.py` remplacent le
 transport, les processus et le catalogue par des doublures locales.
 
 Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu de la recherche. Le journal du service conserve seulement certains codes Waypipe prédéfinis, sans commande, cible, clé ni sortie SSH.
@@ -213,4 +215,6 @@ Pour le raccourci 49520, la cible Launch `restart-steam` demande une fermeture n
 
 La commande du jeu 49520 demande une fenêtre 1280 × 720 sans écrire de réglages Steam. Dans waypipe-check, borderlands_running est un indice basé sur le nom du processus du compte distant. Il peut manquer un exécutable renommé. Aucune donnée de fenêtre ou ligne de commande distante ne transite.
 
-`steam_probe.py` recherche l’exécutable, Launcher.exe et deux marqueurs Steam exacts dans les processus du compte. `steam_events.py` lit au plus les 128 derniers Kio par chemin du journal gameprocess_log pour les cinq dernières minutes. Seuls des booléens sont transmis. Le mode de comparaison sans MangoHud conserve les variables DXVK et VKD3D.
+`steam_probe.py` recherche l’exécutable, Launcher.exe et deux marqueurs Steam exacts dans les processus du compte. Pour les seuls processus marqués 49520, le nom de programme dans `argv[0]` complète la détection sous Wine. `game_helper` indique un processus marqué dont ni le jeu ni le lanceur ne sont reconnus. Un nom inconnu peut donc entrer dans cette catégorie. Seuls des booléens sont transmis. Une vérification partielle sans preuve positive donne `null` au client pour la sonde indéterminée.
+
+`steam_events.py` lit les 128 derniers Kio par chemin du journal gameprocess_log. Il retient les cinq dernières minutes, à partir de la seconde du dernier lancement demandé via le raccourci sur ce compte. Cette borne utilise la date du fichier vide `launch-49520` dans le répertoire privé des tickets de l’hôte du jeu. Si le fichier manque, seule la limite de cinq minutes s’applique. Un journal de suivi reconnu sans événement correspondant donne `false`, un journal inaccessible ou sans ligne de suivi reconnue donne `null`. La fin du suivi peut concerner un auxiliaire. Le mode de comparaison sans MangoHud conserve les variables DXVK et VKD3D.

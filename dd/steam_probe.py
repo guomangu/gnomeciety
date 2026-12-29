@@ -35,14 +35,27 @@ def _names(pid: Path) -> set[str]:
     return names
 
 
+def _program(pid: Path) -> str:
+    # Wine may rename the main thread and expose only its loader via exe.
+    # Check argv[0] alone on processes already carrying a game marker.
+    try:
+        with (pid / "cmdline").open("rb") as stream:
+            program, end, _ = stream.read(4096).partition(b"\0")
+    except OSError:
+        return ""
+    if not end:
+        return ""
+    return os.fsdecode(program).replace("\\", "/").rsplit("/", 1)[-1].casefold()
+
+
 def probe(root: Path = Path("/proc")) -> dict[str, bool]:
     uid = os.getuid()
     try:
         entries = list(Path(root).iterdir())
     except OSError:
         return {}
-    game = launcher = session = False
-    unknown = unknown_launcher = False
+    game = launcher = helper = session = False
+    unknown = unknown_launcher = unknown_helper = False
     observed = False
     for pid in entries:
         if not pid.name.isdecimal():
@@ -61,14 +74,18 @@ def probe(root: Path = Path("/proc")) -> dict[str, bool]:
         except OSError:
             continue
         names = _names(pid)
+        linked = _session(pid)
+        if linked is True:
+            names.add(_program(pid))
         if not names:
             continue
         observed = True
-        game |= bool(names & _GAME)
+        is_game = bool(names & _GAME)
+        game |= is_game
         is_launcher = "launcher.exe" in names
-        if session and not is_launcher:
-            continue
-        linked = _session(pid)
+        is_helper = not is_game and not is_launcher
+        helper |= is_helper and linked is True
+        unknown_helper |= is_helper and linked is None
         unknown |= linked is None
         unknown_launcher |= is_launcher and linked is None
         session |= linked is True
@@ -78,6 +95,8 @@ def probe(root: Path = Path("/proc")) -> dict[str, bool]:
     result = {"game-executable": game}
     if not unknown or session:
         result["game-session"] = session
+    if not unknown_helper or helper:
+        result["game-helper"] = helper
     if not unknown_launcher or launcher:
         result["game-launcher"] = launcher
     return result

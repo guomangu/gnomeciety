@@ -341,7 +341,7 @@ async def _exchange(args, q, sync=None):
 
 def _start_waypipe(args, *, slot=None):
     # Drain continuously so a verbose application cannot block on a full pipe.
-    # Retain only a bounded prefix during startup, never the full messages.
+    # Keep only a fixed error code between reads and a short overlap for split tokens.
     try:
         child = sp.Popen(args, stdin=sp.DEVNULL, stdout=sp.DEVNULL,
                          stderr=sp.PIPE, bufsize=0, start_new_session=True,
@@ -351,35 +351,46 @@ def _start_waypipe(args, *, slot=None):
     if slot is not None:
         slot.attach(child)
     wait = slot.wait if slot is not None else child.wait
-    prefix = bytearray()
-    finished = threading.Event()
+    reason = None
+    initial = 'WAYPIPE_START_FAILED'
 
     def drain():
+        nonlocal reason, initial
+        tail = b''
         with child.stderr as stream:
-            while data := stream.read(8192):
+            while data := stream.read(8192 - len(tail)):
                 if not isinstance(data, bytes):
                     break
-                if not finished.is_set() and len(prefix) < 8192:
-                    prefix.extend(data[:8192 - len(prefix)])
+                block = tail + data
+                tail = block[-64:]
+                for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
+                              'APP_ALREADY_RUNNING', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
+                              'STEAM_MISSING', 'PROFILE_CHANGED'):
+                    if error.encode() in block:
+                        reason = error
+                        break
+                if initial == 'WAYPIPE_START_FAILED':
+                    code = ssh_error(block)
+                    if code != 'HOST_OFFLINE':
+                        initial = code
+                del data, block
 
     reader = threading.Thread(target=drain, daemon=True)
     reader.start()
+
+    def watch_exit():
+        if wait() and getattr(slot, 'stop_requested', False) is not True:
+            reader.join(timeout=0.2)
+            print('Waypipe late failure:', reason or 'WAYPIPE_START_FAILED', file=sys.stderr, flush=True)
+
     try:
         result = wait(timeout=22 if getattr(slot, 'restart', False) else 3)
     except sp.TimeoutExpired:
-        threading.Thread(target=wait, daemon=True).start()
+        threading.Thread(target=watch_exit, daemon=True).start()
         return
-    else:
-        if result:
-            reader.join(timeout=0.2)
-            for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED', 'APP_ALREADY_RUNNING'):
-                if error.encode() in prefix:
-                    raise ValueError(error)
-            code = ssh_error(prefix)
-            raise ValueError('WAYPIPE_START_FAILED' if code == 'HOST_OFFLINE' else code)
-    finally:
-        finished.set()
-        prefix.clear()
+    if result:
+        reader.join(timeout=0.2)
+        raise ValueError(reason or initial)
 
 
 def _start(args, *, slot=None):
@@ -515,4 +526,7 @@ def redeem(ticket):
         steam_launch.request_exit()
     if (app == 'steam.desktop' or shortcut) and steam_launch.running() is not False:
         raise ValueError('APP_ALREADY_RUNNING')
+    if shortcut:
+        from .steam_events import mark_launch
+        mark_launch()
     return sp.call(cmd, env=env, cwd=cwd)
