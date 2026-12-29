@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T00:27:16+01:00_
+_Dernière mise à jour : 2026-12-30T00:33:20+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -14,5 +14,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Contrôle ZIP sans marqueurs de recette réussi. Reprendre avec licence compatible, UUID et identité D-Bus contrôlés, URL de support et distribution autonome du compagnon. Voir docs/PUBLICATION.md.
 - [-] **Capture au clic, libération Super et réglages du jeu** (`BLOCKED` — 2026-12-30T00:27:16+01:00)
   - 0.12.17 testée sur 3 écrans imbriqués et SDL avec sous-surface. Reprendre caméra et Super après installation sur le Dell. Reste le débordement interne X11.
-- [ ] **Adapter le jeu distant à la taille logique de la sortie isolée** (`IN_PROGRESS` — 2026-12-30T00:27:16+01:00)
-  - Prévenir l’accumulation du facteur 2,5 côté Xwayland en mode compatibilité.
+- [-] **Adapter le jeu distant à la taille logique de la sortie isolée** (`BLOCKED` — 2026-12-30T00:33:20+01:00)
+  - Correction enfant confirmée sur le jeu en intervention ponctuelle, 0.12.18 validée sur banc. Transfert Acer suspendu à la demande du joueur. Reprendre après validation souris Dell et accord de déploiement sur l’Acer.
