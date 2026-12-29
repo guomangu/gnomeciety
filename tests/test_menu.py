@@ -236,6 +236,70 @@ check(!results.find('Windows (Super)') && results.find(safe).action, 'title infe
                 with self.subTest(file=path.name):
                     self.assertIsNone(re.search(r"(?i)\b(?:acer|dell|codex)\b|borderlands|49520|/home/[^/]+/|192\.168\.250\.", path.read_text()))
 
+    def test_restore_only_verified_isolated_game_on_primary(self):
+        self.run_menu(SCENARIO + RESTORE + """
+restore();
+check(!changes.length && replies.size === 2, 'moved before identification');
+replies.get(802)(true);
+check(!changes.length, 'moved without ruling out a second game');
+replies.get(801)(false);
+tick(); tick();
+check(!delays.size, 'placement timer leaked');
+check(changes.sort().join() === ['802:activate','802:fullscreen','802:move:2','802:unminimize'].join(),
+      'wrong restoration: ' + changes);
+check(sent === 1, 'restoration sent a remote action');
+""")
+
+    def test_restore_ignores_old_action_and_refreshes_fullscreen_on_primary(self):
+        self.run_menu(SCENARIO + RESTORE + """
+restore();
+const old = new Map(replies);
+wins[2].move_to_monitor(2);
+wins[2].make_fullscreen();
+wins[2].minimized = false;
+changes.length = 0;
+restore();
+old.get(801)(true);
+old.get(802)(false);
+check(!changes.length, 'previous action moved an unrelated window');
+replies.get(801)(false);
+replies.get(802)(true);
+check(changes.join() === '802:activate', 'unnecessary move: ' + changes);
+tick();
+check(changes.at(-1) === '802:unfullscreen', 'no delayed refresh');
+tick();
+check(changes.at(-1) === '802:fullscreen' && delays.size === 0, 'fullscreen not restored');
+
+""")
+
+    def test_user_move_cancels_primary_refresh(self):
+        self.run_menu(SCENARIO + RESTORE + """
+restore();
+replies.get(801)(false);
+replies.get(802)(true);
+check(delays.size === 1 && wins[2].get_monitor() === 2, 'missing delayed action');
+wins[2].move_to_monitor(1);
+changes.length = 0;
+tick(); tick();
+check(!changes.length && !delays.size, 'fought a manual move');
+""")
+
+    def test_restore_denies_missing_ambiguous_or_stale_game(self):
+        for scenario in (
+            "replies.get(801)(false); replies.get(802)(false);",
+            "replies.get(801)(true); replies.get(802)(true);",
+            "wins.pop(); replies.get(801)(false); replies.get(802)(true);",
+            "wins[2].get_pid=()=>900; replies.get(801)(false); replies.get(802)(true);",
+            "shell.cancel = new Gio.Cancellable(); replies.get(801)(false); replies.get(802)(true);",
+            "Main.sessionMode.currentMode='unlock-dialog'; replies.get(801)(false); replies.get(802)(true);",
+            "Main.layoutManager.primaryIndex=-1; replies.get(801)(false); replies.get(802)(true);",
+        ):
+            with self.subTest(scenario=scenario):
+                self.run_menu(SCENARIO + RESTORE + "restore(); " + scenario + """
+tick(); tick();
+check(!changes.length, 'changed a window after invalidation: ' + changes);
+""")
+
     def test_isolated_pointer_hint_in_options(self):
         self.run_menu(SCENARIO + """
 const options = shell.button.menu.find('Options').menu;
@@ -320,6 +384,7 @@ const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATIN
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class GamePointer {sync(){} destroy(){}}
 class IsolatedPointer {destroy(){}}
+class IsolatedScale {destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
@@ -373,6 +438,44 @@ const PopupMenu = {
 };
 """
 
+
+RESTORE = """
+const Meta = {WindowType:{NORMAL:0}, WindowClientType:{WAYLAND:1,X11:2}};
+const changes = [], replies = new Map(), delays = new Map();
+let timerId = 0;
+GLib.timeout_add = (_priority, ms, cb) => {
+    check(ms > 0 && ms <= 1000, 'unexpected monitor delay');
+    delays.set(++timerId, cb);
+    return timerId;
+};
+GLib.Source.remove = id => delays.delete(id);
+function tick() {
+    for (const [id, cb] of [...delays]) {
+        delays.delete(id);
+        check(!cb(), 'recurring placement timer');
+    }
+}
+function compositor(pid) {
+    let monitor = 1, fullscreen = false;
+    return {
+        get_pid:()=>pid, get_client_type:()=>1, get_window_type:()=>0, get_transient_for:()=>null,
+        get_title:()=> 'KDE Wayland Compositor WL-0 — Press right control key to grab pointer',
+        get_monitor:()=>monitor, move_to_monitor(i) { monitor = i; changes.push(pid+':move:'+i); },
+        is_fullscreen:()=>fullscreen,
+        make_fullscreen() { fullscreen = true; changes.push(pid+':fullscreen'); },
+        unmake_fullscreen() { fullscreen = false; changes.push(pid+':unfullscreen'); },
+        minimized:true, unminimize() { this.minimized = false; changes.push(pid+':unminimize'); },
+    };
+}
+const wins = [{...compositor(800),get_client_type:()=>2}, compositor(801), compositor(802)];
+const global = {get_window_actors:()=>wins.map(meta_window=>({meta_window}))};
+Main.layoutManager = {primaryIndex:2, monitors:[{}, {}, {}]};
+Main.sessionMode = {currentMode:'user'};
+Main.activateWindow = win => changes.push(win.get_pid()+':activate');
+shell.button.menu.close = () => {};
+shell.identifyIsolatedGame = (pid,done)=>replies.set(pid,done);
+const restore = () => shell.button.menu.find('Options').menu.find('Ramener le jeu isolé').action();
+"""
 
 SCENARIO = """
 function check(value, msg) { if (!value) throw new Error(msg); }

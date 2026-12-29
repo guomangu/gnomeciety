@@ -1,0 +1,175 @@
+"""Exercise monitor transitions in GJS with a clock and an authenticated game stub."""
+from pathlib import Path
+import subprocess
+import unittest
+
+
+class IsolatedScaleTests(unittest.TestCase):
+    def run_case(self, scenario):
+        path = Path(__file__).resolve().parents[1] / "extension/isolatedScale.js"
+        source = "\n".join(line.removeprefix("export ") for line in path.read_text().splitlines()
+                           if not line.startswith("import "))
+        result = subprocess.run(["gjs", "-c", STUBS + source + scenario + "\nfinish();"],
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_both_directions_after_drag_and_keyboard_move(self):
+        self.run_case("""
+start();
+display.emit('grab-op-begin', win, Meta.GrabOp.MOVING);
+transfer(1);
+advance(1000);
+check(!changes.length, 'reconfigured during drag');
+display.emit('grab-op-end', win, Meta.GrabOp.MOVING);
+advance(220);
+check(!changes.length, 'did not wait for monitor to settle');
+advance(1200);
+check(changes.join() === 'leave1,enter1', 'wrong forward transition ' + changes);
+transfer(0);
+advance(1200);
+check(changes.join() === 'leave1,enter1,leave0,enter0', 'missed reverse transition ' + changes);
+check(!timers.size, 'configure loop');
+""")
+
+    def test_no_refresh_on_hover_same_scale_or_rapid_round_trip(self):
+        self.run_case("""
+let probes = 0;
+start((_pid, done) => { probes++; done(true); });
+display.emit('notify::focus-window');
+display.emit('pointer-motion');
+win.emit('size-changed');
+advance(1000);
+transfer(2);
+advance(1000);
+transfer(1);
+advance(100);
+transfer(2);
+advance(1000);
+check(!changes.length && !probes && !timers.size, 'unnecessary fullscreen transition');
+""")
+
+    def test_overview_defers_and_disable_restores_fullscreen(self):
+        self.run_case("""
+start();
+transfer(1);
+Main.overview.visible = true;
+Main.overview.emit('showing');
+advance(1000);
+check(!changes.length, 'transition in overview');
+Main.overview.visible = false;
+Main.overview.emit('hidden');
+advance(320);
+check(!fullscreen, 'missed delayed transition');
+finish();
+advance(500);
+check(fullscreen && changes.join() === 'leave1,enter1', 'disable left game windowed');
+""")
+
+    def test_never_refresh_unverified_or_ineligible_clients(self):
+        self.run_case("""
+start((_pid, done) => done(false));
+transfer(1);
+advance(1200);
+check(!changes.length, 'title alone authorized a refresh');
+finish();
+start();
+fullscreen = false;
+transfer(0);
+advance(1200);
+fullscreen = true;
+busy = true;
+transfer(1);
+advance(1200);
+busy = false;
+win.minimized = true;
+transfer(0);
+advance(1200);
+check(!changes.length, 'changed windowed, manually restored or minimized game');
+""")
+
+    def test_stale_identity_callback_and_destruction(self):
+        self.run_case("""
+let reply;
+start((_pid, done) => {reply = done;});
+transfer(1);
+advance(500);
+check(typeof reply === 'function', 'missing ownership check');
+const first = reply;
+transfer(0);
+first(true);
+check(!changes.length, 'used stale destination');
+advance(500);
+finish();
+reply(true);
+advance(1000);
+check(!changes.length && !timers.size, 'changed game after disable');
+""")
+
+    def test_unmanaged_before_settling(self):
+        self.run_case("""
+start();
+transfer(1);
+win.emit('unmanaged');
+advance(1000);
+check(!changes.length, 'used closed game');
+""")
+
+
+STUBS = """
+let next = 0, now = 0, monitor = 0, fullscreen = true, busy = false, controller;
+const events = new Map(), timers = new Map(), changes = [];
+function check(ok, message) { if (!ok) throw Error(message); }
+function signals(values = {}) {
+    return {...values,
+        connect(name, cb) { events.set(++next, {obj:this, name, cb}); return next; },
+        disconnect(id) { check(events.delete(id), 'unknown signal'); },
+        emit(name, ...args) {
+            for (const e of [...events.values()])
+                if (e.obj === this && e.name === name) e.cb(this, ...args);
+        },
+    };
+}
+const GLib = {
+    PRIORITY_DEFAULT:0, SOURCE_REMOVE:false, SOURCE_CONTINUE:true,
+    get_monotonic_time:()=>now*1000,
+    timeout_add(_p, ms, cb) { timers.set(++next, {due:now+ms, cb}); return next; },
+    Source: {remove(id) {timers.delete(id);}},
+};
+function advance(ms) {
+    const until = now+ms;
+    while (now < until) {
+        now += 10;
+        for (const [id, t] of [...timers])
+            if (now >= t.due && timers.delete(id)) check(!t.cb(), 'unexpected repeating timer');
+    }
+}
+const Meta = {WindowType:{NORMAL:1}, WindowClientType:{WAYLAND:1}, GrabOp:{MOVING:1}};
+const Main = {overview:signals({visible:false}), sessionMode:signals({currentMode:'user'}),
+    layoutManager:signals({monitors:[
+        {width:1920,height:1080,geometry_scale:1},
+        {width:1536,height:960,geometry_scale:2.5},
+        {width:1366,height:768,geometry_scale:1},
+    ]})};
+const display = signals({get_monitor_scale:i=>Main.layoutManager.monitors[i].geometry_scale});
+const win = signals({get_pid:()=>301, get_client_type:()=>1, get_window_type:()=>1,
+    get_transient_for:()=>null, minimized:false, get_monitor:()=>monitor,
+    get_title:()=> 'KDE Wayland Compositor WL-0 — Press right control key to grab pointer',
+    is_fullscreen:()=>fullscreen,
+    unmake_fullscreen() { changes.push('leave'+monitor); fullscreen = false; },
+    make_fullscreen() { changes.push('enter'+monitor); fullscreen = true; },
+});
+const global = {display, get_window_actors:()=>[{meta_window:win}]};
+function transfer(to) {
+    display.emit('window-left-monitor', monitor, win);
+    monitor = to;
+    display.emit('window-entered-monitor', monitor, win);
+}
+function start(identify = (pid, done)=>done(pid===301)) {
+    controller = new IsolatedScale(identify, ()=>busy);
+}
+function finish() {
+    controller?.destroy();
+    controller = null;
+    check(!events.size && !timers.size, 'signals or timers leaked');
+}
+"""
