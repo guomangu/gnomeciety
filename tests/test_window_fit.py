@@ -7,7 +7,7 @@ import unittest
 class WindowFit(unittest.TestCase):
     def check_fit(self, scenario):
         source = Path(__file__).resolve().parents[1] / "extension/windowFit.js"
-        code = source.read_text().replace("export function fitFrame", "function fitFrame")
+        code = source.read_text().replace("export function ", "function ")
         result = subprocess.run(["gjs", "-c", code + FIXTURE + scenario], timeout=5,
                                 text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)

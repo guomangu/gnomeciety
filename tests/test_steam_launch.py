@@ -31,7 +31,7 @@ class SteamShortcut(unittest.TestCase):
         response = backend._dispatch(self.q)
         self.assertTrue(response["use_xwls"])
         backend.redeem(response["ticket"])
-        self.assertEqual(self.run.call_args.args[0], ["steam", "-applaunch", "49520", "-Windowed", "-ResX=1280", "-ResY=720"])
+        self.assertEqual(self.run.call_args.args[0], ["steam", "-applaunch", "49520", "-NoLauncher", "-Windowed", "-ResX=1280", "-ResY=720"])
         env = self.run.call_args.kwargs["env"]
         self.assertEqual(env["DISPLAY"], ":12")
         self.assertEqual(env["DBUS_SESSION_BUS_ADDRESS"], "unix:path=/test-bus")

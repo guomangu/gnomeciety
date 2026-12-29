@@ -143,3 +143,5 @@ Dans le catalogue, **Afficher le jeu** réactive une fenêtre identifiée locale
 Tester Waypipe distingue le processus du jeu, son lanceur et les processus associés. La relance sans MangoHud demande la même confirmation que la relance ordinaire et vaut pour une seule demande.
 
 `screens.js` fournit les sorties Mutter à `windowRecovery.js`. Sur un bureau étendu, le contrôle ponctuel intervient après stabilisation, y compris avec O-Tiling, si un coin de la barre de titre reste inaccessible. Après déplacement vers un moniteur virtuel, il ajuste aussi les fenêtres flottantes à la zone utile. `recoveryGeometry.js` utilise les coordonnées logiques et la zone utile. Aucun suivi continu des changements de taille. Vérifier avec les tests de récupération et [la recette du bureau étendu](../docs/ASSISTANT.md#bureau-étendu-et-fenêtres-hors-écran).
+
+Les deux contrôleurs de placement consultent `managesOwnFrame` dans `windowFit.js`. La classe Steam 49520 et le titre DX9 sont exclus pour éviter de contrarier les dimensions fixes du jeu. Le contrôle manuel reste disponible.

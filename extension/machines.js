@@ -347,6 +347,8 @@ function checks(section, id, host) {
                 if (result.ready) {
                     if (result.borderlands_shortcut)
                         report.subtitle += '\n' + _('Raccourci Steam de Borderlands 2 reconnu');
+                    if (result.game_cloud_prompt)
+                        report.subtitle += '\n' + _('Steam Cloud a demandé une décision. Vérifiez la fenêtre Steam avant de relancer.');
                     if (result.borderlands_running === true)
                         report.subtitle += '\n' + _('Processus de Borderlands 2 détecté sur le poste distant.');
                     else if (result.game_launcher)

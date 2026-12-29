@@ -21,6 +21,6 @@ Les listes défilantes, les cartes Activités, la feuille de style et le guide d
 
 La version 0.9.0 doit être installée des deux côtés pour tester le catalogue étendu et la nouvelle méthode du pont. Le ZIP seul ne met pas à jour les compagnons.
 
-La 0.12.6 inclut les schémas de disposition, de consentement RDP et de jeu et leur lecteur côté compagnon. Pour valider le chemin installé, ouvrir le répertoire build/usr/libexec/distributed-desktops et exécuter `GSETTINGS_BACKEND=memory python3 -c 'from dd.game import preferences; print(preferences())'`. Le réglage initial est (60, True).
+La 0.12.7 inclut les schémas de disposition, de consentement RDP et de jeu et leur lecteur côté compagnon. Pour valider le chemin installé, ouvrir le répertoire build/usr/libexec/distributed-desktops et exécuter `GSETTINGS_BACKEND=memory python3 -c 'from dd.game import preferences; print(preferences())'`. Le réglage initial est (60, True).
 
 La vérification du RPM et de l’installation contrôle les modules de placement et la version du pont. Pour vérifier le code en mémoire après reconnexion, utiliser `distributed-desktops doctor --bridge`.

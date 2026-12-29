@@ -23,7 +23,7 @@ def borderlands(argv):
 def command():
     if not shutil.which("steam"):
         raise ValueError("STEAM_MISSING")
-    return ["steam", "-applaunch", APP_ID, "-Windowed", "-ResX=1280", "-ResY=720"]
+    return ["steam", "-applaunch", APP_ID, "-NoLauncher", "-Windowed", "-ResX=1280", "-ResY=720"]
 
 
 def running():

@@ -1,40 +1,31 @@
-# Audit des parcours GNOME · 0.12.6
+# Audit des parcours GNOME · 0.12.7
 
-## Diagnostic Dell → Acer du 29 décembre 2026
+## Validation du 29 décembre 2026
 
-Référence main `6aefd9a`, RPM et Shell Dell 0.12.6. Les 266 tests de `python3 -m unittest discover -s tests` passent. Les cas ci-dessous restent à couvrir. La revue QA porte sur le code et les sondes, GNOME refuse GetWindows et la visibilité de Steam a été confirmée par l’utilisateur.
+Le diagnostic initial est conservé au commit a584f0a. Les deux RPM actifs pendant les essais étaient en 0.12.6. La commande corrigée a été reproduite directement dans la session Steam Waypipe sur Acer. Le placement corrigé a été testé dans une session GNOME 51.2 isolée. La recette intégrée après installation des deux RPM reste à faire.
 
-### P1 · Une fenêtre trop haute échappe au contrôle
+### Dépôt sur le virtuel
 
-Mutter rapporte DP-6 en (0, 0) et Meta-0 en (1920, 312), 1366 × 768, tous deux à 100 %. Le bord inférieur est commun à y = 1080. Le panneau interne à 250 % ne participe pas au cas reproduit. O-Tiling est actif et le pont rapporte delegated=true. L’ajustement des fenêtres importées est donc suspendu (extension/importedWindows.js). La récupération des titres reste distincte et activée.
+Avec GNOME Shell headless, deux sorties 1920 × 1080 et 1366 × 768 et une fenêtre GTK 4, le pointeur virtuel a effectué un glissement Super + bouton gauche. Le module WindowRecovery du projet a reçu les signaux de Mutter. Le banc classe la deuxième sortie comme virtuelle, sans O-Tiling et sans RDP. Mesures en pixels logiques.
 
-Reproduction sur la fonction réelle, sans déplacer de fenêtre, depuis la racine du projet.
+| Décalage | Avant relâchement | Après contrôle | Second relevé |
+|---|---|---|---|
+| 0 | (1920, 100) 1200 × 900 | (1920, 0) 1200 × 768 | stable |
+| 312 | (1920, 400) 1200 × 900 | (1920, 312) 1200 × 768 | stable |
+
+La version initiale laissait dépasser 220 pixels en bas. La correction utilise le moniteur de départ et celui de fin du déplacement. Les tests GJS couvrent les recouvrements volontaires, tailles minimales, exclusions, redimensionnements manuels et déplacements au clavier. Les tuiles privées des extensions tierces ne sont pas toutes identifiables.
+
+### Borderlands 2 sur Acer
+
+Le processus Launcher.exe possédait la fenêtre « Assistant de lancement Borderlands 2 » de classe steam_app_49520. Il suffisait à maintenir Steam occupé. Après fermeture normale de cet assistant, la commande ci-dessous a été transmise à Steam déjà ouvert via Waypipe sans MangoHud.
 
 ```sh
-node --input-type=module <<'JS'
-import {recoveryGeometry} from './extension/recoveryGeometry.js';
-const area = {x:1920, y:312, width:1366, height:768};
-const monitors = [{...area, area, index:1, virtual:true}];
-for (const y of [301,312,400])
-    console.log(y, recoveryGeometry({x:1950,y,width:1200,height:900}, monitors));
-JS
+steam -applaunch 49520 -NoLauncher -Windowed -ResX=1280 -ResY=720
 ```
 
-Les trois résultats sont null. À y = 400, 220 pixels dépassent en bas, même avec la zone utile maximale. À y = 301, les 11 premiers pixels sont hors écran. Dans recoveryGeometry.js, les deux rectangles de contrôle de 36 × 32 restent visibles au moins à moitié. La fonction sort avant d’examiner la zone utile. C’est conforme à son objectif de récupération des titres, insuffisant pour ajuster une fenêtre au dépôt. Le délai unique de 420 ms et les exclusions de windowRecovery.js limitent aussi la prise en charge. Aucun conflit actif avec O-Tiling démontré.
+Le journal Steam a signalé une attente de décision Cloud (syncfailed). Après réponse, le lanceur a cédé la place à Borderlands2.exe. Fenêtre DX9 en état Normal, PID associé vérifié, jeu visible confirmé sur Dell. Aucune preuve que MangoHud soit en cause. Le menu distingue le mode prévu de la demande transmise. Les sorties tardives de Waypipe en erreur laissent un code filtré dans le journal du compagnon. Les sondes distinguent une action Cloud, le lanceur, les autres processus et le jeu. La fenêtre de cinq minutes des événements de suivi est bornée au dernier lancement du compagnon.
 
-Correction à tester dans windowRecovery.js et recoveryGeometry.js. Distinguer un changement de moniteur par déplacement d’un redimensionnement manuel. Pour une fenêtre flottante déposée sur le virtuel, contrôler les quatre bords dans get_work_area_for_monitor, réduire seulement les dimensions excessives puis recadrer. Préserver les chevauchements volontaires, les fenêtres gérées en mosaïque et le plein écran. Tester les deux sens, la taille minimale du client, le panneau supérieur et l’absence de second déplacement. Comparer avec « Centrer à 80 % » en mode flottant.
-
-### P1 · Steam apparaît seul
-
-À 01 h 32 CET, catalogue Acer et raccourci reconnus, Steam arrêté, contrôle et session interactive disponibles. Essai unique via `distributed-desktops launch acer 'Borderlands 2.desktop' --profile auto --target current`. Le compagnon rapporte DONE / START_REQUESTED. Steam passe à actif, seul visible selon l’utilisateur. Jusqu’à environ 50 secondes après la demande, ni le lanceur ni le jeu ne sont détectés aux relevés. Une exécution brève entre deux relevés reste possible. Le refus APP_ALREADY_RUNNING de dd/steam_launch.py explique un nouvel essai ordinaire avec Steam ouvert, pas cet essai à froid.
-
-À 01 h 33 min 47 s, game_session et game_recent_add passent à true dans les relevés. Une session 49520 existe sur l’Acer et Steam a ajouté au moins un processus au cours des cinq dernières minutes. Ni game_launcher ni borderlands_running ne sont positifs à ce stade. Même état à 01 h 34 min 16 s, Steam indique déjà lancé selon l’utilisateur. Un auxiliaire ou un nom non reconnu suffit à expliquer cet écart. Le diagnostic doit distinguer les étapes de préparation, de lancement et d’affichage.
-
-- dd/backend.py, lignes 368–382 et 477–478, arrête la collecte des erreurs après 3 s en lancement normal ou 22 s en relance. Distinguer la transmission, l’apparition du processus, sa sortie et la fenêtre observée. Tester un échec à 5 s et un démarrage lent. Ne conserver que des codes d’erreur filtrés.
-- dd/steam_events.py renvoie les mêmes clés absentes pour un journal illisible et un journal valide sans événement récent. dd/steam_probe.py peut omettre game-session si un environnement est illisible. Les trois valeurs null observées ne permettent donc pas d’attribuer la panne à Proton, MangoHud ou Waypipe. Renvoyer false en absence vérifiée et réserver null aux cas indéterminés. Tester aussi les événements antérieurs à la demande.
-- extension/extension.js, lignes 804–806, affiche « Démarrage demandé » avant le clic. Afficher les paramètres prévus, puis l’état réel après le clic. Présenter aussi game_recent_add dans extension/machines.js.
-
-Pour trancher, corréler sur l’Acer les événements 49520 de gameprocess_log.txt avec l’heure du lancement et le résultat d’un démarrage depuis la bibliothèque Steam locale. Si le lancement local réussit, comparer à profil identique avec puis sans MangoHud via Waypipe. Ne pas fermer une session de jeu pour ce contrôle. Le journal Steam du Dell ne documente pas le processus de l’Acer.
+Le jeu a reçu les arguments mais a imposé 1920 × 1080 puis 1920 × 1055 dans ses contraintes X11. Après stabilisation confirmée, 140 relevés à intervalles de 40 ms montrent une taille constante et un aller-retour de position. Origine du clignotement non établie. La 0.12.7 exclut cette fenêtre des deux ajustements automatiques par précaution. Aucun réglage O-Tiling changé par le compagnon.
 
 ## Contrôle avant diffusion
 

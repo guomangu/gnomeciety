@@ -12,6 +12,14 @@ class Imported(unittest.TestCase):
         result = subprocess.run(["gjs", "-c", code + SETUP + scenario], text=True, capture_output=True, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_game_keeps_own_frame(self):
+        self.exercise("""
+win.get_title = () => "Borderlands 2 (32-bit, DX9)";
+map();
+flush();
+check(moves === 0);
+""")
+
     def test_map_drag_and_restore(self):
         self.exercise("""
 map();

@@ -1175,3 +1175,6 @@ msgstr "Another process associated with Borderlands 2 was detected. Game executa
 
 msgid "Steam a commencé à suivre au moins un processus du jeu dans les cinq dernières minutes."
 msgstr "Steam started tracking at least one game process in the last five minutes."
+
+msgid "Steam Cloud a demandé une décision. Vérifiez la fenêtre Steam avant de relancer."
+msgstr "Steam Cloud requested a decision. Check the Steam window before launching again."

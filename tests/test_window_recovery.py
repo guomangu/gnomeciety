@@ -10,6 +10,7 @@ class RecoverySignals(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / "extension"
         module = (root / "windowRecovery.js").read_text()
         body = "\n".join(line for line in module.splitlines() if not line.startswith("import "))
+        body = (root / "windowFit.js").read_text() + "\n" + body
         with tempfile.TemporaryDirectory() as tmp:
             script = Path(tmp) / "test.js"
             script.write_text("import {recoveryGeometry} from '" + (root / "recoveryGeometry.js").as_uri()
@@ -44,6 +45,10 @@ function drop(from, to, op = Meta.GrabOp.MOVING) {
     emit('grab-op-end', win, op);
     flush();
 }
+win.get_wm_class = () => "steam_app_49520";
+drop(0, 1);
+check(!moves.length, "game geometry must remain under client control");
+win.get_wm_class = () => null;
 drop(0, 1, Meta.GrabOp.RESIZING_N);
 drop(1, 1);
 win.get_tile_match = () => win;

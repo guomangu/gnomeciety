@@ -1,3 +1,4 @@
+import {managesOwnFrame} from './windowFit.js';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -62,7 +63,7 @@ export class WindowRecovery {
     }
 
     target(win, preferred = null) {
-        if (!win || this.drag || !this.outputs.length || !this.windows().includes(win) ||
+        if (!win || this.drag || !this.outputs.length || !this.windows().includes(win) || managesOwnFrame(win) ||
             win.get_window_type() !== Meta.WindowType.NORMAL || win.get_transient_for() ||
             win.minimized || win.is_skip_taskbar() || win.is_fullscreen() || win.get_maximize_flags() ||
             win.get_tile_match() || !win.allows_move())

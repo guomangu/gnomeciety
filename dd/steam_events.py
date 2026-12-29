@@ -78,3 +78,32 @@ def recent_events(home=None, now=None, since=None):
         if result:
             break
     return result
+
+
+def cloud_prompt(home=None, now=None, since=None):
+    """Only expose the last recent Steam action for 49520 as a boolean."""
+    root = Path.home() if home is None else home
+    now = time.time() if now is None else now
+    for base in (".local/share/Steam", ".steam/steam", ".steam/root"):
+        path = root / base / "logs/console_log.txt"
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+            with os.fdopen(fd, "rb") as stream:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+                    continue
+                stream.seek(max(0, info.st_size - 131072))
+                lines = stream.read(131072).splitlines()
+        except OSError:
+            continue
+        for line in reversed(lines):
+            if not re.match(rb"^\[[0-9 :-]{19}\] GameAction \[AppID 49520, ActionID [0-9]+\] :", line):
+                continue
+            try:
+                stamp = datetime.datetime.fromisoformat(line[1:20].decode()).timestamp()
+            except (OSError, OverflowError, ValueError):
+                continue
+            if 0 <= now - stamp <= 300 and (since is None or stamp >= since):
+                return {"game-cloud-prompt": b"waiting for user response to SynchronizingCloud" in line}
+            break
+    return {}

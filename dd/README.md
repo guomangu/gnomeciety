@@ -209,7 +209,7 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 
 `waypipe_sessions.py` suit les groupes locaux démarrés par le compagnon. `IsWaypipeClient` vérifie que le processus Wayland local appartient à une session suivie et exécute le même binaire. La méthode renvoie un booléen, sans associer la fenêtre à un profil distant. Voir [le contrat](../docs/bus.xml).
 
-`bridge_doctor.py` rapporte la version chargée et la délégation indépendamment du partage de bureaux. `steam_launch.py` reconnaît les raccourcis natifs locaux pour le jeu 49520, vérifie Steam et Xwayland Satellite et reconstruit une commande fixe. `waypipe-check` expose la détection et l’état de Steam sans transmettre les chemins ou les commandes.
+`bridge_doctor.py` rapporte la version chargée et la délégation indépendamment du partage de bureaux. `steam_launch.py` reconnaît les raccourcis natifs locaux pour le jeu 49520, vérifie Steam et Xwayland Satellite et reconstruit une commande fixe avec -NoLauncher. La sonde game_cloud_prompt filtre la dernière action récente de 49520 dans console_log.txt sans transmettre le texte du journal. `waypipe-check` expose la détection et l’état de Steam sans transmettre les chemins ou les commandes.
 
 Pour le raccourci 49520, la cible Launch `restart-steam` demande une fermeture normale de Steam si déjà actif. Le compagnon vérifie le droit app.prepare, la commande locale, le ticket unique et les affichages avant de demander la fermeture. La confirmation est côté client. Un client autorisé à lancer des applications peut aussi demander cette action. Aucun arrêt forcé en cas de délai dépassé.
 

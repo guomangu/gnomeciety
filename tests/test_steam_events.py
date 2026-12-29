@@ -49,3 +49,17 @@ class Events(unittest.TestCase):
         self.assertEqual(launch_time(), int(marker.stat().st_mtime))
         with patch.dict(os.environ, DD_SIMULATE="1"):
             self.assertIsNone(launch_time())
+
+    def test_cloud_prompt_only_latest_action_for_game(self):
+        from dd.steam_events import cloud_prompt
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        log = root / ".steam/root/logs/console_log.txt"
+        log.parent.mkdir(parents=True)
+        now = datetime.datetime(2026, 12, 29, 1).timestamp()
+        prefix = "[2026-12-29 00:59:58] GameAction [AppID 49520, ActionID 2] : LaunchApp "
+        log.write_text(prefix + 'waiting for user response to SynchronizingCloud "syncfailed"\n')
+        self.assertEqual(cloud_prompt(root, now), {"game-cloud-prompt": True})
+        self.assertEqual(cloud_prompt(root, now, since=now), {})
+        self.assertEqual(cloud_prompt(root, now + 301), {})
+        log.write_text(log.read_text() + prefix + "changed task to Launching\n")
+        self.assertEqual(cloud_prompt(root, now), {"game-cloud-prompt": False})

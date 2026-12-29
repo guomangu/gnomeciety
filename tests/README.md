@@ -138,3 +138,5 @@ Le test de récupération du jeu dans test_menu distingue Steam du jeu réduit e
 Les tests `test_steam_probe.py` et `test_steam_events.py` distinguent auxiliaire, lanceur, jeu et résultat inconnu avec des processus fictifs. Les journaux synthétiques couvrent les événements antérieurs au lancement, les identifiants voisins et les limites de lecture. `test_waypipe.py` simule la fin tardive du transport et vérifie que seul le code filtré est journalisé, sans nouvel essai.
 
 Les tests GJS test_recovery_geometry et test_window_recovery rejouent les limites logiques du bureau étendu, puis les signaux et délais avec une boucle simulée. Vérifier aussi les boutons natifs dans une session GNOME.
+
+Les suites `test_window_recovery.py` et `test_imported_windows.py` couvrent aussi l’exclusion du jeu DX9. `test_steam_events.py` distingue une décision Cloud en attente d’une action déjà poursuivie.

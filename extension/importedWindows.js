@@ -1,6 +1,6 @@
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
-import {fitFrame} from './windowFit.js';
+import {fitFrame, managesOwnFrame} from './windowFit.js';
 
 // Mutter expresses both frame and work area in logical pixels. Reapplying
 // monitor scale here would shrink windows twice on mixed-DPI setups.
@@ -123,7 +123,7 @@ export class ImportedWindows {
         if (this.delegated || !this.started)
             return;
         const monitor = win.get_monitor();
-        if (monitor < 0 || win.minimized || win.is_fullscreen() || win.get_maximize_flags() ||
+        if (monitor < 0 || managesOwnFrame(win) || win.minimized || win.is_fullscreen() || win.get_maximize_flags() ||
             win.get_tile_match() || !win.allows_move() || !win.allows_resize() ||
             win.get_window_type() !== Meta.WindowType.NORMAL || win.get_transient_for())
             return;

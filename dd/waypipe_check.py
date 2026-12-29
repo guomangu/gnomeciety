@@ -15,8 +15,9 @@ def tools():
     from . import steam_launch
     available["borderlands-shortcut"] = steam_launch.shortcut_present()
     from .steam_probe import probe
-    from .steam_events import launch_time, recent_events
+    from .steam_events import cloud_prompt, launch_time, recent_events
     available.update(probe())
+    available.update(cloud_prompt(since=launch_time()))
     available.update(recent_events(since=launch_time()))
     game = available.get("game-executable")
     if game is None:
@@ -77,7 +78,7 @@ def inspect(name):
     report["interactive"] = True
     report["borderlands_shortcut"] = remote.get("borderlands-shortcut")
     report["borderlands_running"] = remote.get("borderlands-running")
-    for key in ("game-launcher", "game-session", "game-helper", "game-recent-add", "game-recent-exit"):
+    for key in ("game-cloud-prompt", "game-launcher", "game-session", "game-helper", "game-recent-add", "game-recent-exit"):
         report[key.replace("-", "_")] = remote.get(key)
     report["steam_running"] = remote.get("steam-running")
     report["remote_mangohud"] = remote.get("mangohud") is True
