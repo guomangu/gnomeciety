@@ -54,14 +54,30 @@ class Guard:
         self.sample = self.output = None
         self.count = self.attempts = 0
         self.next_allowed = 0
+        self.matched = self.transition = None
 
-    def observe(self, output, frame, now):
+    def observe(self, output, frame, now, *, child=None):
+        # Retain proof only while the same aligned child stays at its old
+        # full size. Parent and output notifications may arrive separately.
         if (not _size(output) or not isinstance(frame, tuple) or len(frame) != 4
                 or not _size(frame[2:]) or not all(type(v) is int and v > 0 for v in frame[:2])):
-            self.sample = None
+            self.sample = self.matched = self.transition = None
             return None
-        if self.sample != (output, frame):
-            self.sample = (output, frame)
+        if self.matched and (self.matched != (frame[:2], child) or now - self.last_match > 5):
+            self.matched = self.transition = None
+        if self.matched:
+            old = child[2:]
+            for size in (output, frame[2:]):
+                if size != old:
+                    if (not all(a < b for a, b in zip(old, size))
+                            or self.transition not in (None, size)):
+                        self.matched = self.transition = None
+                        break
+                    self.transition = size
+            if output == frame[2:] == old:
+                self.transition = None
+        if self.sample != (output, frame, child):
+            self.sample = (output, frame, child)
             self.since = now
             self.count = 1
             return None
@@ -71,9 +87,17 @@ class Guard:
         if self.output != output:
             self.output = output
             self.attempts = 0
-        target = tuple(map(min, output, frame[2:]))
-        if target == frame[2:]:
-            if frame[2:] == output and now - self.since >= 10:
+        size = frame[2:]
+        if size == output and child:
+            size = child[2:]
+            if size == output:
+                self.matched = (frame[:2], child)
+                self.last_match = now
+            elif any(a < b for a, b in zip(size, output)) and self.transition != output:
+                return None
+        target = output if self.transition == output and frame[2:] == output else tuple(map(min, output, size))
+        if target == size:
+            if size == output and now - self.since >= 10:
                 self.attempts = 0
             return None
         if self.attempts >= 2 or now < self.next_allowed:
@@ -156,10 +180,10 @@ class X11:
             if ids:
                 self.lib.XFree(ids)
 
-    def oversized_child(self, frame, output):
+    def render_child(self, frame):
         # Proton can keep a stale render surface after its outer frame has
         # already adapted. Never infer a renderer from a partial or mixed tree.
-        if not frame or not _size(output) or frame[2:] != output:
+        if not frame:
             return None
         children = self.children(frame[0])
         if len(children) != 1 or not children[0] or children[0] == frame[0]:
@@ -167,10 +191,20 @@ class X11:
         geometry = self.child_geometry(children[0])
         if not geometry or geometry[:2] != (0, 0) or not _size(geometry[2:]):
             return None
-        width, height = geometry[2:]
+        if self.prop(children[0], "_NET_WM_PID", 6) not in ((), (frame[1],)):
+            return None
+        return children[0], frame[1], *geometry[2:]
+
+    def oversized_child(self, frame, output):
+        if not frame or not _size(output) or frame[2:] != output:
+            return None
+        child = self.render_child(frame)
+        if not child:
+            return None
+        width, height = child[2:]
         if width < output[0] or height < output[1] or (width, height) == output:
             return None
-        return children[0], frame[1], width, height
+        return child
 
     def shrink(self, frame, target, display, wayland, *, child=None):
         window, pid, width, height = child or frame
@@ -179,9 +213,12 @@ class X11:
                 or self.frame() != frame):
             return
         if child is not None:
-            if (self.oversized_child(frame, target) != child
-                    or self.prop(window, "_NET_WM_PID", 6) not in ((), (pid,))):
+            if self.oversized_child(frame, target) != child:
                 return
+        return self._resize(frame, child, target, display, wayland)
+
+    def _resize(self, frame, child, target, display, wayland):
+        window, pid = (child or frame)[:2]
         self.lib.XResizeWindow(self.d, c.c_ulong(window), *target)
         self.lib.XSync(self.d, False)
         if child is not None:
@@ -189,6 +226,27 @@ class X11:
             return (self.frame() == frame and self.children(frame[0]) == (window,)
                     and game_process(pid, display, wayland)
                     and self.child_geometry(window) == (0, 0, *target))
+
+
+def poll(guard, outputs, x11, display, wayland, now):
+    size = outputs.size()
+    frame = x11.frame() if _size(size) else None
+    child = x11.render_child(frame) if frame and (frame[2:] == size or guard.matched) else None
+    if child and not game_process(frame[1], display, wayland):
+        frame = child = None
+    target = guard.observe(size, frame, now, child=child)
+    if not target:
+        return
+    if frame[2:] != size:
+        x11.shrink(frame, target, display, wayland)
+    elif child and guard.transition == target and guard.matched == (frame[:2], child):
+        # Consume the proof even if final checks fail. No speculative retries.
+        guard.matched = guard.transition = None
+        if (game_process(frame[1], display, wayland) and x11.frame() == frame
+                and x11.render_child(frame) == child and outputs.size() == target):
+            x11._resize(frame, child, target, display, wayland)
+    elif child:
+        x11.shrink(frame, target, display, wayland, child=child)
 
 
 class Outputs:
@@ -285,12 +343,7 @@ def main():
         now = time.monotonic()
         if now >= due:
             due = now + .3
-            size = outputs.size()
-            frame = x11.frame() if _size(size) else None
-            child = x11.oversized_child(frame, size)
-            target = guard.observe(size, child or frame, now)
-            if target:
-                x11.shrink(frame, target, display, wayland, child=child)
+            poll(guard, outputs, x11, display, wayland, now)
 
 
 if __name__ == "__main__":
