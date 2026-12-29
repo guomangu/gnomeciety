@@ -1,4 +1,4 @@
-# Ordinateurs pour GNOME 51 · 0.12.12 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.13 expérimentale
 [Plein écran de Borderlands 2 sur un seul moniteur et ajustement de Codex](docs/ASSISTANT.md#plein-écran-sur-un-seul-moniteur)
 
 [Caméra et capture de la souris en plein écran isolé](docs/ASSISTANT.md#caméra-en-plein-écran-isolé)
@@ -9,7 +9,7 @@
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.12](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.13](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 

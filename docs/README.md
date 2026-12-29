@@ -1,5 +1,5 @@
 # Guide des postes et dépannage
-[Caméra en plein écran isolé](ASSISTANT.md#caméra-en-plein-écran-isolé)
+[Capture au clic, libération Windows et réglages du jeu](ASSISTANT.md#caméra-en-plein-écran-isolé)
 
 [Revue GNOME et Fedora](AUDIT_UX.md#revue-gnome-et-fedora) · [Une fenêtre visible sur plusieurs bureaux](ASSISTANT.md#une-fenêtre-visible-sur-plusieurs-bureaux)
 
