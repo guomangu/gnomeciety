@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T02:26:47+01:00_
+_Dernière mise à jour : 2026-12-29T20:28:59+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - 0.12.8 non installé, élévation système indisponible. Après installation sur les deux machines et reconnexion, vérifier le focus, la souris et la fermeture du jeu avec restauration automatique de la dalle.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Borderlands 2 sur un seul moniteur** (`IN_PROGRESS` — 2026-12-29T20:28:59+01:00)
+  - Adapter le plein écran au moniteur courant et suivre les déplacements sur le Dell.
