@@ -163,6 +163,13 @@ class ScrollSection extends PopupMenu.PopupMenuSection {
     }
 }
 
+function wrapLabel(actor) {
+    if (actor.clutter_text) {
+        actor.clutter_text.line_wrap = true;
+        actor.clutter_text.ellipsize = 0;
+    }
+}
+
 function label(menu, text) {
     const row = new PopupMenu.PopupMenuItem(text, {reactive: false, can_focus: false});
     menu.addMenuItem(row);
@@ -830,6 +837,13 @@ export default class Computers extends Extension {
                                     const supportsGame = rights => rights.some(right =>
                                         right.startsWith('game.app:') &&
                                         right.slice('game.app:'.length).toLowerCase() === app.toLowerCase());
+                                    const safeTarget = rights => {
+                                        if (supportsGame(rights))
+                                            return rights.includes('game.modes') && rights.includes('game.isolated')
+                                                ? 'game-isolated' : null;
+                                        return rights.includes('app.isolated') && rights.includes('app.safe')
+                                            ? 'app-isolated' : null;
+                                    };
                                     const launch = target => {
                                         if (sent || !ready())
                                             return;
@@ -845,27 +859,29 @@ export default class Computers extends Extension {
                                             const rights = latest.find(row => row[0] === id)?.[3] ?? [];
                                             if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
                                                 return update(_('Droits ou réseau modifiés'));
-                                            if (target === 'app-isolated' && !rights.includes('app.isolated'))
-                                                return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
-                                            if (target !== 'current' && target !== 'app-isolated' &&
-                                                (!rights.includes('game.modes') || !supportsGame(rights)))
-                                                return update(_('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
-                                            if (target === 'game-isolated' && !rights.includes('game.isolated'))
+                                            if (target !== 'current' && safeTarget(rights) !== target)
                                                 return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
                                             this.run('Launch', '(sssss)', [id, app, profile, target], update);
                                         }, code => update(describeError(new Error(code), _)));
                                     };
-                                    results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
-                                    if (permissions.includes('app.isolated')) {
-                                        results.addMenuItem(new NavigationItem(_('Lancer dans un bureau isolé'),
-                                            () => launch('app-isolated')));
-                                        label(results, _('Fermez d’abord les instances ouvertes sur le poste distant.'));
+                                    results.addMenuItem(new NavigationItem(_('Normal · Waypipe'), () => launch('current')));
+                                    const target = safeTarget(permissions);
+                                    const safeTitle = _('Compatibilité accrue · plein écran isolé sans MangoHud');
+                                    if (target) {
+                                        const safe = new NavigationItem(safeTitle, () => launch(target));
+                                        wrapLabel(safe.label);
+                                        results.addMenuItem(safe);
+                                        if (target === 'game-isolated') {
+                                            wrapLabel(label(results, _('Quittez le jeu et Steam avant de changer de mode.')));
+                                            wrapLabel(label(results, _('Avec « retenir la souris », cliquez dans le jeu pour contrôler la caméra. Appuyez sur Windows (Super) pour libérer la souris.')));
+                                        } else {
+                                            wrapLabel(label(results, _('Fermez d’abord les instances ouvertes sur le poste distant.')));
+                                        }
                                     } else {
-                                        label(results, _('Bureau isolé indisponible sur ce poste.'));
+                                        wrapLabel(label(results, safeTitle));
+                                        wrapLabel(label(results, _('Compatibilité accrue indisponible. Vérifiez le compagnon local et KWin.')));
                                     }
                                     if (supportsGame(permissions)) {
-                                        label(results, _('Mode par défaut · fenêtre 1280 × 720'));
-                                        label(results, _('Quittez le jeu et Steam avant de changer de mode.'));
                                         for (const win of this.gameWindows(permissions)) {
                                             const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || text);
                                             results.addMenuItem(new NavigationItem(title, () => {
@@ -880,37 +896,6 @@ export default class Computers extends Extension {
                                                 Main.activateWindow(win);
                                             }));
                                         }
-                                        if (!permissions.includes('game.modes')) {
-                                            label(results, _('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
-                                            return;
-                                        }
-                                        results.addMenuItem(new NavigationItem(_('Lancer en fenêtre 1280 × 720 sans MangoHud'),
-                                            () => launch('game-720p')));
-                                        if (permissions.includes('game.isolated')) {
-                                            label(results, _('Mode isolé · KWin local, sans vidéo H.264'));
-                                            const hint = label(results, _('Avec « retenir la souris », cliquez dans le jeu pour contrôler la caméra. Appuyez sur Windows (Super) pour libérer la souris.'));
-                                            if (hint.clutter_text) {
-                                                hint.clutter_text.line_wrap = true;
-                                                hint.clutter_text.ellipsize = 0;
-                                            }
-                                            results.addMenuItem(new NavigationItem(_('Plein écran isolé sur un moniteur sans MangoHud'),
-                                                () => launch('game-isolated')));
-                                        } else {
-                                            label(results, _('Plein écran isolé indisponible · utilisez le mode fenêtré'));
-                                        }
-                                        results.addMenuItem(new NavigationItem(_('Relancer Steam et ouvrir le jeu…'), () => {
-                                            if (sent || !ready())
-                                                return;
-                                            label(results, _('Quitter Steam sur') + ' ' + clean(id) + ' ?');
-                                            label(results, _('Enregistrez vos parties avant de continuer.'));
-                                            const back = new NavigationItem(_('Annuler'), () => load(true, cursor));
-                                            results.addMenuItem(back);
-                                            back.grab_key_focus();
-                                            results.addMenuItem(new NavigationItem(_('Quitter Steam et lancer le jeu'),
-                                                () => launch('restart-steam')));
-                                            results.addMenuItem(new NavigationItem(_('Quitter Steam et essayer sans MangoHud'),
-                                                () => launch('restart-steam-plain')));
-                                        }));
                                     }
                                 }));
                             }

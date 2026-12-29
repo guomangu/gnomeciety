@@ -537,9 +537,6 @@ msgstr "Install Waypipe on the remote computer."
 msgid "Lancement simulé"
 msgstr "Simulated launch"
 
-msgid "Lancer avec Waypipe"
-msgstr "Launch with Waypipe"
-
 msgid "Première connexion uniquement. Sur le serveur, copiez sa clé publique. Sur le client, vérifiez séparément son empreinte sur l’écran du serveur."
 msgstr "First connection only. Copy the server’s public key. On the client, independently check its fingerprint on the server screen."
 
@@ -1059,15 +1056,6 @@ msgstr "Steam could not quit. Close it from its menu on the remote computer."
 msgid "Mettez à jour le compagnon distant pour utiliser cette option de lancement."
 msgstr "Update the remote companion to use this launch option."
 
-msgid "Relancer Steam et ouvrir le jeu…"
-msgstr "Restart Steam and open the game…"
-
-msgid "Quitter Steam sur"
-msgstr "Quit Steam on"
-
-msgid "Enregistrez vos parties avant de continuer."
-msgstr "Save your games before continuing."
-
 msgid "Réduire"
 msgstr "Minimize"
 
@@ -1080,9 +1068,6 @@ msgstr "Maximize"
 msgid "Ajuster à la zone utile"
 msgstr "Fit to work area"
 
-msgid "Mode par défaut · fenêtre 1280 × 720"
-msgstr "Default mode · 1280 × 720 window"
-
 msgid "Afficher le jeu et lui rendre le focus souris"
 msgstr "Show game and restore mouse focus"
 
@@ -1091,9 +1076,6 @@ msgstr "O-Tiling · Toggle floating mode"
 
 msgid "Centrer à 80 %"
 msgstr "Center at 80%"
-
-msgid "Quitter Steam et essayer sans MangoHud"
-msgstr "Quit Steam and try without MangoHud"
 
 msgid "Lanceur du jeu actif, exécutable du jeu non détecté."
 msgstr "Game launcher running, game executable not detected."
@@ -1116,26 +1098,11 @@ msgstr "Steam started tracking at least one game process in the last five minute
 msgid "Steam Cloud a demandé une décision. Vérifiez la fenêtre Steam avant de relancer."
 msgstr "Steam Cloud requested a decision. Check the Steam window before launching again."
 
-msgid "Mettez à jour le compagnon local pour choisir un mode ou relancer Steam."
-msgstr "Update the local companion to select a mode or restart Steam."
-
 msgid "Quittez le jeu et Steam avant de changer de mode."
 msgstr "Quit the game and Steam before switching modes."
 
 msgid "Le mode isolé n’est plus disponible sur ce poste."
 msgstr "Isolated mode is no longer available on this computer."
-
-msgid "Mode isolé · KWin local, sans vidéo H.264"
-msgstr "Isolated mode · local KWin, no H.264 video"
-
-msgid "Plein écran isolé sur un moniteur sans MangoHud"
-msgstr "Isolated fullscreen on one monitor without MangoHud"
-
-msgid "Lancer en fenêtre 1280 × 720 sans MangoHud"
-msgstr "Launch in a 1280 × 720 window without MangoHud"
-
-msgid "Plein écran isolé indisponible · utilisez le mode fenêtré"
-msgstr "Isolated fullscreen unavailable · use windowed mode"
 
 msgid "Rétablir l’écran interne"
 msgstr "Restore built-in display"
@@ -1164,17 +1131,8 @@ msgstr "With “keep pointer inside” enabled, click in the game to control the
 msgid "Mode direct · Super + Maj + F11 pour libérer la souris"
 msgstr "Direct mode · Super + Shift + F11 to release the mouse"
 
-msgid "Lancer dans un bureau isolé"
-msgstr "Launch in an isolated desktop"
-
 msgid "Fermez d’abord les instances ouvertes sur le poste distant."
 msgstr "Close any running instances on the remote computer first."
-
-msgid "Bureau isolé indisponible sur ce poste."
-msgstr "Isolated desktop unavailable on this computer."
-
-msgid "Quitter Steam et lancer le jeu"
-msgstr "Quit Steam and launch the game"
 
 msgid "Utilisez un identifiant simple sans espace, par exemple bureau."
 msgstr "Use a simple ID without spaces, such as office."
@@ -1205,3 +1163,12 @@ msgstr "Extend until the game closes"
 
 msgid "Ouvrez une seule fenêtre de jeu reconnue avant de prolonger."
 msgstr "Open just one recognized game window before extending."
+
+msgid "Normal · Waypipe"
+msgstr "Normal · Waypipe"
+
+msgid "Compatibilité accrue · plein écran isolé sans MangoHud"
+msgstr "Enhanced compatibility · isolated fullscreen without MangoHud"
+
+msgid "Compatibilité accrue indisponible. Vérifiez le compagnon local et KWin."
+msgstr "Enhanced compatibility unavailable. Check the local companion and KWin."
