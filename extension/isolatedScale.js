@@ -20,13 +20,24 @@ function geometry(monitor) {
 // Only an output transition or configuration change can arm a refresh.
 // Pointer motion and application resizes are not triggers.
 export class IsolatedScale {
-    constructor(identify, manualBusy = () => false, bounds = null) {
+    constructor(identify, manualBusy = () => false, bounds = null, identifyGame = null) {
         this.bounds = bounds;
         this.identify = identify;
         this.manualBusy = manualBusy;
         this.pending = new Map();
         this.signals = [];
         const listen = (obj, signal, cb) => this.signals.push([obj, obj.connect(signal, cb)]);
+        this.starting = new Map();
+        if (identifyGame) {
+            const seen = new WeakSet(global.get_window_actors().map(a => a.meta_window).filter(Boolean));
+            listen(global.window_manager, 'map', (_wm, actor) => {
+                const win = actor.meta_window;
+                if (!win || seen.has(win))
+                    return;
+                seen.add(win);
+                this.placeGame(win, identifyGame);
+            });
+        }
         this.outputs = Main.layoutManager.monitors.map(geometry);
         listen(global.display, 'window-left-monitor', (_d, index, win) =>
             this.begin(win, this.outputs[index]));
@@ -54,6 +65,7 @@ export class IsolatedScale {
             const state = this.pending.get(win);
             if (state)
                 state.target = null;
+            this.cancelStart(win);
             this.drag = true;
             reschedule();
         });
@@ -66,7 +78,62 @@ export class IsolatedScale {
         listen(Main.sessionMode, 'updated', reschedule);
     }
 
+    // Only a new game may follow the primary output on first map. Never
+    // reposition a running session on focus, extension reload or a later move.
+    placeGame(win, identifyGame) {
+        if (!candidate(win) || this.blocked() || this.manualBusy() || !win.is_fullscreen() ||
+            win.minimized || this.starting.has(win))
+            return;
+        const layout = Main.layoutManager;
+        const from = win.get_monitor();
+        const target = layout.primaryIndex;
+        const output = layout.monitors[target];
+        if (!output || !layout.monitors[from] || from === target)
+            return;
+        const state = {pid: win.get_pid(), id: win.connect('unmanaged', () => this.cancelStart(win))};
+        this.starting.set(win, state);
+        const valid = () => this.starting.get(win) === state && !this.blocked() &&
+            !this.manualBusy() && candidate(win) && win.get_pid() === state.pid &&
+            win.is_fullscreen() && !win.minimized && win.get_monitor() === from &&
+            layout.primaryIndex === target && layout.monitors[target] === output;
+        const check = retry => {
+            identifyGame(state.pid, owned => {
+                if (this.starting.get(win) !== state)
+                    return;
+                if (!valid())
+                    return this.cancelStart(win);
+                // The session helper can register just after KWin maps.
+                if (owned !== true && retry) {
+                    state.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                        state.timer = 0;
+                        if (valid())
+                            check(false);
+                        else
+                            this.cancelStart(win);
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    return;
+                }
+                this.cancelStart(win);
+                if (owned === true)
+                    win.move_to_monitor(target);
+            });
+        };
+        check(true);
+    }
+
+    cancelStart(win) {
+        const state = this.starting.get(win);
+        if (!state)
+            return;
+        this.starting.delete(win);
+        if (state.timer)
+            GLib.Source.remove(state.timer);
+        win.disconnect(state.id);
+    }
+
     begin(win, from) {
+        this.cancelStart(win);
         if (!candidate(win) || this.manualBusy() || !from)
             return;
         // Preserve the departure geometry during a rapid sequence of moves.
@@ -162,6 +229,8 @@ export class IsolatedScale {
     }
 
     destroy() {
+        for (const win of this.starting.keys())
+            this.cancelStart(win);
         for (const [obj, id] of this.signals.splice(0))
             obj.disconnect(id);
         for (const [win, state] of this.pending)

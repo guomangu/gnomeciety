@@ -235,6 +235,45 @@ finish();
 check(changes.filter(v => v !== 'leave1').join() === 'begin,end', 'bounds after error');
 """)
 
+    def test_only_new_attested_game_moves_once_to_primary(self):
+        self.run_case("""
+global.window_manager = signals();
+global.get_window_actors = () => [];
+Main.layoutManager.primaryIndex = 2;
+let calls = 0;
+win.move_to_monitor = i => {changes.push('move'+i); transfer(i);};
+controller = new IsolatedScale((pid,done)=>done(true), ()=>busy, null,
+    (pid,done)=>done(pid===301 && ++calls===2));
+check(!changes.length, 'touched existing game');
+global.window_manager.emit('map', {meta_window:win});
+advance(1500);
+check(changes.join() === 'move2,leave2,enter2', 'initial move ' + changes);
+transfer(1); advance(900);
+global.window_manager.emit('map',{meta_window:win}); advance(900);
+check(monitor===1 && calls===2, 'pinned game after manual transfer');
+""")
+
+    def test_cancel_primary_placement_on_drag_denial_or_disable(self):
+        self.run_case("""
+global.window_manager = signals();
+global.get_window_actors = () => [];
+Main.layoutManager.primaryIndex = 2;
+let reply;
+win.move_to_monitor = () => {throw Error('unexpected placement');};
+controller = new IsolatedScale((pid,done)=>done(false), ()=>busy, null,
+    (pid,done)=>{reply=done;});
+controller.placeGame(win, (pid,done)=>{reply=done;});
+reply(false); advance(400); reply(false);
+check(!controller.starting.size, 'unattested app retained');
+controller.placeGame(win, (pid,done)=>{reply=done;});
+display.emit('grab-op-begin',win); display.emit('grab-op-end',win);
+reply(true);
+controller.placeGame(win, (pid,done)=>{reply=done;});
+win.emit('unmanaged'); reply(true);
+controller.placeGame(win, (pid,done)=>{reply=done;});
+finish(); reply(true); advance(500);
+""")
+
     def test_unmanaged_before_settling(self):
         self.run_case("""
 start();

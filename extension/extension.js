@@ -253,7 +253,8 @@ export default class Computers extends Extension {
             (pid, done) => this.identifyIsolatedGame(pid, done));
         this.isolatedBounds = new IsolatedBounds((pid, done) => this.identifyIsolatedClient(pid, done));
         this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedClient(pid, done),
-            () => Boolean(this.restoreRequest), this.isolatedBounds);
+            () => Boolean(this.restoreRequest), this.isolatedBounds,
+            (pid, done) => this.identifyIsolatedGame(pid, done));
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
         options.menu.addAction(_('Ramener le jeu isolé sur l’écran principal'),
