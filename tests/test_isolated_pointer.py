@@ -55,6 +55,54 @@ setTitle(lockedTitle);
 finish();
 """)
 
+    def test_focus_click_requires_immediate_identification(self):
+        self.run_policy("""
+focus = null;
+let reply;
+start((_pid, done) => {reply = done;});
+focus = win;
+mask = M.BUTTON1_MASK;
+display.emit('notify::focus-window');
+reply(true);
+step(mask, 3);
+checkToggles(1);
+finish();
+focus = null;
+start((_pid, done) => {reply = done;});
+focus = win;
+display.emit('notify::focus-window');
+step(mask, 12);
+reply(true);
+step(mask, 4);
+checkToggles(1);
+step(0); click(); checkToggles(2);
+finish();
+""")
+
+    def test_bounded_identification_retry_never_replays_click(self):
+        self.run_policy("""
+let calls = 0;
+start((_pid, done) => done(++calls > 1));
+step(M.BUTTON1_MASK, 30);
+check(calls === 2, 'second identification missing');
+checkToggles(0);
+step(0); click(); checkToggles(1);
+finish();
+calls = 0;
+start((_pid, done) => { calls++; done(false); });
+step(0, 500);
+check(calls === 4 && timers.size === 0, 'unbounded ownership probes');
+click(); checkToggles(1);
+finish();
+calls = 0;
+start((_pid, done) => { calls++; done(false); });
+focus = null;
+display.emit('notify::focus-window');
+step(0, 500);
+check(calls === 1 && timers.size === 0, 'retried after focus loss');
+finish();
+""")
+
     def test_delayed_reply_after_focus_change_or_disable(self):
         self.run_policy("""
 let reply;
