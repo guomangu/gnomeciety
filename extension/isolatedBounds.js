@@ -1,6 +1,18 @@
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+// Both rectangles are in logical stage coordinates. Clutter's clip is local
+// to the buffer, whose origin may differ from the undecorated frame.
+function localClip(buffer, monitor) {
+    const left = Math.max(buffer.x, monitor.x);
+    const top = Math.max(buffer.y, monitor.y);
+    const right = Math.min(buffer.x + buffer.width, monitor.x + monitor.width);
+    const bottom = Math.min(buffer.y + buffer.height, monitor.y + monitor.height);
+    if (right <= left || bottom <= top)
+        return [0, 0, 0, 0];
+    return [left - buffer.x, top - buffer.y, right - left, bottom - top];
+}
+
 // Keep compositor layers and effects within the monitor without transforming
 // the client or replacing a clip owned by Shell or another extension.
 export class IsolatedBounds {
@@ -19,6 +31,13 @@ export class IsolatedBounds {
             if (actor)
                 this.track(actor);
         });
+        for (const signal of ['window-left-monitor', 'window-entered-monitor']) {
+            on(global.display, signal, (_d, _index, win) => {
+                const entry = this.windows.get(win);
+                if (entry)
+                    this.update(entry);
+            });
+        }
         on(global.display, 'grab-op-begin', (_d, win) => {
             this.drag = win;
             refresh();
@@ -46,7 +65,7 @@ export class IsolatedBounds {
             this.update(existing);
             return;
         }
-        const entry = {win, actor, pid: win.get_pid(), ids: []};
+        const entry = {win, actor, pid: win.get_pid(), ids: [], transitions: 0};
         this.windows.set(win, entry);
         entry.ids.push(win.connect('unmanaged', () => this.forget(entry)));
         for (const signal of ['notify::fullscreen', 'notify::minimized', 'position-changed', 'size-changed'])
@@ -54,11 +73,28 @@ export class IsolatedBounds {
         this.update(entry);
     }
 
+    // A fullscreen cycle can temporarily restore a larger windowed frame.
+    // Keep the same ownership checks throughout, including overlapping cycles.
+    begin(win) {
+        const actor = win.get_compositor_private();
+        if (actor && !this.windows.has(win))
+            this.track(actor);
+        const entry = this.windows.get(win);
+        if (entry && ++entry.transitions === 1)
+            this.update(entry);
+    }
+
+    end(win) {
+        const entry = this.windows.get(win);
+        if (entry?.transitions && --entry.transitions === 0)
+            this.update(entry);
+    }
+
     update(entry) {
         const {win, pid, actor} = entry;
         this.release(entry);
         if (this.drag === win || Main.overview.visible || Main.sessionMode.currentMode !== 'user' ||
-            win.minimized || !win.is_fullscreen() || win.get_pid() !== pid ||
+            win.minimized || (!win.is_fullscreen() && !entry.transitions) || win.get_pid() !== pid ||
             win.get_compositor_private() !== actor)
             return;
         if (!entry.owned) {
@@ -74,13 +110,10 @@ export class IsolatedBounds {
             }
             return;
         }
-        const m = Main.layoutManager.monitors[win.get_monitor()];
-        const frame = win.get_frame_rect();
-        const buffer = win.get_buffer_rect();
-        if (!m || frame.x !== m.x || frame.y !== m.y || frame.width !== m.width ||
-            frame.height !== m.height || actor.has_clip)
+        const monitor = Main.layoutManager.monitors[win.get_monitor()];
+        if (!monitor || actor.has_clip)
             return;
-        entry.clip = [m.x - buffer.x, m.y - buffer.y, m.width, m.height];
+        entry.clip = localClip(win.get_buffer_rect(), monitor);
         actor.set_clip(...entry.clip);
     }
 
