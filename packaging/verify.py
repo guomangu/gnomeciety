@@ -40,10 +40,14 @@ def cli(binary):
 
 def extension(root):
     folder = root / "usr/share/gnome-shell/extensions/distributed-desktops@example.org"
-    for name in ("tiling.js", "importedWindows.js", "gameFullscreen.js", "bridge.js"):
+    for name in ("tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "bridge.js"):
         file = folder / name
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
+    require(not (folder / "gameFullscreen.js").exists(), "Ancien découpage du jeu encore présent.")
+    helper = root / "usr/libexec" / NAME / "dd/game_isolation.py"
+    require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
+            "Module de lancement isolé absent.")
     bridge = (folder / "bridge.js").read_text(encoding="utf-8")
     require(f"const RUNTIME_VERSION = '{VERSION}';" in bridge.splitlines(),
             f"Le pont GNOME ne correspond pas à la version {VERSION}.")

@@ -21,7 +21,7 @@ Depuis la racine, lancer les tests simulés sans contact réseau avec
 
 Depuis le terminal GNOME du Dell à la racine du projet, exécuter
 `unset DD_SIMULATE` puis `make essai-acer`. Le prévol vérifie le RPM
-du Dell, la version du compagnon Acer et ses droits sur le LAN. Le Dell 0.12.9 accepte aussi les versions 0.5.2 à 0.5.4 et 0.6.0 à 0.6.1 ainsi que 0.7.0 à 0.7.2 et 0.8.0 à 0.12.5 et 0.12.8 sur l’Acer. Le prévol traite les prérequis Waypipe séparément. Le prévol réussi consigne la version distante dans le rapport.
+du Dell, la version du compagnon Acer et ses droits sur le LAN. Le Dell 0.12.10 accepte aussi les versions 0.5.2 à 0.5.4 et 0.6.0 à 0.6.1 ainsi que 0.7.0 à 0.7.2 et 0.8.0 à 0.12.5 et 0.12.8 à 0.12.9 sur l’Acer. Le prévol traite les prérequis Waypipe séparément. Le prévol réussi consigne la version distante dans le rapport.
 Le test propose le bureau 1 ou le 2 si le premier est actif.
 Avec un seul bureau, il s’arrête sans action. Pour imposer une cible,
 utiliser `python3 -m recette.cli --target 1`.

@@ -32,7 +32,9 @@ if prefix == "/usr":
     with zipfile.ZipFile("build/" + meta["uuid"] + ".shell-extension.zip", "w",
                          zipfile.ZIP_DEFLATED) as out:
         for path in sorted(ext.rglob("*")):
-            if path.is_file():
+            # GNOME 44+ compiles the source schema on ZIP installation.
+            # The RPM and direct installation still need the local cache.
+            if path.is_file() and path.name != "gschemas.compiled":
                 out.write(path, path.relative_to(ext))
 
 lib = root / "libexec" / name

@@ -1,9 +1,11 @@
 Name: distributed-desktops
-Version: 0.12.9
+Version: 0.12.10
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
 Requires: python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
+
+Suggests: kwin
 
 %description
 Compagnon de session et extension expérimentale GNOME 51 pour usage privé.
@@ -13,6 +15,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.10-1
+- Sortie Wayland imbriquée facultative pour le jeu et retrait du découpage
+
 * Tue Dec 29 2026 Projet local <codex@localhost> - 0.12.9-1
 - Adapter le plein écran de Borderlands 2 au moniteur courant du Dell
 
