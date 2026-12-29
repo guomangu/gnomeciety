@@ -163,7 +163,8 @@ def _dispatch(q, sync=None):
                          and bool(shutil.which('xwayland-satellite')))
             video = game.is_game(q['app']) and q.get('game_video') is True and game.video_available()
             return {'ticket': core.prepare(dict(q, use_xwls=satellite, steam_shortcut=shortcut, restart_steam=restart)), 'use_xwls': satellite,
-                    'game_video': video, 'restart_supported': shortcut, 'plain_supported': shortcut}
+                    'game_video': video, 'restart_supported': shortcut, 'plain_supported': shortcut,
+                    'guarded_restart': shortcut, 'game_mode': q.get('game_mode')}
         raise ValueError('DENIED')
 
     return core.once(os.environ.get('DD_PEER_ID', ''), q, action)
@@ -364,7 +365,7 @@ def _start_waypipe(args, *, slot=None):
                 block = tail + data
                 tail = block[-64:]
                 for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
-                              'APP_ALREADY_RUNNING', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
+                              'APP_ALREADY_RUNNING', 'GAME_ALREADY_RUNNING', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
                               'STEAM_MISSING', 'PROFILE_CHANGED'):
                     if error.encode() in block:
                         reason = error
@@ -471,7 +472,10 @@ def call(host_id, request, *, sync_rdp=False):
                 return response
             if request.get('without_mangohud') and response.get('plain_supported') is not True:
                 raise ValueError('STEAM_UPDATE_REQUIRED')
-            if request.get('restart_steam') and response.get('restart_supported') is not True:
+            if 'game_mode' in request and response.get('game_mode') != request['game_mode']:
+                raise ValueError('STEAM_UPDATE_REQUIRED')
+            if request.get('restart_steam') and (response.get('restart_supported') is not True or
+                                                  response.get('guarded_restart') is not True):
                 raise ValueError('STEAM_UPDATE_REQUIRED')
             ticket = response.get('ticket')
             if not isinstance(ticket, str) or not re.fullmatch('[0-9a-f]{64}', ticket):
@@ -506,7 +510,7 @@ def redeem(ticket):
     if bool(q.get('steam_shortcut')) != shortcut:
         raise ValueError('PROFILE_CHANGED')
     if shortcut:
-        cmd = steam_launch.command()
+        cmd = steam_launch.command(q.get('game_mode'))
     if app == 'steam.desktop' or shortcut:
         if not os.getenv('DISPLAY'):
             raise ValueError('DISPLAY_BUSY')

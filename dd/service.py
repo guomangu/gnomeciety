@@ -149,6 +149,10 @@ class Manager:
         if name == "Launch":
             app, profile, target = fields
             req = request("app.prepare", app=app, profile=profile)
+            if target in core.GAME_MODES:
+                req.update(game_mode=target, without_mangohud=True)
+            elif target.startswith("game-"):
+                raise ValueError("INVALID_REQUEST")
             if target == "restart-steam-plain":
                 req["without_mangohud"] = True
             if target in ("restart-steam", "restart-steam-plain"):
@@ -325,8 +329,11 @@ class Manager:
                 for host, config in self.current_hosts().items():
                     route = ("simulation" if config.get("simulated") else
                              "wan" if config.get("wan_enabled") else "lan")
+                    rights = list(config["permissions"])
+                    if "app.prepare" in rights:
+                        rights.append("game.modes")
                     rows.append((host, config["name"], self.states.get(host, "unknown"),
-                                 [*config["permissions"], "route:" + route]))
+                                 [*rights, "route:" + route]))
                 reply(self.rev, rows)
             elif name == "IsWaypipeClient":
                 from .waypipe_sessions import owns_client

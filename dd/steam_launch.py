@@ -20,10 +20,15 @@ def borderlands(argv):
             (os.path.basename(program) == "steam" and argv[1:] == ["-applaunch", APP_ID]))
 
 
-def command():
+def command(mode=None):
     if not shutil.which("steam"):
         raise ValueError("STEAM_MISSING")
-    return ["steam", "-applaunch", APP_ID, "-NoLauncher", "-Windowed", "-ResX=1280", "-ResY=720"]
+    base = ["steam", "-applaunch", APP_ID, "-NoLauncher"]
+    if mode == "game-1080p":
+        return base + ["-Fullscreen", "-ResX=1920", "-ResY=1080"]
+    if mode in (None, "game-720p"):
+        return base + ["-Windowed", "-ResX=1280", "-ResY=720"]
+    raise ValueError("INVALID_REQUEST")
 
 
 def running():
@@ -44,6 +49,16 @@ def _process(name):
     return {0: True, 1: False}.get(result.returncode)
 
 
+def _guard_shutdown():
+    from .steam_probe import probe
+    # A Steam shutdown also affects other games owned by this user.
+    state = probe(any_app=True)
+    if state.get("game-executable") or state.get("game-session"):
+        raise ValueError("GAME_ALREADY_RUNNING")
+    if state.get("game-session") is not False:
+        raise ValueError("STEAM_CHECK_FAILED")
+
+
 def check_ready(restart=False):
     command()
     if not shutil.which("xwayland-satellite"):
@@ -53,6 +68,8 @@ def check_ready(restart=False):
         raise ValueError("STEAM_CHECK_FAILED")
     if active and not restart:
         raise ValueError("APP_ALREADY_RUNNING")
+    if active:
+        _guard_shutdown()
     return active
 
 
@@ -62,6 +79,7 @@ def request_exit():
         raise ValueError("STEAM_CHECK_FAILED")
     if not active:
         return
+    _guard_shutdown()
     try:
         helper = subprocess.Popen(["steam", "-shutdown"], stdin=subprocess.DEVNULL,
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

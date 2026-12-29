@@ -2,7 +2,7 @@
 import os
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from dd import backend, core, steam_launch
 
@@ -22,6 +22,8 @@ class SteamShortcut(unittest.TestCase):
         self.enterContext(patch.object(core, "catalog", return_value=[
             {"id": self.q["app"], "name": "Borderlands 2"}]))
         self.resolve = self.enterContext(patch("dd.catalog_launch.resolve", return_value=(self.argv, None)))
+        self.games = self.enterContext(patch("dd.steam_probe.probe", return_value={
+            "game-executable": False, "game-session": False}))
         self.busy = self.enterContext(patch("dd.steam_launch.running", return_value=False))
         self.enterContext(patch("shutil.which", return_value="/usr/bin/test"))
         self.run = self.enterContext(patch("subprocess.call", return_value=0))
@@ -104,3 +106,66 @@ class SteamShortcut(unittest.TestCase):
         self.assertEqual(self.run.call_args.kwargs["env"]["DXVK_FRAME_RATE"], "60")
         with self.assertRaises(ValueError):
             core.validate(dict(self.q, without_mangohud="yes"))
+
+    @patch("dd.steam_launch.subprocess.Popen")
+    def test_modes_no_implicit_restart_or_overlay(self, spawn):
+        self.enterContext(patch.dict(os.environ, MANGOHUD="1", MANGOHUD_CONFIG="other"))
+        for mode, flags in (("game-720p", ["-Windowed", "-ResX=1280", "-ResY=720"]),
+                            ("game-1080p", ["-Fullscreen", "-ResX=1920", "-ResY=1080"])):
+            with self.subTest(mode=mode):
+                q = dict(self.q, id=mode, game_mode=mode, without_mangohud=True, game_fps=60)
+                result = backend._dispatch(q)
+                self.assertEqual(result["game_mode"], mode)
+                backend.redeem(result["ticket"])
+                self.assertEqual(self.run.call_args.args[0], ["steam", "-applaunch", "49520", "-NoLauncher", *flags])
+                env = self.run.call_args.kwargs["env"]
+                self.assertNotIn("MANGOHUD", env)
+                self.assertNotIn("MANGOHUD_CONFIG", env)
+                self.assertEqual(env["DXVK_FRAME_RATE"], "60")
+                self.busy.return_value = True
+                with self.assertRaisesRegex(ValueError, "APP_ALREADY_RUNNING"):
+                    backend._dispatch(dict(q, id=mode + "-busy"))
+                self.busy.return_value = False
+        spawn.assert_not_called()
+
+    def test_mode_validation(self):
+        q = dict(self.q, game_mode="game-1080p", without_mangohud=True)
+        for override in (dict(game_mode="-custom"), dict(game_mode=None), dict(restart_steam=True),
+                         dict(without_mangohud=False)):
+            with self.assertRaisesRegex(ValueError, "INVALID_REQUEST"):
+                core.validate(dict(q, **override))
+        self.resolve.return_value = (["other"], None)
+        with self.assertRaisesRegex(ValueError, "DENIED"):
+            backend._dispatch(q)
+
+    @patch("dd.steam_launch.subprocess.Popen")
+    def test_guard_at_prepare_and_before_shutdown(self, spawn):
+        self.busy.return_value = True
+        self.games.return_value = {"game-session": True}
+        with self.assertRaisesRegex(ValueError, "GAME_ALREADY_RUNNING"):
+            backend._dispatch(dict(self.q, restart_steam=True))
+        self.games.return_value = {"game-session": False}
+        result = backend._dispatch(dict(self.q, id="race", restart_steam=True))
+        self.assertTrue(result["guarded_restart"])
+        self.games.return_value = {"game-executable": True}
+        with self.assertRaisesRegex(ValueError, "GAME_ALREADY_RUNNING"):
+            backend.redeem(result["ticket"])
+        self.games.return_value = {}
+        with self.assertRaisesRegex(ValueError, "STEAM_CHECK_FAILED"):
+            steam_launch.request_exit()
+        self.games.assert_called_with(any_app=True)
+        spawn.assert_not_called()
+        self.run.assert_not_called()
+
+    def test_incompatible_peer(self):
+        legacy = dict(ticket="a" * 64, restart_supported=True, plain_supported=True)
+        host = {"permissions": ["app.prepare"]}
+        with (patch.object(core, "hosts", return_value={"pc": host}),
+              patch.object(backend, "_exchange", AsyncMock(return_value=legacy)),
+              patch.object(backend, "_ssh", return_value=[]),
+              patch.object(backend, "_start") as start,
+              patch.object(backend.game, "prepare", side_effect=lambda request: request)):
+            for option in (dict(game_mode="game-1080p", without_mangohud=True), dict(restart_steam=True)):
+                with self.assertRaisesRegex(ValueError, "STEAM_UPDATE_REQUIRED"):
+                    backend.call("pc", dict(self.q, **option))
+            start.assert_not_called()

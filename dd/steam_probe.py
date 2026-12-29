@@ -1,6 +1,7 @@
 """Read-only process indicators for Steam app 49520. Never return process data."""
 import os
 from pathlib import Path
+import re
 import stat
 
 _GAME = {"borderlands2", "borderlands2bin", "borderlands2.exe", "borderlands2.ex",
@@ -9,14 +10,17 @@ _MARKERS = {b"SteamAppId=49520", b"SteamGameId=49520"}
 _LIMIT = 65536
 
 
-def _session(pid: Path) -> bool | None:
+def _session(pid: Path, any_app=False) -> bool | None:
     try:
         with (pid / "environ").open("rb") as stream:
             data = stream.read(_LIMIT)
     except OSError:
         return None
     # Never match a partial value at the read boundary.
-    if any(field in _MARKERS for field in data.split(b"\0")[:-1]):
+    fields = data.split(b"\0")[:-1]
+    if any_app and any(re.fullmatch(rb"Steam(?:App|Game)Id=[1-9][0-9]*", field) for field in fields):
+        return True
+    if any(field in _MARKERS for field in fields):
         return True
     return None if len(data) == _LIMIT else False
 
@@ -48,7 +52,7 @@ def _program(pid: Path) -> str:
     return os.fsdecode(program).replace("\\", "/").rsplit("/", 1)[-1].casefold()
 
 
-def probe(root: Path = Path("/proc")) -> dict[str, bool]:
+def probe(root: Path = Path("/proc"), *, any_app=False) -> dict[str, bool]:
     uid = os.getuid()
     try:
         entries = list(Path(root).iterdir())
@@ -74,7 +78,9 @@ def probe(root: Path = Path("/proc")) -> dict[str, bool]:
         except OSError:
             continue
         names = _names(pid)
-        linked = _session(pid)
+        linked = _session(pid, any_app)
+        if linked is True and any_app:
+            return {"game-session": True}
         if linked is True:
             names.add(_program(pid))
         if not names:

@@ -11,6 +11,7 @@ from contextlib import contextmanager, nullcontext
 from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 
+GAME_MODES = ("game-720p", "game-1080p")
 PROFILES = ("auto", "intel", "nvidia-prime", "mesa-secondary")
 PERMISSIONS = ("catalog.list", "workspaces.list", "workspace.activate",
                "app.prepare", "view.open", "subscribe", "status", "hello")
@@ -192,6 +193,9 @@ def validate(request):
     if op == "app.prepare":
         _require(type(request.get("without_mangohud", False)) is bool)
         _require(type(request.get("restart_steam", False)) is bool)
+        if "game_mode" in request:
+            _require(request["game_mode"] in GAME_MODES and request.get("without_mangohud") is True
+                     and not request.get("restart_steam"))
         if "game_fps" in request:
             _require(type(request["game_fps"]) is int and request["game_fps"] in (60, 90, 120))
         _require(type(request.get("game_video", False)) is bool)
