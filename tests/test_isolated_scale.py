@@ -31,6 +31,35 @@ check(changes.join() === 'leave1,enter1,leave0,enter0', 'missed reverse transiti
 check(!timers.size, 'configure loop');
 """)
 
+    def test_previous_windowed_coordinates_cannot_undo_new_monitor(self):
+        self.run_case("""
+start();
+const unmake = win.unmake_fullscreen;
+win.unmake_fullscreen = () => { unmake(); transfer(0); };
+win.move_to_monitor = index => { changes.push('move'+index); transfer(index); };
+transfer(1);
+advance(320);
+check(!fullscreen && monitor === 0, 'missing simulated return to previous output');
+advance(2000);
+check(fullscreen && monitor === 1, 'wrong output after refresh');
+check(changes.join() === 'leave1,move1,enter1' && !timers.size, 'configure loop ' + changes);
+""")
+
+    def test_new_drag_supersedes_pending_destination(self):
+        self.run_case("""
+start();
+transfer(1);
+advance(320);
+check(!fullscreen, 'expected delayed restoration');
+display.emit('grab-op-begin', win, Meta.GrabOp.MOVING);
+transfer(2);
+advance(1000);
+check(!fullscreen, 'restored during a new drag');
+display.emit('grab-op-end', win, Meta.GrabOp.MOVING);
+advance(1000);
+check(fullscreen && monitor === 2 && !timers.size, 'new destination was overridden');
+""")
+
     def test_no_refresh_on_hover_same_scale_or_rapid_round_trip(self):
         self.run_case("""
 let probes = 0;
