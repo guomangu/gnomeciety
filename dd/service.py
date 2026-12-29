@@ -17,6 +17,7 @@ METHODS = {
     MANAGER: {
         "GetSnapshot": ("t", "t a(sssas)"),
         "IsWaypipeClient": ("u", "b"),
+        "IsIsolatedGameClient": ("u", "b"),
         "ListApps": ("s s s", "a(ss) s"),
         "ListWorkspaces": ("s", "s t a(ssbu)"),
         "Launch": ("s s s s s", "s"),
@@ -344,6 +345,9 @@ class Manager:
                     rows.append((host, config["name"], self.states.get(host, "unknown"),
                                  [*rights, "route:" + route]))
                 reply(self.rev, rows)
+            elif name == "IsIsolatedGameClient":
+                from .waypipe_sessions import owns_isolated_game
+                reply(owns_isolated_game(args[0]))
             elif name == "IsWaypipeClient":
                 from .waypipe_sessions import owns_client
                 reply(owns_client(args[0]))

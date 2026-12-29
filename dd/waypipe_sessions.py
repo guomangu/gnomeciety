@@ -24,14 +24,16 @@ class _Slot:
         self.app = app
         self.id = uuid.uuid4().hex
         self.child = None
+        self.isolated = False
         self.deadline = None
         self.stop_requested = False
 
-    def attach(self, child):
+    def attach(self, child, *, isolated=False):
         with _lock:
             if self.child is not None or _slots.get(self.id) is not self:
                 raise ValueError("DENIED")
             self.child = child
+            self.isolated = isolated
 
     def _signal(self, sig):
         # Called under _lock, before the only reap. Never target an inherited
@@ -127,6 +129,37 @@ def stop(host, session_id):
     except subprocess.TimeoutExpired:
         return False
     return True
+
+
+def _parent_pid(pid):
+    # The command name in /proc/<pid>/stat may contain spaces or parentheses.
+    with open(f"/proc/{pid}/stat", "rb") as stream:
+        return int(stream.read(4096).rpartition(b") ")[2].split()[1])
+
+
+def owns_isolated_game(pid):
+    """Only the nested KWin process spawned by a live isolated game session."""
+    if type(pid) is not int or not 1 < pid <= 0x7fffffff:
+        return False
+    with _lock:
+        for slot in _slots.values():
+            child = slot.child
+            if (not slot.isolated or child is None or child.returncode is not None
+                    or slot.stop_requested or slot.deadline is not None
+                    or slot.app.lower() not in {"borderlands 2.desktop", "steam_app_49520.desktop"}):
+                continue
+            leader = child.pid
+            try:
+                # dbus-run-session is the unreaped group and session leader.
+                # A sibling on the same private bus is not the compositor.
+                if (leader != pid and os.getsid(pid) == leader and os.getpgid(pid) == leader
+                        and os.path.samefile(f"/proc/{leader}/exe", "/usr/bin/dbus-run-session")
+                        and os.path.samefile(f"/proc/{pid}/exe", "/usr/bin/kwin_wayland")
+                        and _parent_pid(pid) == leader):
+                    return True
+            except (OSError, IndexError, ValueError):
+                continue
+    return False
 
 
 def owns_client(pid):
