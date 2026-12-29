@@ -20,7 +20,8 @@ export function edges(frame, monitor, dir) {
 }
 
 export class GamePointer {
-    constructor(settings) {
+    constructor(settings, matchesGame) {
+        this.matchesGame = matchesGame;
         this.settings = settings;
         this.barriers = [];
         this.signals = [];
@@ -63,7 +64,7 @@ export class GamePointer {
             return;
         const win = global.display.get_focus_window();
         if (!win || win.minimized || win.get_window_type() !== Meta.WindowType.NORMAL ||
-            win.get_transient_for() || !/^Borderlands 2 \(32-bit, DX9\)$/i.test(win.get_title() ?? ''))
+            win.get_transient_for() || !this.matchesGame(win))
             return;
         const monitor = Main.layoutManager.monitors[win.get_monitor()];
         if (!monitor)

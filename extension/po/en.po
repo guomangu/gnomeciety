@@ -66,9 +66,6 @@ msgstr "Share workspace list"
 msgid "Profil graphique Waypipe"
 msgstr "Waypipe graphics profile"
 
-msgid "Réessayer"
-msgstr "Retry"
-
 msgid "Sur cet ordinateur"
 msgstr "On this computer"
 
@@ -176,9 +173,6 @@ msgstr "Verified isolated source (optional)"
 
 msgid "Enregistrer"
 msgstr "Save"
-
-msgid "Utilisez un identifiant simple sans espace, par exemple acer."
-msgstr "Use a simple ID without spaces, such as acer."
 
 msgid "Saisissez un nom affiché de 1 à 256 caractères."
 msgstr "Enter a display name of 1 to 256 characters."
@@ -327,9 +321,6 @@ msgstr "Use a private IPv4 address."
 msgid "Indiquez le chemin de la clé de contrôle."
 msgstr "Enter the path to the control key."
 
-msgid "Le lancement d’applications nécessite une clé Waypipe."
-msgstr "Launching applications requires a Waypipe key."
-
 msgid "Clé Waypipe"
 msgstr "Waypipe key"
 
@@ -459,9 +450,6 @@ msgstr "Revoke access"
 msgid "Confirmez la révocation avant de continuer."
 msgstr "Confirm revocation before continuing."
 
-msgid "Alias limité à 48 caractères ASCII (lettres, chiffres, tirets et tirets bas)."
-msgstr "Use up to 48 ASCII letters, digits, hyphens and underscores for the alias."
-
 msgid "Adresse IPv4 du serveur"
 msgstr "Server IPv4 address"
 
@@ -473,9 +461,6 @@ msgstr "Associate this window"
 
 msgid "Associer une fenêtre"
 msgstr "Associate a window"
-
-msgid "Aucune application compatible détectée."
-msgstr "No supported application detected."
 
 msgid "Bureau local"
 msgstr "Local workspace"
@@ -509,9 +494,6 @@ msgstr "Conflict with a known key. Check the server."
 
 msgid "Copier la clé publique du serveur"
 msgstr "Copy server public key"
-
-msgid "Créez une invitation avec Waypipe."
-msgstr "Create an invitation with Waypipe."
 
 msgid "Demande reçue par le compagnon"
 msgstr "Request received by the companion"
@@ -630,14 +612,8 @@ msgstr "Host unreachable. Check its power, cable and private route."
 msgid "Identité SSH modifiée. Comparez les empreintes avant de réessayer."
 msgstr "SSH identity changed. Compare fingerprints before trying again."
 
-msgid "Vérifiez les prérequis indiqués ci-dessous."
-msgstr "Check the prerequisites listed below."
-
 msgid "Choisir un fichier existant"
 msgstr "Choose an existing file"
-
-msgid "Effacez le champ pour choisir une autre clé."
-msgstr "Clear the field to choose another key."
 
 msgid "Impossible de sélectionner ce fichier."
 msgstr "Unable to select this file."
@@ -648,14 +624,8 @@ msgstr "SSH control available"
 msgid "Contrôle prêt pour un test SSH"
 msgstr "Control ready for an SSH test"
 
-msgid "Pour lancer des applications, vérifiez Waypipe et ses droits séparément."
-msgstr "To launch applications, check Waypipe and its permissions separately."
-
 msgid "Activez Ordinateurs sur le poste distant."
 msgstr "Enable Computers on the remote computer."
-
-msgid "Applications et réglages"
-msgstr "Applications and settings"
 
 msgid "Aucun poste local autorisé à partager ses bureaux"
 msgstr "No authorized LAN computer shares its workspaces"
@@ -717,9 +687,6 @@ msgstr "Open “Create an invitation” and select “Include Waypipe”. Review
 msgid "Vérifiez que l’application est installée sur le poste distant puis rechargez le catalogue."
 msgstr "Check that the application is installed on the remote computer, then reload the catalog."
 
-msgid "Choisissez une application compatible indiquée par « Tester Waypipe »."
-msgstr "Choose a supported application listed by “Test Waypipe”."
-
 msgid "Vérifiez la session Wayland locale et lancez « Tester Waypipe » avant de réessayer."
 msgstr "Check the local Wayland session and run “Test Waypipe” before retrying."
 
@@ -740,9 +707,6 @@ msgstr "Extended display"
 
 msgid "Action indisponible sur ce poste"
 msgstr "Action unavailable on this computer"
-
-msgid "Sur le Dell"
-msgstr "On the Dell"
 
 msgid "Choisissez le mode étendu puis activez le partage du bureau dans Système → Bureau à distance. Réservez cet accès à votre réseau de confiance."
 msgstr "Select extended mode and enable desktop sharing in System → Remote Desktop. Restrict access to your trusted network."
@@ -765,20 +729,11 @@ msgstr "Sharing disabled"
 msgid "Ouvrir les paramètres système"
 msgstr "Open system settings"
 
-msgid "Sur l’Acer"
-msgstr "On the Acer"
-
-msgid "Connectez Remmina au Dell en RDP plein écran. Reconnectez le profil après un changement de mode."
-msgstr "Connect Remmina to the Dell using full-screen RDP. Reconnect the profile after switching modes."
-
 msgid "Ouvrir Remmina"
 msgstr "Open Remmina"
 
 msgid "Disposition locale"
 msgstr "Local layout"
-
-msgid "Sur le Dell, faites glisser l’écran virtuel dans Écrans puis confirmez. Le vert signale un écran virtuel possible, sans identifier son client."
-msgstr "On the Dell, drag the virtual monitor in Displays and confirm. Green indicates a possible virtual display without identifying the client."
 
 msgid "Positionner les écrans…"
 msgstr "Arrange displays…"
@@ -791,9 +746,6 @@ msgstr "Waiting for a separate virtual display"
 
 msgid "Disposition indisponible"
 msgstr "Layout unavailable"
-
-msgid "Ouvrez Écrans dans les paramètres GNOME."
-msgstr "Open Displays in GNOME Settings."
 
 msgid "Vérifiez les prérequis de connexion."
 msgstr "Check the connection requirements."
@@ -1065,9 +1017,6 @@ msgstr "Placement and size managed by O-Tiling"
 msgid "Aperçu au coin supérieur gauche"
 msgstr "Top-left overview shortcut"
 
-msgid "Steam est déjà ouvert. Utilisez Jouer dans Steam ou choisissez Steam → Quitter avant de relancer depuis le catalogue."
-msgstr "Steam is already running. Select Play in Steam or use Steam → Exit before launching from the catalog."
-
 msgid "Le raccourci nécessite Steam natif sur le poste distant."
 msgstr "This shortcut requires native Steam on the remote computer."
 
@@ -1079,9 +1028,6 @@ msgstr "Could not check Steam or running games. Check the remote computer before
 
 msgid "Vérifiez la présence de xwayland-satellite sur les deux ordinateurs."
 msgstr "Check that xwayland-satellite is installed on both computers."
-
-msgid "Raccourci Steam de Borderlands 2 reconnu"
-msgstr "Borderlands 2 Steam shortcut detected"
 
 msgid "Steam est déjà ouvert sur le poste distant."
 msgstr "Steam is already running on the remote computer."
@@ -1122,9 +1068,6 @@ msgstr "Quit Steam on"
 msgid "Enregistrez vos parties avant de continuer."
 msgstr "Save your games before continuing."
 
-msgid "Quitter Steam et lancer Borderlands 2"
-msgstr "Quit Steam and launch Borderlands 2"
-
 msgid "Réduire"
 msgstr "Minimize"
 
@@ -1142,12 +1085,6 @@ msgstr "Default mode · 1280 × 720 window"
 
 msgid "Afficher le jeu et lui rendre le focus souris"
 msgstr "Show game and restore mouse focus"
-
-msgid "Processus de Borderlands 2 détecté sur le poste distant."
-msgstr "Borderlands 2 process detected on the remote computer."
-
-msgid "Aucun processus de Borderlands 2 reconnu."
-msgstr "No recognized Borderlands 2 process."
 
 msgid "O-Tiling · Basculer en mode flottant"
 msgstr "O-Tiling · Toggle floating mode"
@@ -1172,9 +1109,6 @@ msgstr "Bring window back on screen"
 
 msgid "Garder les fenêtres sur un seul écran"
 msgstr "Keep windows on a single monitor"
-
-msgid "Autre processus associé à Borderlands 2 détecté. Exécutable du jeu non reconnu."
-msgstr "Another process associated with Borderlands 2 was detected. Game executable not recognized."
 
 msgid "Steam a commencé à suivre au moins un processus du jeu dans les cinq dernières minutes."
 msgstr "Steam started tracking at least one game process in the last five minutes."
@@ -1218,74 +1152,8 @@ msgstr "Built-in display turned off for 2 minutes."
 msgid "Disposition modifiée. Vérifiez les écrans dans les réglages GNOME."
 msgstr "The layout has changed. Check Displays in GNOME Settings."
 
-msgid "Borderlands 2 · retenir la souris"
-msgstr "Borderlands 2 · keep pointer inside"
-
-msgid "Fenêtres et jeux sur ce poste"
-msgstr "Windows and games on this computer"
-
-msgid "Actions ponctuelles. Les marges et Smart Gaps restent inchangés."
-msgstr "One-time actions. Gaps and Smart Gaps remain unchanged."
-
-msgid "Ajuster Codex à l’écran virtuel"
-msgstr "Fit Codex to the virtual monitor"
-
-msgid "Une seule fenêtre Codex XWayland. Autorise une taille minimale de 580 × 580 jusqu’à sa fermeture."
-msgstr "One Codex XWayland window only. Allow a minimum size of 580 × 580 until it closes."
-
-msgid "O-Tiling · laisser flotter Borderlands 2"
-msgstr "O-Tiling · float Borderlands 2"
-
-msgid "Sauvegarde config.json et ajoute deux exceptions. Reconnectez la session pour les charger."
-msgstr "Back up config.json and add two exceptions. Sign in again to load them."
-
-msgid "Blur my Shell · exclure Borderlands 2"
-msgstr "Blur my Shell · exclude Borderlands 2"
-
-msgid "Ajoute la classe Steam 49520 et le titre DX9 aux exceptions du flou."
-msgstr "Add the Steam 49520 class and DX9 title to blur exceptions."
-
-msgid "Appliquer"
-msgstr "Apply"
-
-msgid "Exceptions déjà présentes."
-msgstr "Exceptions already present."
-
-msgid "Exceptions enregistrées. Reconnectez la session."
-msgstr "Exceptions saved. Sign in again."
-
-msgid "Exceptions enregistrées."
-msgstr "Exceptions saved."
-
-msgid "Le flou global est désactivé. Aucun changement."
-msgstr "Global blur is disabled. No changes made."
-
-msgid "Placement demandé. Vérifiez la fenêtre sur l’écran virtuel."
-msgstr "Placement requested. Check the window on the virtual monitor."
-
-msgid "Gardez une seule fenêtre Codex visible et non maximisée."
-msgstr "Keep one visible, unmaximized Codex window."
-
-msgid "Un seul écran virtuel de 1280 × 720 ou plus est nécessaire."
-msgstr "Requires a single virtual monitor of at least 1280 × 720."
-
-msgid "Action impossible. Vérifiez le compagnon et la configuration locale."
-msgstr "Action unavailable. Check the companion and local configuration."
-
-msgid "Prolonger jusqu’à la fermeture de Borderlands 2"
-msgstr "Extend until Borderlands 2 closes"
-
-msgid "Ouvrez une seule fenêtre de jeu DX9 avant de prolonger."
-msgstr "Open exactly one DX9 game window before extending."
-
 msgid "Fichier vidéo du jeu incompatible. Désactivez la synchronisation sur le poste de jeu."
 msgstr "Incompatible video settings file. Disable synchronization on the gaming computer."
-
-msgid "Synchroniser la résolution de Borderlands 2 sur ce poste"
-msgstr "Sync Borderlands 2 resolution on this computer"
-
-msgid "Pour les profils 720p et 1080p, sauvegarde WillowEngine.ini avant la première modification. À activer sur le PC de jeu."
-msgstr "For the 720p and 1080p profiles, back up WillowEngine.ini before the first change. Enable on the gaming computer."
 
 msgid "Mode isolé · clic pour capturer, touche Windows (Super) pour libérer"
 msgstr "Isolated mode · click to capture, press Windows (Super) to release"
@@ -1295,3 +1163,45 @@ msgstr "With “keep pointer inside” enabled, click in the game to control the
 
 msgid "Mode direct · Super + Maj + F11 pour libérer la souris"
 msgstr "Direct mode · Super + Shift + F11 to release the mouse"
+
+msgid "Lancer dans un bureau isolé"
+msgstr "Launch in an isolated desktop"
+
+msgid "Fermez d’abord les instances ouvertes sur le poste distant."
+msgstr "Close any running instances on the remote computer first."
+
+msgid "Bureau isolé indisponible sur ce poste."
+msgstr "Isolated desktop unavailable on this computer."
+
+msgid "Quitter Steam et lancer le jeu"
+msgstr "Quit Steam and launch the game"
+
+msgid "Utilisez un identifiant simple sans espace, par exemple bureau."
+msgstr "Use a simple ID without spaces, such as office."
+
+msgid "Raccourci Steam du jeu reconnu"
+msgstr "Steam game shortcut detected"
+
+msgid "Processus du jeu détecté sur le poste distant."
+msgstr "Game process detected on the remote computer."
+
+msgid "Autre processus associé au jeu détecté. Exécutable du jeu non reconnu."
+msgstr "Another process associated with the game was detected. Game executable not recognized."
+
+msgid "Aucun processus du jeu reconnu."
+msgstr "No recognized game process."
+
+msgid "Jeux · retenir la souris"
+msgstr "Games · keep pointer inside"
+
+msgid "Synchroniser la résolution des jeux compatibles sur ce poste"
+msgstr "Sync the resolution of supported games on this computer"
+
+msgid "Lors du lancement avec un profil de jeu, le compagnon sauvegarde la configuration vidéo avant la première modification."
+msgstr "When launching with a game profile, the companion backs up the video settings before changing them for the first time."
+
+msgid "Prolonger jusqu’à la fermeture du jeu"
+msgstr "Extend until the game closes"
+
+msgid "Ouvrez une seule fenêtre de jeu reconnue avant de prolonger."
+msgstr "Open just one recognized game window before extending."

@@ -238,7 +238,8 @@ function addMoves(menu, outputs, recovery) {
 }
 
 export class Screens {
-    constructor(menu, Section, Action, settings) {
+    constructor(menu, Section, Action, settings, gameWindows) {
+        this.gameWindows = gameWindows;
         this.settings = settings;
         this.recovery = new WindowRecovery(settings);
         this.Action = Action;
@@ -421,12 +422,10 @@ export class Screens {
             note(menu, _('Disposition indisponible'));
         if (this.trial) {
             if (this.trialTimer)
-                menu.addAction(_('Prolonger jusqu’à la fermeture de Borderlands 2'), () => {
-                    const games = global.get_window_actors().map(actor => actor.meta_window)
-                        .filter(win => win?.get_window_type() === Meta.WindowType.NORMAL &&
-                            /^Borderlands 2 \(32-bit, DX9\)$/i.test(win.get_title() ?? ''));
+                menu.addAction(_('Prolonger jusqu’à la fermeture du jeu'), () => {
+                    const games = this.gameWindows();
                     if (games.length !== 1 || !this.holdForGame(games[0]))
-                        Main.notify(_('Écrans'), _('Ouvrez une seule fenêtre de jeu DX9 avant de prolonger.'));
+                        Main.notify(_('Écrans'), _('Ouvrez une seule fenêtre de jeu reconnue avant de prolonger.'));
                     else
                         this.refresh();
                 });
