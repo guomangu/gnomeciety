@@ -3,17 +3,18 @@ import re
 import shutil
 import subprocess
 
+from .game_isolation import VIDEO_OPTIONS
 from .shell_settings import settings
 
-RATES = (60, 90, 120)
+RATES = tuple(VIDEO_OPTIONS)
 
 
 def preferences():
     config = settings()
     if config is None or not config.props.settings_schema.has_key("game-fps"):
-        return 60, True
+        return 60
     fps = config.get_uint("game-fps")
-    return (fps if fps in RATES else 60), config.get_boolean("game-video")
+    return fps if fps in RATES else 60
 
 
 def is_game(app):
@@ -32,20 +33,25 @@ def video_available():
         return False
 
 
-def prepare(request):
-    if not is_game(request["app"]):
-        return request
-    fps, video = preferences()
-    return dict(request, game_fps=fps, game_video=video and video_available())
+def prepare(request, *, application=False):
+    if not video_available():
+        raise ValueError("VIDEO_UNAVAILABLE")
+    prepared = dict(request, game_video=True)
+    # Pacing can add a MangoHud wrapper on older hosts. The generic isolated
+    # mode must never request it, including when launching Steam itself.
+    if not application and is_game(request["app"]):
+        prepared["game_fps"] = preferences()
+    return prepared
 
 
 def video_args(request, reply):
-    fps = request.get("game_fps")
-    if (is_game(request["app"]) and fps in RATES and request.get("game_video") is True
-            and reply.get("game_video") is True):
-        # Bits per encoded frame. Non-DMABUF data travels separately.
-        return ["--video=h264,bpf=" + str(60_000_000 // fps)]
-    return []
+    # Older companions report game_video=False for non-games, even on a
+    # video-capable host. Always require the H.264 option from Waypipe.
+    if (request.get("game_video") is not True or
+            reply.get("video_supported", True) is not True or
+            (is_game(request["app"]) and reply.get("game_video", True) is not True)):
+        raise ValueError("VIDEO_UNAVAILABLE")
+    return [VIDEO_OPTIONS[request.get("game_fps", 60)]]
 
 
 _HUD_KEYS = ("MANGOHUD", "MANGOHUD_NEXT", "MANGOHUD_CONFIG", "MANGOHUD_CONFIGFILE", "MANGOHUD_PRESETSFILE")
