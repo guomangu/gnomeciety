@@ -49,21 +49,91 @@ win.get_wm_class = () => "steam_app_49520";
 drop(0, 1);
 check(!moves.length, "game geometry must remain under client control");
 win.get_wm_class = () => null;
-drop(0, 1, Meta.GrabOp.RESIZING_N);
-drop(1, 1);
 win.get_tile_match = () => win;
 drop(0, 1);
 win.get_tile_match = () => null;
 win.get_min_size = () => [true,500,800];
 drop(0, 1);
-check(!moves.length, 'resize, same monitor, tiling or excessive minimum');
+check(!moves.length, 'tiling or excessive minimum');
 win.get_min_size = () => [true,500,500];
 drop(0, 1, Meta.GrabOp.KEYBOARD_MOVING);
 check(JSON.stringify(moves) === '[[false,1950,344,1200,736]]', 'virtual transfer');
 check(!timers.size, 'repeated configure');
 frame = {x:20,y:400,width:1200,height:900};
 drop(1, 0);
-check(moves.length === 1, 'physical return changed');
+check(JSON.stringify(moves[1]) === '[false,20,180]', 'physical return still overflows');
+frame = {x:1650,y:400,width:500,height:300};
+drop(0, 0);
+check(JSON.stringify(moves[2]) === '[false,1420,400]', 'same screen drop');
+drop(0, 1, Meta.GrabOp.RESIZING_N);
+check(JSON.stringify(moves[3]) === '[false,1920,400]', 'resize end ignored');
+""")
+
+    def test_physical_layout_and_monitor_changes(self):
+        self.run_case("""
+guard.update(outputs.map(output => ({...output,virtual:false,names:['DP-'+output.index]})));
+flush();
+check(moves.length === 1, 'oversized mapped frame on physical monitors');
+frame = {x:1650,y:400,width:500,height:300};
+monitor = 0;
+emit('window-entered-monitor', monitor, win);
+emit('workareas-changed');
+flush();
+check(JSON.stringify(moves[1]) === '[false,1420,400]', 'monitor change or duplicate event');
+emit('grab-op-begin', win, Meta.GrabOp.MOVING);
+emit('window-entered-monitor', 1, win);
+emit('workareas-changed');
+flush();
+check(moves.length === 2, 'drag interrupted by monitor change');
+monitor = 1;
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
+flush();
+check(JSON.stringify(moves[2]) === '[false,1920,400]', 'destination after release');
+check(moves.length === 3 && !timers.size, 'feedback on monitor change');
+""")
+
+    def test_single_screen_after_unplug_and_maximized_exclusion(self):
+        self.run_case("""
+monitors.pop();
+monitor = 0;
+frame = {x:2100,y:400,width:900,height:400};
+win.get_maximize_flags = () => 3;
+guard.update([outputs[0]]);
+flush();
+check(!moves.length, 'maximized window changed');
+win.get_maximize_flags = () => 0;
+emit('workareas-changed');
+flush();
+check(JSON.stringify(moves) === '[[false,1020,400]]', 'window left outside sole monitor');
+guard.clear();
+check(!signals.size && !timers.size, 'unplug signal leak');
+""")
+
+    def test_shadow_extents_and_overview(self):
+        self.run_case("""
+frame = {x:0,y:0,width:1920,height:1080};
+monitor = 0;
+win.get_buffer_rect = () => ({x:-14,y:-14,width:1948,height:1108});
+Main.overview.visible = true;
+flush();
+check(!moves.length, 'adjustment in overview');
+Main.overview.visible = false;
+emit('hidden');
+flush();
+check(JSON.stringify(moves) === '[[false,14,14,1892,1052]]', 'shadow overflows screen');
+""")
+
+    def test_topology_refresh_during_drag(self):
+        self.run_case("""
+emit('grab-op-begin', win);
+guard.invalidate();
+guard.update(outputs);
+emit('map', {meta_window:win});
+flush();
+check(!moves.length, 'layout refresh broke drag lock');
+emit('grab-op-end', win, Meta.GrabOp.MOVING);
+flush();
+check(moves.length === 1 && !timers.size, 'missing or repeated correction after refresh');
 """)
 
     def test_pending_changes(self):
@@ -119,7 +189,7 @@ const monitors = [{index:0,x:0,y:0,width:1920,height:1080},
 const outputs = monitors.map(m=>({...m,names:[m.index?'Meta-0':'DP-6'],virtual:m.index===1}));
 const Main = {layoutManager:{monitors},overview:emitter};
 let frame = {x:1486,y:216,width:1246,height:788};
-let monitor = 0;
+let monitor = 1;
 const win = {get_monitor:()=>monitor,get_min_size:()=>[false,0,0],get_window_type:()=>0,get_frame_rect:()=>frame,get_transient_for:()=>null,
     is_skip_taskbar:()=>false,is_fullscreen:()=>false,get_maximize_flags:()=>0,
     get_tile_match:()=>null,allows_move:()=>true,allows_resize:()=>true,

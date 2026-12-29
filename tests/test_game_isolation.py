@@ -1,4 +1,6 @@
 """One-output launch protocol, without starting a compositor or contacting Steam."""
+from contextlib import redirect_stderr
+import io
 import json
 import os
 import shlex
@@ -41,6 +43,16 @@ class IsolatedLaunch(unittest.TestCase):
         self.assertIsNotNone(self.start.call_args.kwargs["slot"])
         self.assertEqual(self.start.call_args.args[0], ["waypipe", "--xwls", "ssh", "acer",
             "distributed-desktops", "redeem", self.reply["ticket"]])
+
+    def test_log_distinguishes_routes_without_disclosing_request(self):
+        for isolated, video, mode in ((True, True, "isolated"), (False, True, "direct"),
+                                       (False, False, "direct")):
+            with self.subTest(mode=mode, video=video):
+                expected = "h264" if video and not isolated else "standard"
+                log = io.StringIO()
+                with patch.object(backend.game, "preferences", return_value=(60, video)), redirect_stderr(log):
+                    backend.call("acer", self.request, isolated=isolated)
+                self.assertEqual(log.getvalue().strip(), f"Waypipe game fps=60 video={expected} mode={mode}")
 
     def test_no_direct_fallback_without_kwin(self):
         self.available.return_value = False
@@ -106,6 +118,8 @@ class IsolationTransport(unittest.TestCase):
         self.env["WAYLAND_DISPLAY"] = cmd[cmd.index("--socket") + 1]
         helper = shlex.split(cmd[cmd.index("--exit-with-session") + 1])
         script = """
+from contextlib import redirect_stderr
+import io
 import json, os, runpy, sys
 os.execvp = lambda binary, args: print(json.dumps([binary, args]))
 runpy.run_path(sys.argv[1], run_name="__main__")
