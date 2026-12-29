@@ -1,5 +1,7 @@
 # Validation hors ligne
 
+`test_isolated_pointer.py` vérifie le routage des sous-surfaces après identification et la restauration au changement de focus, de plein écran et à la désactivation.
+
 Depuis la racine du projet, lancer `python3 -B -m unittest discover -s tests -v`.
 `test_offline.py` crée une configuration XDG et une base SQLite temporaires par test.
 Il exerce le pair JSON en mémoire, les tickets et le simulateur. Les réponses SSH
