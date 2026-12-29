@@ -288,6 +288,38 @@ check(changes.at(-1) === '802:fullscreen' && delays.size === 0, 'fullscreen not 
 
 """)
 
+    def test_manual_refresh_bounds_released_on_completion_cancel_close_or_disable(self):
+        for action in ("tick()", "shell.cancelGameRestore()", "wins.pop(); tick()", "shell.disable()"):
+            with self.subTest(action=action):
+                self.run_menu(SCENARIO + RESTORE + """
+const game = wins[2];
+game.make_fullscreen();
+const bounds = shell.isolatedBounds;
+check(shell.isolatedScale.bounds === bounds, 'missing shared bounds');
+bounds.begin = win => {
+    check(win === game && win.is_fullscreen(), 'late clip');
+    changes.push('begin');
+};
+bounds.end = win => {
+    check(win === game && (!wins.includes(win) || win.is_fullscreen()), 'early clip release');
+    changes.push('end');
+};
+shell.isolatedScale.destroy = () => changes.push('scale');
+bounds.destroy = () => changes.push('bounds');
+restore();
+replies.get(801)(false);
+replies.get(802)(true);
+tick();
+check(changes.slice(-2).join() === 'begin,802:unfullscreen', 'wrong start');
+changes.length = 0;
+""" + action + """
+tick();
+const expected = wins.includes(game) ? ['802:fullscreen', 'end'] : ['end'];
+if (!shell.isolatedBounds)
+    expected.push('scale', 'bounds');
+check(changes.join() === expected.join() && !delays.size, 'wrong cleanup: ' + changes);
+""")
+
     def test_primary_refresh_recovers_from_old_windowed_coordinates(self):
         self.run_menu(SCENARIO + RESTORE + """
 const game = wins[2];
@@ -417,18 +449,18 @@ const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATIN
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class GamePointer {sync(){} destroy(){}}
 class IsolatedPointer {constructor(_settings, identify){this.identify = identify;} destroy(){}}
-class IsolatedBounds {destroy(){}}
-class IsolatedScale {constructor(identify){this.identify = identify;} destroy(){}}
+class IsolatedBounds {begin(){} end(){} destroy(){}}
+class IsolatedScale {constructor(identify, busy, bounds){this.identify = identify; this.bounds = bounds;} destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}
 const Main = {extensionManager: {connect(){return 1;}, lookup(){return null;}, disconnect(){}}, notify: (_title, message) => notifications.push(message)};
 class Extension {}
-class WorkspaceBridge {}
+class WorkspaceBridge {destroy(){}}
 let vanish;
 Main.panel = {addToStatusArea() {}};
-const PanelMenu = {Button: class {menu = new Menu(); add_child() {}}};
+const PanelMenu = {Button: class {menu = new Menu(); add_child() {} destroy(){}}};
 const Clutter = {ActorAlign: {CENTER: 0}};
 const St = {PolicyType: {NEVER: 0, AUTOMATIC: 1}, ScrollView: class {
     constructor(props) { Object.assign(this, props); }

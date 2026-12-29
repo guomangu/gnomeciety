@@ -253,7 +253,7 @@ export default class Computers extends Extension {
             (pid, done) => this.identifyIsolatedGame(pid, done));
         this.isolatedBounds = new IsolatedBounds((pid, done) => this.identifyIsolatedClient(pid, done));
         this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedClient(pid, done),
-            () => Boolean(this.restoreRequest));
+            () => Boolean(this.restoreRequest), this.isolatedBounds);
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
         options.menu.addAction(_('Ramener le jeu isolé sur l’écran principal'),
@@ -724,7 +724,7 @@ export default class Computers extends Extension {
         const afterConfigure = callback => {
             request.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
                 request.timer = 0;
-                if (this.restoreRequest === request && valid())
+                if (this.restoreRequest === request)
                     callback();
                 if (!request.timer && this.restoreRequest === request)
                     this.restoreRequest = null;
@@ -732,21 +732,29 @@ export default class Computers extends Extension {
             });
         };
         afterConfigure(() => {
-            if (game.get_monitor() !== target)
+            if (!valid() || game.get_monitor() !== target)
                 return;
             if (!game.is_fullscreen()) {
                 game.make_fullscreen();
                 return;
             }
-            game.unmake_fullscreen();
+            this.isolatedBounds.begin(game);
             request.finish = () => {
-                if (!valid())
-                    return;
-                if (game.get_monitor() !== target)
-                    game.move_to_monitor(target);
-                game.make_fullscreen();
+                request.finish = null;
+                try {
+                    if (!valid())
+                        return;
+                    if (game.get_monitor() !== target)
+                        game.move_to_monitor(target);
+                    game.make_fullscreen();
+                } finally {
+                    // Also release the temporary clip if the client closed.
+                    this.isolatedBounds.end(game);
+                }
             };
-            afterConfigure(request.finish);
+            game.unmake_fullscreen();
+            if (request.finish)
+                afterConfigure(request.finish);
         });
     }
 
@@ -1185,10 +1193,10 @@ export default class Computers extends Extension {
 
     disable() {
         this.cancelGameRestore();
-        this.isolatedBounds?.destroy();
-        this.isolatedBounds = null;
         this.isolatedScale?.destroy();
         this.isolatedScale = null;
+        this.isolatedBounds?.destroy();
+        this.isolatedBounds = null;
         this.isolatedPointer?.destroy();
         this.isolatedPointer = null;
         this.gamePointer?.destroy();
