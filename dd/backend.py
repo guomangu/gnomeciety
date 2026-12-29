@@ -507,10 +507,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 raise ValueError('INVALID_MESSAGE')
             if core.hosts().get(host_id) != h:
                 raise ValueError('DENIED')
-            cmd = ['waypipe', *game.video_args(request, response)]
-            if 'game_fps' in request:
-                print('Waypipe game fps=%d video=%s' % (
-                    request['game_fps'], 'h264' if len(cmd) > 1 else 'standard'), file=sys.stderr, flush=True)
+            video_args = game.video_args(request, response)
+            cmd = ['waypipe', *video_args]
             if (request['app'] == 'steam.desktop' or
                     (request.get('allow_xwls') and response.get('use_xwls') is True)):
                 cmd.append('--xwls')
@@ -521,6 +519,12 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 _start_waypipe(cmd, slot=slot, isolated=True)
             else:
                 _start(cmd, slot=slot)
+            # Report only the accepted local route. Standard transport can also
+            # run directly, so video negotiation alone cannot identify isolation.
+            if 'game_fps' in request or 'game_mode' in request:
+                print('Waypipe game fps=%s video=%s mode=%s' % (
+                    request.get('game_fps', 'default'), 'h264' if video_args else 'standard',
+                    'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
             return {'ok': True, 'state': 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
