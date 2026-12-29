@@ -10,6 +10,7 @@ import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {remember, restore} from './layoutMemory.js';
 import {plan} from './placement.js';
+import {panelTrial} from './panelTrial.js';
 import {WindowRecovery} from './windowRecovery.js';
 import {layout} from './topology.js';
 
@@ -50,13 +51,13 @@ export async function restoreLayout(state, saved, token, valid, call = request) 
         await applyRows(state, rows, token, call, true, valid);
 }
 
-async function applyRows(state, rows, token, call, temporary, valid) {
+async function applyRows(state, rows, token, call, temporary, valid, beforeWrite = null) {
     // Keep the current monitor-specific choices when Mutter exposes them.
     for (const row of rows) {
         const [name, , opts] = row[5][0];
         const physical = state[1].find(([[id]]) => id === name)[2];
         for (const key of ['color-mode', 'underscanning']) {
-            if (physical[key])
+            if (physical[key] && !opts[key])
                 opts[key] = physical[key];
         }
     }
@@ -75,6 +76,8 @@ async function applyRows(state, rows, token, call, temporary, valid) {
         if (token.is_cancelled() || !valid())
             return;
         const args = new GLib.Variant('(uua(iiduba(ssa{sv}))a{sv})', [state[0], method, rows, props]);
+        if (method !== 0)
+            beforeWrite?.();
         await call('ApplyMonitorsConfig', args, token);
     }
 }
@@ -277,12 +280,12 @@ export class Screens {
 
     observe() {
         this.cancelObservation();
-        if (this.token.is_cancelled() || !this.settings.get_boolean('remember-layout'))
+        if (this.busy || this.trial || this.token.is_cancelled() || !this.settings.get_boolean('remember-layout'))
             return;
         const observation = this.observation = {};
         const saved = this.settings.get_string('saved-layout');
         const valid = () => this.observation === observation && !this.token.is_cancelled() &&
-            !this.busy && this.settings.get_boolean('remember-layout') &&
+            !this.busy && !this.trial && this.settings.get_boolean('remember-layout') &&
             this.settings.get_string('saved-layout') === saved;
         const later = (delay, task) => {
             this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
@@ -336,7 +339,7 @@ export class Screens {
                 try {
                     const live = await request('GetCurrentState', null, this.token);
                     if (!this.token.is_cancelled() && this.observation === observation &&
-                        !this.busy && settings.get_boolean('remember-layout') && state[0] === live[0] &&
+                        !this.busy && !this.trial && settings.get_boolean('remember-layout') && state[0] === live[0] &&
                         settings.set_string('saved-layout', remember(live)))
                         return;
                 } catch {
@@ -405,6 +408,7 @@ export class Screens {
         const remote = outputs.filter(o => o.virtual);
         const target = remote[0]?.names[0];
         this.recovery?.update(outputs);
+        this.mixedScale = !!state && new Set(state[2].map(row => row[2])).size > 1;
         this.virtual = remote.length > 0;
         this.onChange?.();
         const title = outputs.length ? _('Écrans') + ' · ' + outputs.length : _('Écrans');
@@ -415,6 +419,13 @@ export class Screens {
             diagram(menu, outputs);
         else
             note(menu, _('Disposition indisponible'));
+        if (this.trial) {
+            menu.addAction(_('Rétablir l’écran interne'), () => this.endTrial());
+        } else if (this.mixedScale) {
+            note(menu, _('Échelles différentes. Le plein écran peut être instable.'));
+            if (panelTrial(state))
+                menu.addAction(_('Désactiver l’écran interne pendant 2 minutes'), () => this.beginTrial(state));
+        }
         if (remote.length && this.recovery) {
             const win = global.display.get_focus_window();
             if (this.recovery.target(win)) {
@@ -445,7 +456,7 @@ export class Screens {
             } catch {
                 note(menu, _('Disposition complexe ou miroir. Utilisez les réglages GNOME.'));
             }
-            if (canMove) {
+            if (canMove && !this.trial) {
                 note(menu, _('Placer l’écran virtuel') + ' · ' + target, 'dd-heading');
                 for (const [side, label] of [['left', _('←  À gauche')], ['right', _('→  À droite')],
                     ['top', _('↑  Au-dessus')], ['bottom', _('↓  En dessous')]]) {
@@ -472,14 +483,88 @@ export class Screens {
             if (this.item.menu.isOpen)
                 this.showAddress(hint);
         }
-        if (this.settings)
+        if (this.settings && !this.trial)
             this.memoryActions(menu, state);
         menu.addAction(_('Positionner les écrans…'), () => this.open('gnome-control-center', 'display'));
         menu.addAction(_('Utiliser cet écran pour un autre PC · Remmina'), () => this.open('remmina'));
     }
 
+    async beginTrial(snapshot, call = request) {
+        if (this.busy || this.trial || this.token.is_cancelled())
+            return;
+        this.busy = true;
+        this.cancelObservation();
+        // A Shell disable must not cancel a submitted write before we can undo it.
+        const token = new Gio.Cancellable();
+        try {
+            const state = await call('GetCurrentState', null, token);
+            const trial = panelTrial(state);
+            if (!trial || state[0] !== snapshot[0] || this.token.is_cancelled())
+                throw new Error('STALE');
+            let deadline;
+            await applyRows(state, trial.temporary, token, call, true, () => !this.token.is_cancelled(), () => {
+                this.trial = trial;
+                deadline = GLib.get_monotonic_time() + 120000000;
+            });
+            const remaining = Math.floor((deadline - GLib.get_monotonic_time()) / 1000);
+            if (this.token.is_cancelled() || remaining <= 0)
+                return;
+            this.trialTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, remaining, () => {
+                this.trialTimer = 0;
+                this.endTrial(call);
+                return GLib.SOURCE_REMOVE;
+            });
+            Main.notify(_('Écrans'), _('Écran interne désactivé pour 2 minutes.'));
+        } catch {
+            if (!this.token.is_cancelled())
+                Main.notify(_('Écrans'), _('Placement indisponible. Ouvrez les réglages Écrans de GNOME.'));
+        } finally {
+            this.busy = false;
+            if (this.trial && !this.trialTimer)
+                await this.endTrial(call);
+            else if (!this.token.is_cancelled()) {
+                this.observe();
+                this.refresh();
+            }
+        }
+    }
+
+    async endTrial(call = request) {
+        if (this.busy || !this.trial)
+            return;
+        this.busy = true;
+        if (this.trialTimer)
+            GLib.Source.remove(this.trialTimer);
+        this.trialTimer = 0;
+        const token = new Gio.Cancellable();
+        let restored = false;
+        try {
+            const live = await call('GetCurrentState', null, token);
+            if (!this.trial.matches(live)) {
+                this.trial = null;
+                this.signature = virtualConnectors(live);
+                throw new Error('STALE');
+            }
+            await applyRows(live, this.trial.original, token, call, true, () => true);
+            restored = true;
+            this.trial = null;
+        } catch {
+            // Never learn the temporary layout. Allow retry after a transient
+            // failure, but never overwrite a separately edited configuration.
+            if (!this.token.is_cancelled())
+                Main.notify(_('Écrans'), _('Disposition modifiée. Vérifiez les écrans dans les réglages GNOME.'));
+        } finally {
+            this.busy = false;
+            if (!this.token.is_cancelled()) {
+                if (restored)
+                    this.observe();
+                this.refresh();
+            }
+        }
+    }
+
     async apply(state, target, side) {
-        if (this.busy || this.token.is_cancelled())
+        if (this.busy || this.trial || this.token.is_cancelled())
             return;
         this.cancelObservation();
         this.manual = true;
@@ -505,6 +590,7 @@ export class Screens {
         this.cancelObservation();
         this.memorySignals.forEach(id => this.settings.disconnect(id));
         this.token.cancel();
+        this.endTrial();
         Main.layoutManager.disconnect(this.monitor);
         if (this.changed)
             this.rdp.disconnect(this.changed);

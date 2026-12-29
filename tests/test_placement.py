@@ -13,7 +13,9 @@ class Placement(unittest.TestCase):
             screens = (module.parent / "screens.js").read_text()
             body = "\n".join(line for line in screens.splitlines() if not line.startswith("import "))
             memory = (module.parent / "layoutMemory.js").as_uri()
-            script.write_text("import {remember, restore} from '" + memory + "';\n" +
+            trial = (module.parent / "panelTrial.js").as_uri()
+            script.write_text("import {panelTrial} from '" + trial + "';\n" +
+                              "import {remember, restore} from '" + memory + "';\n" +
                               "import {plan} from '" + module.as_uri() + "';\n" + MODEL + (module.parent / "topology.js").read_text() + body + scenario)
             result = subprocess.run(["gjs", "-m", script], capture_output=True,
                                     text=True, timeout=5, env={"HOME": tmp, "PATH": "/usr/bin"})
