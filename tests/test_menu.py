@@ -9,7 +9,7 @@ import unittest
 
 class MenuTests(unittest.TestCase):
     def test_show_game_without_launch(self):
-        setup = LAUNCH.split("check(results.find('Waypipe")[0]
+        setup = LAUNCH_SETUP
         self.run_menu(SCENARIO + """
 const Meta = {WindowType:{NORMAL:0}};
 const game = {get_window_type:()=>0, get_title:()=>'Example Game',
@@ -22,7 +22,7 @@ Main.activateWindow = win => focused = win;
 shell.button.menu.close = () => {};
 """ + setup.replace("shell.gameWindows = () => [];", "")
            .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
-check(results.find('Mode par défaut') && !results.find('Démarrage demandé'), 'premature launch status');
+check(results.find('Normal · Waypipe') && !results.find('Démarrage demandé'), 'premature launch status');
 check(!results.find('Échelles mixtes'), 'unexpected warning');
 check(shell.gameWindows(rights).length === 1, 'Steam mistaken for game');
 results.find('Afficher le jeu et lui rendre le focus souris').activate();
@@ -30,7 +30,7 @@ check(!launches && focused === game && !game.minimized, 'game not restored');
 """)
 
     def test_focus_keeps_dx9_monitor_and_window_mode(self):
-        setup = LAUNCH.split("check(results.find('Waypipe")[0]
+        setup = LAUNCH_SETUP
         self.run_menu(SCENARIO + """
 let activated=false, monitor=2, fullscreen=false;
 const game = {get_title:()=> 'Borderlands 2 (32-bit, DX9)',get_monitor:()=>monitor,
@@ -186,53 +186,47 @@ check(disconnected, 'signal leak');
     def test_hybrid(self):
         self.run_menu(SCENARIO + HYBRID)
 
-    def test_launch(self):
-        self.run_menu(SCENARIO + LAUNCH)
-        self.run_menu(SCENARIO + LAUNCH.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
-                      .replace("auto,current", "auto,restart-steam")
-                      .replace("const confirm = results.find('Lancer avec Waypipe');", """
-results.find('Relancer Steam et ouvrir le jeu…').activate();
-const stale = results.find('Quitter Steam et lancer le jeu');
-results.find('Annuler').activate();
-stale.activate();
-check(!launches, 'cancelled restart');
-results.find('Calculator').activate();
-results.find('Relancer Steam et ouvrir le jeu…').activate();
-const confirm = results.find('Quitter Steam et lancer le jeu');"""))
-
-    def test_isolated_application(self):
-        for app in ("org.gnome.Calculator.desktop", "editor.desktop", "steam_app_49520.desktop"):
-            with self.subTest(app=app):
-                self.run_menu(SCENARIO + "rights.push('app.isolated');" +
-                              LAUNCH.replace("org.gnome.Calculator.desktop", app)
-                              .replace("auto,current", "auto,app-isolated")
-                              .replace("const confirm = results.find('Lancer avec Waypipe');",
-                                       "const confirm = results.find('Lancer dans un bureau isolé');")
-                              .replace("results.find('Lancer avec Waypipe').activate();",
-                                       "results.find('Lancer dans un bureau isolé').activate();"))
+    def test_exactly_two_launch_choices(self):
+        for app in ("org.gnome.Calculator.desktop", "editor.desktop", "steam.desktop", "steam_app_49520.desktop"):
+            isolated = "game-isolated" if app == "steam_app_49520.desktop" else "app-isolated"
+            for target in ("current", isolated):
+                with self.subTest(app=app, target=target):
+                    self.run_menu(SCENARIO + ALL_MODES +
+                                  LAUNCH_SETUP.replace("org.gnome.Calculator.desktop", app)
+                                  .replace("auto,current", "auto," + target) +
+                                  ("const choice = normal;" if target == "current" else "const choice = safe;") +
+                                  LAUNCH)
 
     def test_app_isolation_requires_current_capability(self):
-        setup = LAUNCH.split("check(results.find('Waypipe")[0]
-        self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
-check(!results.find('Lancer dans un bureau isolé'), 'game capability granted app isolation');
-check(results.find('Bureau isolé indisponible') && results.find('Lancer avec Waypipe'), 'lost direct launch');
-""")
-        self.run_menu(SCENARIO + "rights.push('app.isolated');" + setup.replace(", 'game.modes'", "") + """
-const item = results.find('Lancer dans un bureau isolé');
-check(!results.find('Relancer Steam') && !results.find('Windows (Super)'), 'game controls in generic app');
-rights.splice(rights.indexOf('app.isolated'), 1);
+        for right in ("app.safe", "app.isolated"):
+            with self.subTest(right=right):
+                revoke = f"rights.splice(rights.indexOf('{right}'), 1);"
+                self.run_menu(SCENARIO + ALL_MODES + revoke + LAUNCH_SETUP + UNAVAILABLE)
+                self.run_menu(SCENARIO + ALL_MODES + LAUNCH_SETUP + """
+const item = results.find(safe);
+check(!results.find('Windows (Super)'), 'game controls in generic app');
+""" + revoke + """
 item.activate();
 check(!launches, 'stale app isolation');
 """)
 
-    def test_dynamic_game_eligibility(self):
-        setup = LAUNCH.split("check(results.find('Waypipe")[0]
-        self.run_menu(SCENARIO + "rights.push('game.app:org.gnome.Calculator.desktop');" + setup + """
-check(results.find('Relancer Steam'), 'declared game ignored');
+    def test_route_change_blocks_both_launches(self):
+        for choice in ("normal", "safe"):
+            with self.subTest(choice=choice):
+                self.run_menu(SCENARIO + ALL_MODES + LAUNCH_SETUP + f"""
+rights.splice(rights.indexOf('route:lan'), 1, 'route:wan');
+results.find({choice}).activate();
+check(!launches && results.find('Droits ou réseau modifiés'), 'stale route');
 """)
-        self.run_menu(SCENARIO + setup.replace("org.gnome.Calculator.desktop", "steam_app_999.desktop")
+
+    def test_dynamic_game_eligibility(self):
+        self.run_menu(SCENARIO + ALL_MODES + "rights.push('game.app:org.gnome.Calculator.desktop');" +
+                      LAUNCH_SETUP + """
+check(results.find('Windows (Super)'), 'declared game ignored');
+""")
+        self.run_menu(SCENARIO + ALL_MODES + LAUNCH_SETUP.replace("org.gnome.Calculator.desktop", "steam_app_999.desktop")
                       .replace("'Calculator'", "'Borderlands 2'") + """
-check(!results.find('Relancer Steam') && !results.find('sans MangoHud'), 'title inferred as game');
+check(!results.find('Windows (Super)') && results.find(safe).action, 'title inferred as game');
 """)
 
     def test_extension_contains_no_reference_machine_or_game_literals(self):
@@ -253,63 +247,25 @@ check(options.find('Mode direct').label.text.includes('Super + Maj + F11'),
       'direct release shortcut must remain distinct');
 """)
 
-    def test_game_modes(self):
-        for target, action in (("game-720p", "Lancer en fenêtre 1280 × 720 sans MangoHud"),
-                               ("game-isolated", "Plein écran isolé sur un moniteur sans MangoHud")):
-            with self.subTest(target=target):
-                self.run_menu(SCENARIO + "shell.screens = {mixedScale: true}; rights.push('game.isolated');" +
-                              LAUNCH.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
-                              .replace("auto,current", "auto," + target)
-                              .replace("const confirm = results.find('Lancer avec Waypipe');",
-                                       "check(!results.find('Lancer en plein écran 1920'), 'unsafe direct launch');"
-                                       "check(results.find('Quittez le jeu et Steam'), 'missing restart warning');"
-                                       "check(results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'isolated profile');"
-                                       "const confirm = results.find('" + action + "');")
-                              .replace("results.find('Lancer avec Waypipe').activate();",
-                                       "results.find('" + action + "').activate();"))
-
     def test_isolated_game_needs_current_local_capability(self):
-        setup = LAUNCH.split("check(results.find('Waypipe")[0].replace(
-            "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
-        self.run_menu(SCENARIO + setup + """
-check(!results.find('Plein écran isolé sur un moniteur sans MangoHud'), 'missing KWin');
-check(!results.find('Windows (Super)'), 'misleading hint without isolated mode');
-check(!results.find('Lancer en plein écran 1920'), 'unsafe direct fallback');
-check(results.find('Plein écran isolé indisponible'), 'missing dependency warning');
-check(results.find('Lancer en fenêtre 1280 × 720 sans MangoHud'), 'lost windowed fallback');
-""")
+        setup = LAUNCH_SETUP.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
+        self.run_menu(SCENARIO + "rights.push('app.safe', 'app.isolated');" + setup + UNAVAILABLE)
         for right in ('game.isolated', 'game.modes', 'game.app:steam_app_49520.desktop'):
             with self.subTest(right=right):
-                self.run_menu(SCENARIO + "rights.push('game.isolated');" + setup + """
-const item = results.find('Plein écran isolé sur un moniteur sans MangoHud');
+                self.run_menu(SCENARIO + ALL_MODES + setup + """
+const item = results.find(safe);
 const hint = results.find('Windows (Super)');
 check(hint && hint.label.text.includes('caméra') && hint.label.text.includes('libérer la souris') &&
       hint.label.text.includes('cliquez dans le jeu') && !results.find('Ctrl droit'),
       'missing camera capture and release instructions');
-check(results.items.indexOf(hint) + 1 === results.items.indexOf(item), 'hint must precede launch');
 rights.splice(rights.indexOf('""" + right + """'), 1);
 item.activate();
 check(!launches, 'stale isolated mode was launched');
 """)
 
     def test_legacy_game_modes(self):
-        setup = LAUNCH.split("check(results.find('Waypipe")[0].replace(
-            "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
-        self.run_menu(SCENARIO + setup.replace(", 'game.modes'", "") + """
-check(results.find('compagnon local') && results.find('Lancer avec Waypipe'), 'legacy fallback');
-check(!results.find('Relancer Steam') && !results.find('sans MangoHud'), 'unsafe legacy action');
-""")
-        for action in ("Lancer en fenêtre", "Quitter Steam et lancer le jeu",
-                       "Quitter Steam et essayer sans MangoHud"):
-            with self.subTest(action=action):
-                self.run_menu(SCENARIO + setup + """
-const action = '""" + action + """';
-if (action.startsWith('Quitter'))
-    results.find('Relancer Steam et ouvrir le jeu…').activate();
-rights.splice(rights.indexOf('game.modes'), 1);
-results.find(action).activate();
-check(!launches && results.find('compagnon local'), 'legacy companion after menu open');
-""")
+        setup = LAUNCH_SETUP.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
+        self.run_menu(SCENARIO + ALL_MODES + setup.replace(", 'game.modes'", "") + UNAVAILABLE)
 
     def test_restores_saved_mode(self):
         self.run_menu(SCENARIO.replace("let enabled = false;", "let enabled = true;") + """
@@ -572,7 +528,17 @@ results.find('Dissocier').activate();
 check(shell.hybrid.links.size === 0, 'unlink failed');
 """
 
-LAUNCH = """
+ALL_MODES = "rights.push('game.isolated', 'app.isolated', 'app.safe');"
+
+UNAVAILABLE = """
+check(results.find(normal).action && !results.find(safe).action, 'unsafe fallback');
+check(results.find('Compatibilité accrue indisponible'), 'missing dependency warning');
+check(!results.find('Windows (Super)'), 'misleading camera hint');
+"""
+
+LAUNCH_SETUP = """
+const normal = 'Normal · Waypipe';
+const safe = 'Compatibilité accrue · plein écran isolé sans MangoHud';
 shell.gameWindows = () => [];
 rights.push('app.prepare', 'game.modes');
 shell.settings = {get_string: () => 'auto'};
@@ -594,14 +560,21 @@ results = menu.items.find(row => row instanceof Menu);
 menu.find('Applications').activate();
 check(results.find('Unknown').action, 'generic launcher missing');
 results.find('Unknown').activate();
-check(results.find('Lancer avec Waypipe'), 'generic consent missing');
+check(results.find(normal), 'generic consent missing');
 results.find('Annuler').activate();
 results.find('Calculator').activate();
+"""
+
+LAUNCH = """
 check(results.find('Waypipe · lan'), 'missing route');
+const actions = results.items.filter(item => item.action).map(item => item.label.text);
+check(actions.join('|') === ['Annuler', normal, safe].join('|'), 'unexpected choices ' + actions);
+const stale = results.find(choice);
 results.find('Annuler').activate();
+stale.activate();
 check(!launches, 'cancel launched');
 results.find('Calculator').activate();
-const confirm = results.find('Lancer avec Waypipe');
+const confirm = results.find(choice);
 confirm.activate();
 confirm.activate();
 check(launches === 1, 'repeated launch');
@@ -613,7 +586,7 @@ check(!results.find('Demande en cours') && !results.find('Demande reçue'), 'obs
 menu.find('Applications').activate();
 results.find('Calculator').activate();
 rights.splice(rights.indexOf('app.prepare'), 1);
-results.find('Lancer avec Waypipe').activate();
+results.find(choice).activate();
 check(launches === 1, 'revoked permission');
 """
 

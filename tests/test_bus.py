@@ -104,6 +104,8 @@ class SessionTest(unittest.TestCase):
                     rights = {row[0]: row[3] for row in rows}
                     self.assertEqual("game.isolated" in rights["play"], available)
                     self.assertEqual("app.isolated" in rights["play"], available)
+                    self.assertEqual("app.safe" in rights["play"], available)
+                    self.assertNotIn("app.safe", rights["browse"])
                     self.assertNotIn("app.isolated", rights["browse"])
                     self.assertIn("game.modes", rights["play"])
                     self.assertNotIn("game.isolated", rights["browse"])

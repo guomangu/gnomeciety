@@ -97,8 +97,8 @@ pointer=false;changed();items[2].destroy();if(changed)throw Error("signal");
         mo = subprocess.check_output(["msgfmt", "--check", "-o", "-", po], timeout=5)
         catalog = gettext.GNUTranslations(io.BytesIO(mo))
         messages = {
-            "Lancer dans un bureau isolé": ("isolated", "desktop"),
-            "Bureau isolé indisponible sur ce poste.": ("isolated", "unavailable"),
+            "Compatibilité accrue · plein écran isolé sans MangoHud": ("enhanced compatibility", "isolated", "fullscreen", "without mangohud"),
+            "Compatibilité accrue indisponible. Vérifiez le compagnon local et KWin.": ("enhanced compatibility", "unavailable"),
             "Jeux · retenir la souris": ("pointer",),
             "Mode isolé · clic pour capturer, touche Windows (Super) pour libérer": ("click", "super"),
             "Mode direct · Super + Maj + F11 pour libérer la souris": ("f11", "release"),

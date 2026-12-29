@@ -12,7 +12,22 @@ from unittest.mock import AsyncMock, Mock, patch
 from dd import backend, core, game_isolation, waypipe_sessions
 
 
+HUD_ENV = {"MANGOHUD": "1", "MANGOHUD_NEXT": "1", "MANGOHUD_CONFIG": "fps_limit=45",
+           "MANGOHUD_CONFIGFILE": "/fixture/hud.conf", "MANGOHUD_PRESETSFILE": "/fixture/presets"}
+LAYERS = {"LD_PRELOAD": "/opt/libMangoHud.so:libkeep.so libMangoHud_dlsym.so",
+          "VK_INSTANCE_LAYERS": "VK_LAYER_MANGOHUD_overlay:VK_LAYER_other"}
+
+
 class IsolatedLaunch(unittest.TestCase):
+    def assert_isolated_command(self, *, xwls):
+        args = self.start.call_args.args[0]
+        route = ["waypipe"] + (["--xwls"] if xwls else []) + ["ssh", "acer"]
+        self.assertEqual(args[:len(route)], route)
+        self.assertEqual(args[-3:], ["distributed-desktops", "redeem", self.reply["ticket"]])
+        prefix = args[len(route):-3]
+        self.assertEqual(prefix, ["env", *(word for key in HUD_ENV for word in ("-u", key)),
+                                  "DISABLE_MANGOHUD=1"])
+
     def setUp(self):
         self.request = dict(op="app.prepare", v=1, id="isolated", app="Borderlands 2.desktop",
                             profile="auto", game_mode="game-1080p", without_mangohud=True)
@@ -43,9 +58,7 @@ class IsolatedLaunch(unittest.TestCase):
                 self.assertEqual(sent, req)
                 self.start.assert_called_once()
                 self.assertEqual(self.start.call_args.kwargs["isolated"], "app")
-                self.assertEqual(self.start.call_args.args[0],
-                    ["waypipe"] + (["--xwls"] if xwls else []) +
-                    ["ssh", "acer", "distributed-desktops", "redeem", self.reply["ticket"]])
+                self.assert_isolated_command(xwls=xwls)
                 self.start.reset_mock()
                 self.direct.assert_not_called()
 
@@ -72,8 +85,26 @@ class IsolatedLaunch(unittest.TestCase):
         self.start.assert_called_once()
         self.assertIs(self.start.call_args.kwargs["isolated"], True)
         self.assertIsNotNone(self.start.call_args.kwargs["slot"])
-        self.assertEqual(self.start.call_args.args[0], ["waypipe", "--xwls", "ssh", "acer",
-            "distributed-desktops", "redeem", self.reply["ticket"]])
+        self.assert_isolated_command(xwls=True)
+
+    def test_remote_compatibility_environment_for_old_and_new_hosts(self):
+        backend.call("acer", self.request, isolated=True)
+        args = self.start.call_args.args[0]
+        self.assert_isolated_command(xwls=True)
+        # Exercise the actual prefix as it runs before the peer redeems a ticket.
+        output = subprocess.check_output([*args[4:-3], sys.executable, "-I", "-c",
+            "import os,json; print(json.dumps(dict(os.environ)))"], env=dict(HUD_ENV, KEEP="value"))
+        env = json.loads(output)
+        self.assertEqual(env["KEEP"], "value")
+        self.assertEqual(env["DISABLE_MANGOHUD"], "1")
+        self.assertFalse(HUD_ENV.keys() & env.keys())
+        for app in ("editor.desktop", "steam.desktop", "steam_app_123.desktop"):
+            with self.subTest(app=app):
+                inherited = dict(env, **LAYERS)
+                request = dict(app=app, game_fps=60)
+                self.assertEqual(backend.game.limit(request, ["app"], inherited), ["app"])
+                self.assertEqual(inherited["LD_PRELOAD"], "libkeep.so")
+                self.assertEqual(inherited["VK_INSTANCE_LAYERS"], "VK_LAYER_other")
 
     def test_log_distinguishes_routes_without_disclosing_request(self):
         for isolated, video, mode in ((True, True, "isolated"), (False, True, "direct"),
@@ -112,6 +143,7 @@ class IsolatedLaunch(unittest.TestCase):
         args = self.direct.call_args.args[0]
         self.assertEqual(args[:3], ["waypipe", "--video=h264,bpf=1000000", "--xwls"])
         self.assertIs(self.exchange.await_args.args[1]["game_video"], True)
+        self.assertNotIn("DISABLE_MANGOHUD=1", args)
 
     def test_isolated_is_not_a_remote_mode(self):
         with self.assertRaisesRegex(ValueError, "INVALID_REQUEST"):
@@ -142,6 +174,17 @@ class IsolationTransport(unittest.TestCase):
         self.assertFalse({"--width", "--height", "--scale"}.intersection(cmd))
         self.assertNotIn(args[-1], repr(cmd))
         self.assertEqual(deliver.call_args.args[1:], (child.pid, args))
+
+    def test_compatibility_uses_fullscreen_without_inherited_hud(self):
+        for application in (True, False):
+            with self.subTest(application=application):
+                env = dict(self.env, **HUD_ENV, **LAYERS)
+                cmd = game_isolation.command(self.args, env, application=application)
+                self.assertEqual(cmd[cmd.index("--fullscreen") + 1], "true")
+                self.assertFalse(HUD_ENV.keys() & env.keys())
+                self.assertEqual(env["LD_PRELOAD"], "libkeep.so")
+                self.assertEqual(env["VK_INSTANCE_LAYERS"], "VK_LAYER_other")
+                self.assertEqual(env["DISABLE_MANGOHUD"], "1")
 
     def test_kwin_title_language_is_predictable(self):
         self.env.update(LC_ALL="fr_FR.UTF-8", LANGUAGE="fr")
