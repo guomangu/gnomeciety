@@ -8,6 +8,12 @@ Nouvel essai avec `IsolatedBounds` et `IsolatedScale` actifs ensemble. Les sept 
 
 Sur A, la rotation en portrait puis le retour en paysage ont produit deux cycles. Le client GTK a reçu 768 × 1366 puis 1366 × 768. Ces mesures ne valident ni les pixels produits par un jeu dans KWin ni le transport distant. La hausse de définition de la surface enfant X11 et le retour à la taille initiale sont couverts par simulation dans `test_game_geometry.py`.
 
+### Limite observée sur les postes avant installation
+
+Avec le Dell en 0.12.16 et l’Acer en 0.12.8, des dimensions identiques de 1920 × 1080 pour la sortie, la racine X11, le jeu et son enfant ont coexisté avec une zone éclairée d’environ 614 × 384. Après sortie et retour en plein écran par Alt + Entrée, le jeu a enregistré 800 × 500. L’enfant centré faisait 1728 × 1080 à x = 96. Le joueur a confirmé deux bandes latérales internes et aucune fuite. Après un autre transfert, Wayland annonçait 1920 × 1080 à 100 %, la racine X11 et le jeu 4800 × 2700, l’enfant 4320 × 2700 à x = 240. Ne pas modifier un enfant centré. Attendre l’accord de la racine et de Wayland avant tout redimensionnement. La modification des dimensions du cadre ne garantit pas un changement de format de rendu par le jeu.
+
+Reprendre avec une image 16:9 sur la sortie externe, puis comparer les quatre coins, les dimensions de chaque couche et la capture à chaque transfert. Ne pas injecter automatiquement Alt + Entrée, qui change les préférences du jeu.
+
 ## Contrôles 0.12.18 du 30 décembre 2026
 
 Sur le jeu réel avec les versions précédentes, la fenêtre X11 du jeu mesurait 1920 × 1080 et la surface enfant unique à l’origine 4800 × 2700. La réduction ciblée de cet enfant à la taille du parent a corrigé le zoom selon le joueur. La taille de la racine X11 peut elle-même être périmée. Sur la dalle à 250 %, réduire systématiquement à la taille logique de 1536 × 960 a produit l’effet inverse. Ne pas extrapoler la résolution à partir du facteur entier.
