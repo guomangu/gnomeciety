@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T00:33:20+01:00_
+_Dernière mise à jour : 2026-12-30T00:33:39+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -16,3 +16,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - 0.12.17 testée sur 3 écrans imbriqués et SDL avec sous-surface. Reprendre caméra et Super après installation sur le Dell. Reste le débordement interne X11.
 - [-] **Adapter le jeu distant à la taille logique de la sortie isolée** (`BLOCKED` — 2026-12-30T00:33:20+01:00)
   - Correction enfant confirmée sur le jeu en intervention ponctuelle, 0.12.18 validée sur banc. Transfert Acer suspendu à la demande du joueur. Reprendre après validation souris Dell et accord de déploiement sur l’Acer.
+- [ ] **Recalcul dynamique de toutes les fenêtres isolées** (`IN_PROGRESS` — 2026-12-30T00:33:39+01:00)
+  - Suivre la définition et l’échelle du moniteur à chaque transfert même à échelle égale.
