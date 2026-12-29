@@ -164,7 +164,7 @@ class SteamShortcut(unittest.TestCase):
               patch.object(backend, "_exchange", AsyncMock(return_value=legacy)),
               patch.object(backend, "_ssh", return_value=[]),
               patch.object(backend, "_start") as start,
-              patch.object(backend.game, "prepare", side_effect=lambda request: request)):
+              patch.object(backend.game, "video_available", return_value=True)):
             for option in (dict(game_mode="game-1080p", without_mangohud=True), dict(restart_steam=True)):
                 with self.assertRaisesRegex(ValueError, "STEAM_UPDATE_REQUIRED"):
                     backend.call("pc", dict(self.q, **option))

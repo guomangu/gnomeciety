@@ -12,21 +12,34 @@ from dd import core, game, display_link
 
 
 class GameTests(unittest.TestCase):
-    def test_target_bitrate_and_fallback(self):
+    def test_target_bitrate_for_games(self):
         for app in ("steam.desktop", "Borderlands 2.desktop", "steam_app_49520.desktop"):
             for rate in game.RATES:
-                with patch.object(game, "preferences", return_value=(rate, True)), \
+                with patch.object(game, "preferences", return_value=rate), \
                         patch.object(game, "video_available", return_value=True):
                     q = game.prepare(dict(app=app))
-                self.assertEqual(game.video_args(q, {}), [])
                 self.assertEqual(game.video_args(q, dict(game_video=True)),
                                  ["--video=h264,bpf=" + str(60000000 // rate)])
                 self.assertEqual(q["game_fps"], rate)
-        self.assertFalse(game.video_args(dict(app=app, game_fps=60, game_video=False), dict(game_video=True)))
+
+    def test_video_unavailable_has_no_uncompressed_fallback(self):
+        for app in ("org.gnome.Calculator.desktop", "steam.desktop"):
+            with self.subTest(app=app):
+                with patch.object(game, "video_available", return_value=False):
+                    with self.assertRaisesRegex(ValueError, "VIDEO_UNAVAILABLE"):
+                        game.prepare(dict(app=app))
+                with self.assertRaisesRegex(ValueError, "VIDEO_UNAVAILABLE"):
+                    game.video_args(dict(app=app, game_video=True), dict(video_supported=False))
+        with self.assertRaisesRegex(ValueError, "VIDEO_UNAVAILABLE"):
+            game.video_args(dict(app="steam.desktop", game_video=True), dict(game_video=False))
 
     def test_not_an_app_wide_cap(self):
-        q = dict(app="org.gnome.Calculator.desktop")
-        self.assertIs(game.prepare(q), q)
+        with patch.object(game, "video_available", return_value=True):
+            q = game.prepare(dict(app="org.gnome.Calculator.desktop"))
+        self.assertNotIn("game_fps", q)
+        self.assertIs(q["game_video"], True)
+        for legacy_reply in ({}, {"game_video": False}):
+            self.assertEqual(game.video_args(q, legacy_reply), ["--video=h264,bpf=1000000"])
         env = {}
         self.assertEqual(game.limit(dict(q, game_fps=120), ["calc"], env), ["calc"])
         self.assertFalse(env)
@@ -68,24 +81,23 @@ class Action {
 }
 const PopupMenu = {PopupSwitchMenuItem: Action};
 const items = [];
-let value = 60, video = true, pointer = false, changed;
+let value = 60, pointer = false, changed;
 gameOptions({addMenuItem:x=>items.push(x)}, {
     get_uint:()=>value, set_uint:(k,v)=>{value=v;return true},
-    get_boolean:k=>k==="game-video"?video:pointer, set_boolean:(k,v)=>{if(k==="game-video")video=v;else pointer=v;},
+    get_boolean:k=>pointer, set_boolean:(k,v)=>{if(k!=="game-pointer") throw Error(k);pointer=v;},
     connect:(k,cb)=>{changed=cb;return 1;},disconnect:()=>{changed=null;},
 }, Action);
 for (const expected of [90,120,60]) {
     items[0].activate();
     if (value !== expected || !items[0].label.text.includes(String(value))) throw Error('rate');
 }
-items[1].toggled(null, false);
-if (video) throw Error('toggle');
-if (items[2].label.text !== 'Jeux · retenir la souris')
+if (items.length !== 2) throw Error("unexpected video toggle");
+if (items[1].label.text !== 'Jeux · retenir la souris')
     throw Error('shared pointer option');
-items[2].toggled(null,true);
-if (!pointer || video) throw Error("pointer toggle");
-items[2].setToggleState=v=>{if(v)throw Error("release");};
-pointer=false;changed();items[2].destroy();if(changed)throw Error("signal");
+items[1].toggled(null,true);
+if (!pointer) throw Error("pointer toggle");
+items[1].setToggleState=v=>{if(v)throw Error("release");};
+pointer=false;changed();items[1].destroy();if(changed)throw Error("signal");
 """
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "check.js"
