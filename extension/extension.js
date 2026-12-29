@@ -809,14 +809,18 @@ export default class Computers extends Extension {
                                             const rights = latest.find(row => row[0] === id)?.[3] ?? [];
                                             if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
                                                 return update(_('Droits ou réseau modifiés'));
+                                            if (target !== 'current' && !rights.includes('game.modes'))
+                                                return update(_('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
                                             this.run('Launch', '(sssss)', [id, app, profile, target], update);
                                         }, code => update(describeError(new Error(code), _)));
                                     };
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
-                                    if (/borderlands\s*2|49520/i.test(app + ' ' + text)) {
-                                        label(results, _('Mode prévu · fenêtre 1280 × 720'));
+                                    if (/\bborderlands\s*2\b|(?:^|\D)49520(?:\D|$)/i.test(app + ' ' + text)) {
+                                        label(results, _('Mode par défaut · fenêtre 1280 × 720'));
+                                        if (this.screens?.mixedScale)
+                                            label(results, _('Échelles mixtes · la sortie du plein écran peut être instable.'));
                                         for (const win of this.gameWindows()) {
-                                            const title = _('Afficher le jeu') + ' · ' + clean(win.get_title() || 'Borderlands 2');
+                                            const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || 'Borderlands 2');
                                             results.addMenuItem(new NavigationItem(title, () => {
                                                 if (sent || !ready())
                                                     return;
@@ -829,6 +833,14 @@ export default class Computers extends Extension {
                                                 Main.activateWindow(win);
                                             }));
                                         }
+                                        if (!permissions.includes('game.modes')) {
+                                            label(results, _('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
+                                            return;
+                                        }
+                                        results.addMenuItem(new NavigationItem(_('Lancer en fenêtre 1280 × 720 sans MangoHud'),
+                                            () => launch('game-720p')));
+                                        results.addMenuItem(new NavigationItem(_('Lancer en plein écran 1920 × 1080 sans MangoHud'),
+                                            () => launch('game-1080p')));
                                         results.addMenuItem(new NavigationItem(_('Relancer Steam et ouvrir le jeu…'), () => {
                                             if (sent || !ready())
                                                 return;
