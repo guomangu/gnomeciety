@@ -23,7 +23,7 @@ class SteamProbe(unittest.TestCase):
         self.process("Borderlands2.ex", b"PRIVATE=value\0SteamGameId=49520\0", "wine64")
         report = probe(self.root)
         self.assertEqual(report, {"game-executable": True, "game-session": True,
-                                  "game-launcher": False})
+                                  "game-launcher": False, "game-helper": False})
         self.assertTrue(all(type(value) is bool for value in report.values()))
 
     def test_native_basename(self):
@@ -37,6 +37,7 @@ class SteamProbe(unittest.TestCase):
         self.assertIs(report["game-session"], True)
         self.assertIs(report["game-launcher"], False)
         self.assertIs(report["game-executable"], False)
+        self.assertIs(report["game-helper"], True)
         (launcher / "environ").write_bytes(b"SteamAppId=49520\0")
         self.assertIs(probe(self.root)["game-launcher"], True)
 
@@ -47,6 +48,25 @@ class SteamProbe(unittest.TestCase):
 
     def test_unavailable_and_oversized_environment(self):
         folder = self.process("helper", b"x" * 65536 + b"\0SteamAppId=49520\0")
-        self.assertFalse(probe(self.root).get("game-session"))
+        self.assertNotIn("game-session", probe(self.root))
         (folder / "environ").unlink()
         self.assertNotIn("game-session", probe(self.root))
+
+    def test_helper_with_unreadable_sibling(self):
+        (self.process("unrelated") / "environ").unlink()
+        self.assertNotIn("game-helper", probe(self.root))
+        self.process("auxiliary", b"SteamAppId=49520\0PRIVATE=value\0", pid=101)
+        self.assertEqual(probe(self.root), {"game-session": True, "game-helper": True,
+                                           "game-launcher": False, "game-executable": False})
+
+    def test_wine_program_only_when_linked_and_first_argument(self):
+        folder = self.process("wine64")
+        game = b"C:\\private\\Bin\\Borderlands2.EXE\0"
+        (folder / "cmdline").write_bytes(game)
+        self.assertIs(probe(self.root)["game-executable"], False)
+        (folder / "environ").write_bytes(b"SteamAppId=49520\0")
+        (folder / "cmdline").write_bytes(b"other.exe\0" + game)
+        self.assertIs(probe(self.root)["game-executable"], False)
+        (folder / "cmdline").write_bytes(game + b"private_argument\0")
+        self.assertEqual(probe(self.root), {"game-session": True, "game-helper": False,
+                                           "game-launcher": False, "game-executable": True})

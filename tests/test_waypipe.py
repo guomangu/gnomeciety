@@ -1,4 +1,6 @@
-from io import BytesIO
+from io import BytesIO, StringIO
+from subprocess import TimeoutExpired
+import threading
 import json
 import os
 import unittest
@@ -21,7 +23,7 @@ class Waypipe(unittest.TestCase):
         self.enterContext(patch("dd.steam_launch.running", return_value=False))
         self.enterContext(patch("dd.steam_launch.shortcut_present", return_value=True))
         self.enterContext(patch("dd.steam_probe.probe", return_value={"game-executable": True,
-                                                                    "game-session": True}))
+                                                                    "game-session": True, "game-helper": False}))
         self.enterContext(patch("dd.steam_events.recent_events", return_value={"game-recent-add": True}))
         self.run = self.enterContext(patch("subprocess.run"))
         self.run.return_value = SimpleNamespace(returncode=0, stdout=json.dumps(waypipe_check.tools()).encode())
@@ -34,6 +36,7 @@ class Waypipe(unittest.TestCase):
         self.assertIs(report["borderlands_running"], True)
         self.assertIs(report["steam_running"], False)
         self.assertIs(report["game_session"], True)
+        self.assertIs(report["game_helper"], False)
         self.assertIs(report["game_recent_add"], True)
         self.assertIsNone(report["game_launcher"])
         self.plan.assert_called_once_with(self.host, interactive=True)
@@ -42,6 +45,7 @@ class Waypipe(unittest.TestCase):
     def test_legacy_and_generic_catalog(self):
         self.run.return_value.stdout = b'{"waypipe":true,"dbus-run-session":true}'
         self.assertFalse(waypipe_check.inspect("pc")["catalog_launch"])
+        self.assertIsNone(waypipe_check.inspect("pc")["game_helper"])
         self.run.return_value.stdout = b'{"waypipe":true,"dbus-run-session":true,"catalog-launch":true}'
         self.assertTrue(waypipe_check.inspect("pc")["ready"])
 
@@ -148,6 +152,40 @@ class Waypipe(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "^" + expected + "$"):
                     backend._start(["waypipe", "ssh", "test@host"])
                 spawn.assert_called_once()
+
+    def test_late_exit_filtered_no_retry(self):
+        # Simulate the three-second startup timeout, then release stderr on exit.
+        thread = threading.Thread
+        for status, expected in [(1, "Waypipe late failure: DISPLAY_BUSY\n"), (0, "")]:
+            release = threading.Event()
+            workers = []
+
+            class DelayedStream(BytesIO):
+                def read(self, length):
+                    release.wait(timeout=2)
+                    return super().read(length)
+
+            def wait(timeout=None):
+                if timeout is not None:
+                    raise TimeoutExpired("waypipe", timeout)
+                release.set()
+                return status
+
+            def start_thread(**kwargs):
+                workers.append(thread(**kwargs))
+                return workers[-1]
+
+            child = Mock(stderr=DelayedStream(b"x" * 8189 + b"DISPLAY_BUSY private diagnostic"))
+            child.wait.side_effect = wait
+            with (self.subTest(status=status), patch("subprocess.Popen", return_value=child) as spawn,
+                  patch("threading.Thread", side_effect=start_thread), patch("sys.stderr", new_callable=StringIO) as log):
+                backend._start_waypipe(["waypipe", "ssh", "test@host"])
+                for worker in workers:
+                    worker.join(timeout=3)
+                    self.assertFalse(worker.is_alive())
+                spawn.assert_called_once()
+                self.assertTrue(release.is_set())
+                self.assertEqual(log.getvalue(), expected)
 
     def test_catalog_x11_negotiation(self):
         request = dict(v=1, id="demo", op="app.prepare", app="other.desktop", profile="auto")
