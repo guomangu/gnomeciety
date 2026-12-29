@@ -191,6 +191,50 @@ advance(1000);
 check(!changes.length && !timers.size, 'changed game after disable');
 """)
 
+    def test_bounds_cover_only_authenticated_fullscreen_cycle(self):
+        self.run_case("""
+start((_pid, done) => done(false), bounds);
+transfer(1);
+advance(1000);
+finish();
+check(!changes.length, 'unverified bounds');
+start(undefined, bounds);
+transfer(0);
+advance(320);
+check(changes.join() === 'begin,leave0', 'missing bounds before unmake');
+advance(1000);
+check(changes.join() === 'begin,leave0,enter0,end', 'bounds order '+changes);
+transfer(2);
+advance(320);
+finish();
+check(changes.slice(4).join() === 'begin,leave2,enter2,end', 'bounds on disable');
+""")
+
+    def test_bounds_released_on_unmanage_or_identity_change(self):
+        for cancel in ["win.emit('unmanaged');", "win.get_pid = () => 302;"]:
+            with self.subTest(cancel=cancel):
+                self.run_case("""
+start(undefined, bounds);
+transfer(1);
+advance(320);
+""" + cancel + """
+advance(1000);
+finish();
+check(changes.join() === 'begin,leave1,end', 'leaked or duplicate bounds '+changes);
+""")
+
+    def test_bounds_released_on_fullscreen_error(self):
+        for method in ["unmake_fullscreen", "make_fullscreen"]:
+            with self.subTest(method=method):
+                self.run_case("""
+start(undefined, bounds);
+win['""" + method + """'] = () => { throw Error('interrupted'); };
+transfer(1);
+try { advance(1000); } catch (e) { check(e.message === 'interrupted', 'unexpected error'); }
+finish();
+check(changes.filter(v => v !== 'leave1').join() === 'begin,end', 'bounds after error');
+""")
+
     def test_unmanaged_before_settling(self):
         self.run_case("""
 start();
@@ -244,14 +288,18 @@ const win = signals({get_pid:()=>301, get_client_type:()=>1, get_window_type:()=
     unmake_fullscreen() { changes.push('leave'+monitor); fullscreen = false; },
     make_fullscreen() { changes.push('enter'+monitor); fullscreen = true; },
 });
+const bounds = {
+    begin(w) { check(w === win, 'wrong begin'); changes.push('begin'); },
+    end(w) { check(w === win, 'wrong end'); changes.push('end'); },
+};
 const global = {display, get_window_actors:()=>[{meta_window:win}]};
 function transfer(to) {
     display.emit('window-left-monitor', monitor, win);
     monitor = to;
     display.emit('window-entered-monitor', monitor, win);
 }
-function start(identify = (pid, done)=>done(pid===301)) {
-    controller = new IsolatedScale(identify, ()=>busy);
+function start(identify = (pid, done)=>done(pid===301), bounds = null) {
+    controller = new IsolatedScale(identify, ()=>busy, bounds);
 }
 function finish() {
     controller?.destroy();
