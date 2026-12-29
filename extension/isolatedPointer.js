@@ -1,7 +1,11 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+// KWin checks the Linux evdev code, independent of the keyboard layout.
+const KEY_RIGHTCTRL = 97;
 
 // KWin 6.8's nested Wayland backend advertises the *next* action in its title.
 // The companion separately verifies the compositor process. A title alone
@@ -15,6 +19,7 @@ export class IsolatedPointer {
     constructor(settings, identify) {
         this.settings = settings;
         this.identify = identify;
+        this.nextWarning = 0;
         this.signals = [];
         this.windowSignals = [];
         const listen = (obj, signal, fn = () => this.sync()) =>
@@ -53,7 +58,7 @@ export class IsolatedPointer {
         if (!(pid > 1) || !this.active(win, pid))
             return;
         const state = {win, pid, named: locked(win) !== null, pending: null,
-            release: false, retry: false};
+            release: false, retry: false, armed: false};
         this.state = state;
         const listen = (name, fn) => this.windowSignals.push([win, win.connect(name, fn)]);
         listen('unmanaged', () => this.clear());
@@ -117,13 +122,21 @@ export class IsolatedPointer {
         const [x, y, mods] = global.get_pointer();
         const mask = Clutter.ModifierType;
         const down = Boolean(mods & mask.BUTTON1_MASK);
-        const clicked = down && !state.down;
+        const pressed = down && !state.down;
+        const released = !down && state.down;
         state.down = down;
         const grabbed = locked(win);
         if (grabbed === null)
             return;
         const now = GLib.get_monotonic_time();
         const superDown = Boolean(mods & (mask.SUPER_MASK | mask.MOD4_MASK));
+        // Wait for the implicit button grab to end. The pointer must stay
+        // within the authenticated surface for the entire sampled click.
+        if (superDown || grabbed || state.pending !== null) {
+            state.armed = false;
+        } else if (pressed || state.armed) {
+            state.armed = this.inside(win, x, y);
+        }
         if (superDown && !state.superDown) {
             state.release = grabbed || state.pending === true;
             state.retry = false;
@@ -136,12 +149,17 @@ export class IsolatedPointer {
         if (state.pending !== null) {
             if (now < state.until)
                 return;
+            const failedCapture = state.pending && !state.release;
             state.pending = null;
             // KWin may retain a stale one-shot request after an involuntary
             // unlock. Only retry the original capture once, never a release.
-            if (state.retry && !grabbed && !state.release) {
-                state.retry = false;
-                this.toggle(state, true, now);
+            if (failedCapture) {
+                if (state.retry && !down && this.inside(win, x, y)) {
+                    state.retry = false;
+                    this.toggle(state, true, now);
+                } else {
+                    this.warn(now);
+                }
                 return;
             }
         }
@@ -149,14 +167,24 @@ export class IsolatedPointer {
             this.toggle(state, false, now);
         } else if (!grabbed) {
             state.release = false;
-            if (!clicked || superDown)
-                return;
-            const rect = win.get_frame_rect();
-            if (x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height) {
+            if (released && state.armed) {
+                state.armed = false;
                 state.retry = true;
                 this.toggle(state, true, now);
             }
         }
+    }
+
+    inside(win, x, y) {
+        const rect = win.get_frame_rect();
+        return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+    }
+
+    warn(now) {
+        if (now < this.nextWarning)
+            return;
+        this.nextWarning = now + 10000000;
+        Main.notify(_('Jeu'), _('KWin n’a pas confirmé la capture de la souris. Cliquez à nouveau dans le jeu.'));
     }
 
     toggle(state, capture, now) {
@@ -171,11 +199,13 @@ export class IsolatedPointer {
         try {
             const seat = global.stage.get_context().get_backend().get_default_seat();
             this.keyboard ??= seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
-            this.keyboard.notify_keyval(now, Clutter.KEY_Control_R, Clutter.KeyState.PRESSED);
-            this.keyboard.notify_keyval(now + 1, Clutter.KEY_Control_R, Clutter.KeyState.RELEASED);
+            this.keyboard.notify_key(now, KEY_RIGHTCTRL, Clutter.KeyState.PRESSED);
+            this.keyboard.notify_key(now + 1, KEY_RIGHTCTRL, Clutter.KeyState.RELEASED);
         } catch {
             // No alternate input backend or unbounded retries on failure.
             this.clear();
+            if (capture)
+                this.warn(now);
         }
     }
 
