@@ -17,6 +17,14 @@ Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-
 
 1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.9. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
+### Plein écran sur un seul moniteur
+
+Sur le Dell, garder la fenêtre de jeu active et la transférer avec **Super + Maj + flèche** dans la direction du moniteur voulu si les raccourcis GNOME sont ceux par défaut. Après le déplacement, vérifier les quatre coins de l’image et le clic dans les menus. Refaire le test après Alt + Tab. La commande **Plein écran sur le moniteur principal** renvoie volontairement le jeu vers le principal.
+
+Le contrôleur suit le moniteur de la fenêtre DX9 en plein écran. GNOME fournit ses dimensions logiques, par exemple 1536 × 960 pour 3840 × 2400 à 250 %. Le profil du moteur sur l’Acer démarre toujours en 1920 × 1080. Si Proton refuse la taille demandée, le cadrage limite le dessin à l’écran actif et peut couper une partie de l’image. Essayer le profil fenêtré 1280 × 720 dans ce cas.
+
+Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
+
 ### Profils 0.12.9 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Fenêtres et jeux sur ce poste**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer la synchronisation. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.

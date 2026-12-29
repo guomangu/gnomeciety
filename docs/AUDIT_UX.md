@@ -2,6 +2,8 @@
 
 Le lancement plein écran sans MangoHud fonctionne d’après le retour utilisateur. Le débordement sur les écrans voisins reste à retester sur le Dell avec le correctif chargé.
 
+Sous GNOME Shell 51.2 isolé avec deux moniteurs virtuels, l’extension 0.12.9 active et une fenêtre GTK portant le titre DX9, passage de 1280 × 720 à 1920 × 1080 sur le premier écran puis déplacement par move_to_monitor vers le second en 1366 × 768. Le cadre et le rectangle de découpe correspondent à chaque écran. Retour en fenêtre 1280 × 720 sans découpe. Le test utilise une fenêtre coopérative et ne reproduit ni Proton ni la dalle à 250 %. Les échelles mixtes sont simulées dans tests/test_game_fullscreen.py.
+
 Pour Codex, la sortie virtuelle de 1366 × 768 à 100 % partage le bureau avec un écran de 1920 × 1080 à 100 % et une dalle de 3840 × 2400 à 250 %. Le rapport entre le bureau XWayland et les coordonnées logiques GNOME est ici de 3. La fenêtre mesurait 1246 × 788, avec une hauteur minimale X11 de 2363, soit environ 788 logiques. Après `distributed-desktops window-tools fit-codex`, mesure de 1246 × 648 à 60 pixels de chaque bord. Ce réglage ponctuel réduit les minima de la fenêtre courante. L’application peut les rétablir. Cette mesure ne démontre pas que le jeu présente la même contrainte.
 
 ## Validation Dell et Acer du 29 décembre 2026

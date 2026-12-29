@@ -1,4 +1,6 @@
 # Ordinateurs pour GNOME 51 · 0.12.9 expérimentale
+[Plein écran de Borderlands 2 sur un seul moniteur et ajustement de Codex](docs/ASSISTANT.md#plein-écran-sur-un-seul-moniteur)
+
 [Profils de jeu, souris et écrans à échelles différentes](docs/ASSISTANT.md#profils-0129-et-souris)
 
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)

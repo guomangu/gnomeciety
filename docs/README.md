@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Plein écran de Borderlands 2 sur un seul moniteur et ajustement de Codex](ASSISTANT.md#plein-écran-sur-un-seul-moniteur)
+
 [Version active, coin supérieur gauche et lancement de Borderlands 2](ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 
 [Redimensionnement des fenêtres Waypipe](ASSISTANT.md#fenêtres-waypipe-sur-plusieurs-écrans)
