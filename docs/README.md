@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Contrôle du ZIP et critères de diffusion GNOME](PUBLICATION.md)
+
 [Lancer une application Waypipe dans un bureau isolé](ASSISTANT.md#bureau-isolé-par-application)
 
 [Capture au clic, libération Windows et réglages du jeu](ASSISTANT.md#caméra-en-plein-écran-isolé)

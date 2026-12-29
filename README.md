@@ -1,4 +1,6 @@
 # Ordinateurs pour GNOME 51 · 0.12.14 expérimentale
+[Préparation de la publication GNOME Extensions](docs/PUBLICATION.md)
+
 [Lancer une application Waypipe dans un bureau isolé](docs/ASSISTANT.md#bureau-isolé-par-application)
 
 [Caméra et capture de la souris en plein écran isolé](docs/ASSISTANT.md#caméra-en-plein-écran-isolé)
