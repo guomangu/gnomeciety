@@ -31,7 +31,7 @@ rpm -qpl dist/distributed-desktops-0.12.6-1*.rpm
 make install-rpm && make check-rpm
 ```
 
-make install-rpm utilise le RPM déjà construit pour cette version et cette architecture, vérifie son empreinte puis invoque sudo dnf install et contrôle la version réellement exécutée. make check-rpm est en lecture seule. En cas d’erreur, voir [le contrôle des versions](docs/BASCULE.md#contrôle-des-versions). Après mise à jour d’un service actif, le redémarrer dans la session utilisateur.
+make install-rpm utilise le RPM déjà construit pour cette version et cette architecture, vérifie son empreinte puis lance DNF avec les dépôts désactivés pour cette transaction et contrôle la version réellement exécutée. Si une dépendance manque, relancer avec `DD_DNF_ONLINE=1 make install-rpm` lorsque les dépôts sont disponibles. Si DNF annonce qu’une mise à jour en attente sera invalidée, terminer cette mise à jour avant de poursuivre pour la conserver. `make check-rpm` est en lecture seule. En cas d’erreur, voir [le contrôle des versions](docs/BASCULE.md#contrôle-des-versions). Après mise à jour d’un service actif, le redémarrer dans la session utilisateur.
 
 Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.
 

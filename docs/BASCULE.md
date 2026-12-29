@@ -73,7 +73,7 @@ sha256sum "$rpmfile"
 ```
 
 ```sh
-sudo dnf install "./$rpmfile" && /usr/bin/distributed-desktops --version
+sudo dnf --disablerepo='*' install "./$rpmfile" && /usr/bin/distributed-desktops --version
 ```
 
 Vérifier que la version demandée apparaît. Si DNF échoue, interrompre la procédure et conserver le message complet. Le transfert ne constitue pas une installation. Sur le client 0.5.1, `check-host acer --connect` donne peer_version ou null si le pair n’annonce pas sa version. Vérifier alors directement sur l’Acer. Le champ missing ne concerne que les droits actuellement demandés.

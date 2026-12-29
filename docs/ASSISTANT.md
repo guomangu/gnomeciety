@@ -184,7 +184,7 @@ sha256sum "$rpmfile"
 Après vérification sur l’Acer, exécuter les commandes suivantes.
 
 ```sh
-sudo dnf install "./$rpmfile"
+sudo dnf --disablerepo='*' install "./$rpmfile"
 distributed-desktops --version
 ```
 
