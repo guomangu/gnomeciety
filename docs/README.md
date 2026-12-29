@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+[Lancer une application Waypipe dans un bureau isolé](ASSISTANT.md#bureau-isolé-par-application)
+
 [Capture au clic, libération Windows et réglages du jeu](ASSISTANT.md#caméra-en-plein-écran-isolé)
 
 [Revue GNOME et Fedora](AUDIT_UX.md#revue-gnome-et-fedora) · [Une fenêtre visible sur plusieurs bureaux](ASSISTANT.md#une-fenêtre-visible-sur-plusieurs-bureaux)
@@ -12,7 +14,6 @@
 [Reconnexion RDP et disposition](ASSISTANT.md#reconnexion-automatique) · [Recette du menu](AUDIT_UX.md)
 
 [Assistant GNOME, mise à jour et premier lancement Waypipe](ASSISTANT.md)
-
 
 ## Premier essai
 

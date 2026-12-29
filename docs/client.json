@@ -3,8 +3,8 @@
   "hosts": {
     "acer": {
       "name": "Acer",
-      "address": "192.168.250.2",
-      "interface": "enp0s13f0u1",
+      "address": "10.23.45.20",
+      "interface": "enp1s0",
       "user": "compte_acer",
       "permissions": ["catalog.list", "workspaces.list"],
       "control_key": "/home/compte_dell/.ssh/dd-control",

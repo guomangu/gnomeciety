@@ -1,4 +1,8 @@
-# Audit des parcours GNOME · 0.12.13
+# Audit des parcours GNOME · 0.12.14
+
+## Bureau isolé par application
+
+Sur GNOME Shell 51.2 sans écran physique, une sortie virtuelle de 1366 × 768 héberge KWin démarré par `dd.backend._start_waypipe` en mode application. Le banc remplace SSH par le client et le serveur Waypipe reliés par socket local. La fenêtre GTK 3 est affichée sur une seule sortie de 1366 × 768, en Wayland natif puis en X11 via `--xwls`. Un deuxième essai Wayland natif à 1600 × 900 confirme cette adaptation. Le banc ne vérifie ni SSH, ni le focus, ni le passage entre moniteurs physiques. Compléter par la [recette à deux postes](ASSISTANT.md#bureau-isolé-par-application).
 
 ## Caméra dans KWin imbriqué
 
@@ -33,7 +37,6 @@ Le test matériel a utilisé les RPM 0.12.6 avec des commandes équivalentes aux
 Dans GNOME 51.2 isolé, une fenêtre GTK 800 × 600 au titre DX9 en (560,256) a reçu quatre barrières. Les mouvements relatifs ont été bornés à x=560…1359 et y=256…855. Après Super + Maj + F11, zéro barrière et passage à x=2360 sur l’autre écran. Vérifier en partie réelle après installation sur les deux postes. L’émulation ne valide pas les mouvements relatifs de caméra sous Proton.
 
 Sur Meta-0 en 1366 × 768, O-Tiling avec marges de 60 pixels et Smart Gaps désactivé a partagé Codex en 603 × 648 puis rétabli 1246 × 648 après retrait des fenêtres de test. La réduction ponctuelle de la taille minimale ne garantit pas que toutes les vues internes de Codex restent utilisables.
-
 
 ## Essais antérieurs de la version 0.12.7
 
@@ -84,7 +87,6 @@ La revue est statique et automatisée. Aucun essai graphique réel dans le bac �
 Avant publication, choisir une licence compatible et une identité de publication à la place de la licence privée et de l’UUID d’exemple. Prévoir la distribution du compagnon hors ZIP, vérifier les appels externes, les consentements, le presse-papiers et le nettoyage à la désactivation selon les [règles de revue GNOME](https://gjs.guide/extensions/review-guidelines/review-guidelines.html). Le ZIP Shell 51 reste expérimental.
 
 ## Contrôles de base
-
 
 
 | Situation | Friction constatée | Décision et contrôle |
