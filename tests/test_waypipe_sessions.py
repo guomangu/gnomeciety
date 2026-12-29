@@ -89,6 +89,55 @@ class WaypipeSessions(unittest.TestCase):
             parent.side_effect = FileNotFoundError()
             self.assertFalse(sessions.owns_isolated_game(202))
 
+    def test_capability_protected_kwin_needs_current_helper_attestation(self):
+        parents = {303: 202, 202: 101, 404: 101}
+        binaries = {"/proc/101/exe": "/usr/bin/dbus-run-session",
+                    "/proc/303/exe": sys.executable,
+                    "/proc/202/exe": PermissionError(), "/proc/404/exe": PermissionError()}
+
+        def samefile(path, expected):
+            actual = binaries[path]
+            if isinstance(actual, Exception):
+                raise actual
+            return actual == expected
+
+        with (patch.object(sessions, "_slots", {}),
+              sessions.reserve("test", "steam_app_49520.desktop") as slot,
+              patch.object(os, "getsid", return_value=101) as sid,
+              patch.object(os, "getpgid", return_value=101) as pgid,
+              patch.object(os.path, "samefile", side_effect=samefile),
+              patch.object(sessions, "_kwin_stamp", return_value=700) as stamp,
+              patch.object(sessions, "_parent_pid", side_effect=parents.get)):
+            slot.attach(Mock(pid=101, returncode=None), isolated=True)
+            check = sessions.owns_isolated_game
+            self.assertFalse(check(202))
+            for key, bad in (("/proc/303/exe", "/usr/bin/unrelated"),
+                             ("/proc/202/exe", "/usr/bin/unrelated"),
+                             ("/proc/101/exe", PermissionError())):
+                with patch.dict(binaries, {key: bad}):
+                    slot.attest_helper(303)
+                self.assertFalse(check(202))
+            with patch.dict(parents, {202: 555}):
+                slot.attest_helper(303)
+            self.assertFalse(check(202))
+            slot.attest_helper(303)
+            self.assertTrue(check(202))
+            self.assertFalse(check(404))
+            for probe in (sid, pgid, stamp):
+                with patch.object(probe, "return_value", 999):
+                    self.assertFalse(check(202))
+            for invalid in (FileNotFoundError(), "/usr/bin/unrelated"):
+                with patch.dict(binaries, {"/proc/202/exe": invalid}):
+                    self.assertFalse(check(202))
+            with patch.dict(parents, {202: 555}):
+                self.assertFalse(check(202))
+            with patch.object(slot, "stop_requested", True):
+                self.assertFalse(check(202))
+
+    def test_kwin_stamp_rejects_this_test_process(self):
+        with self.assertRaises(ValueError):
+            sessions._kwin_stamp(os.getpid())
+
     def test_parent_pid_matches_live_process(self):
         self.assertEqual(sessions._parent_pid(os.getpid()), os.getppid())
 

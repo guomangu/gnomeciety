@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import os
 import signal
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -28,6 +29,7 @@ class _Slot:
         self.id = uuid.uuid4().hex
         self.child = None
         self.isolated = False
+        self.compositor = None
         self.deadline = None
         self.stop_requested = False
 
@@ -37,6 +39,35 @@ class _Slot:
                 raise ValueError("DENIED")
             self.child = child
             self.isolated = isolated
+
+    def attest_helper(self, pid):
+        """Bind the SO_PEERCRED peer's parent before the helper execs Waypipe."""
+        with _lock:
+            if (_slots.get(self.id) is not self or not self.starting or self.child is None
+                    or not self.isolated or self.compositor is not None
+                    or self.stop_requested or self.child.returncode is not None
+                    or self.app.lower() not in _GAME_IDS):
+                return
+            leader = self.child.pid
+            try:
+                if (os.getsid(pid) != leader or os.getpgid(pid) != leader
+                        or not os.path.samefile(f"/proc/{pid}/exe", sys.executable)):
+                    return
+                parent = _parent_pid(pid)
+                if not _compositor_child(parent, leader):
+                    return
+                stamp = _kwin_stamp(parent)
+                try:
+                    if not os.path.samefile(f"/proc/{parent}/exe", "/usr/bin/kwin_wayland"):
+                        return
+                except PermissionError:
+                    # Fedora's KWin can acquire CAP_SYS_NICE on exec.
+                    pass
+                if _parent_pid(pid) == parent:
+                    self.compositor = (parent, stamp)
+            except (OSError, IndexError, ValueError):
+                # An unavailable proof must not break the game launch.
+                return
 
     def _signal(self, sig):
         # Called under _lock, before the only reap. Never target an inherited
@@ -140,6 +171,24 @@ def _parent_pid(pid):
         return int(stream.read(4096).rpartition(b") ")[2].split()[1])
 
 
+def _compositor_child(pid, leader):
+    return (pid > 1 and pid != leader and os.getsid(pid) == leader and os.getpgid(pid) == leader
+            and os.path.samefile(f"/proc/{leader}/exe", "/usr/bin/dbus-run-session")
+            and _parent_pid(pid) == leader)
+
+
+def _kwin_stamp(pid):
+    # Linux stat fields 3 (state) and 22 (starttime) follow the final ') '.
+    with open(f"/proc/{pid}/stat", "rb") as stream:
+        fields = stream.read(4096).rpartition(b") ")[2].split()
+    if fields[0] in (b"Z", b"X"):
+        raise ProcessLookupError
+    with open(f"/proc/{pid}/cmdline", "rb") as stream:
+        if stream.read(128).partition(b"\0")[0] not in (b"kwin_wayland", b"/usr/bin/kwin_wayland"):
+            raise ValueError("unexpected compositor")
+    return int(fields[19])
+
+
 def owns_isolated_game(pid):
     """Only the nested KWin process spawned by a live isolated game session."""
     if type(pid) is not int or not 1 < pid <= 0x7fffffff:
@@ -155,11 +204,15 @@ def owns_isolated_game(pid):
             try:
                 # dbus-run-session is the unreaped group and session leader.
                 # A sibling on the same private bus is not the compositor.
-                if (leader != pid and os.getsid(pid) == leader and os.getpgid(pid) == leader
-                        and os.path.samefile(f"/proc/{leader}/exe", "/usr/bin/dbus-run-session")
-                        and os.path.samefile(f"/proc/{pid}/exe", "/usr/bin/kwin_wayland")
-                        and _parent_pid(pid) == leader):
-                    return True
+                if not _compositor_child(pid, leader):
+                    continue
+                try:
+                    if os.path.samefile(f"/proc/{pid}/exe", "/usr/bin/kwin_wayland"):
+                        return True
+                except PermissionError:
+                    # Never grant access on a name, inaccessible PID or stale PID alone.
+                    if slot.compositor is not None and slot.compositor == (pid, _kwin_stamp(pid)):
+                        return True
             except (OSError, IndexError, ValueError):
                 continue
     return False
