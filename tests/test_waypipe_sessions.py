@@ -71,6 +71,7 @@ class WaypipeSessions(unittest.TestCase):
             self.assertFalse(sessions.owns_isolated_game(202))
             slot.attach(child, isolated=True)
             self.assertTrue(sessions.owns_isolated_game(202))
+            self.assertTrue(sessions.owns_isolated_client(202))
             for pid in (101, 303, -1, 0, 1, True, "202", 2**32 - 1):
                 self.assertFalse(sessions.owns_isolated_game(pid))
             for field, value in (("isolated", False), ("app", "steam.desktop"),
@@ -88,6 +89,22 @@ class WaypipeSessions(unittest.TestCase):
                     self.assertFalse(sessions.owns_isolated_game(202))
             parent.side_effect = FileNotFoundError()
             self.assertFalse(sessions.owns_isolated_game(202))
+
+    def test_application_session_has_only_display_rights_even_for_game_shortcuts(self):
+        for app in ("org.example.Editor.desktop", "Borderlands 2.desktop"):
+            with (self.subTest(app=app), patch.object(sessions, "_slots", {}),
+                  sessions.reserve("test", app) as slot,
+                  patch.object(sessions, "_compositor_child", return_value=True),
+                  patch.object(os.path, "samefile", return_value=True)):
+                slot.attach(Mock(pid=101, returncode=None), isolated="app")
+                self.assertTrue(sessions.owns_isolated_client(202))
+                self.assertFalse(sessions.owns_isolated_game(202))
+                for mode in (False, 1, "unknown"):
+                    with patch.object(slot, "isolated", mode):
+                        self.assertFalse(sessions.owns_isolated_client(202))
+                        self.assertFalse(sessions.owns_isolated_game(202))
+                with patch.object(slot, "stop_requested", True):
+                    self.assertFalse(sessions.owns_isolated_client(202))
 
     def test_capability_protected_kwin_needs_current_helper_attestation(self):
         parents = {303: 202, 202: 101, 404: 101}
@@ -123,6 +140,14 @@ class WaypipeSessions(unittest.TestCase):
             slot.attest_helper(303)
             self.assertTrue(check(202))
             self.assertFalse(check(404))
+            with patch.object(slot, "isolated", "app"), patch.object(slot, "compositor", None):
+                self.assertFalse(sessions.owns_isolated_client(202))
+                slot.attest_helper(303)
+                self.assertTrue(sessions.owns_isolated_client(202))
+                self.assertFalse(sessions.owns_isolated_client(404))
+                self.assertFalse(check(202))
+                with patch.object(sessions, "_kwin_stamp", return_value=701):
+                    self.assertFalse(sessions.owns_isolated_client(202))
             for probe in (sid, pgid, stamp):
                 with patch.object(probe, "return_value", 999):
                     self.assertFalse(check(202))

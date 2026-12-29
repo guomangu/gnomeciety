@@ -72,6 +72,16 @@ class SessionTest(unittest.TestCase):
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 42), (True,))
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 99), (False,))
 
+    def test_isolated_client_allows_display_adaptation_without_game_permissions(self):
+        with (patch("dd.waypipe_sessions.owns_client", return_value=True) as generic,
+              patch("dd.waypipe_sessions.owns_isolated_client", side_effect=lambda pid: pid == 42),
+              patch("dd.waypipe_sessions.owns_isolated_game", return_value=False) as game):
+            self.assertEqual(self.call("IsIsolatedClient", "(u)", 42), (True,))
+            self.assertEqual(self.call("IsIsolatedClient", "(u)", 99), (False,))
+            game.assert_not_called()
+            generic.assert_not_called()
+            self.assertEqual(self.call("IsIsolatedGameClient", "(u)", 42), (False,))
+
     def test_isolated_game_client_is_not_a_generic_waypipe_client(self):
         with (patch("dd.waypipe_sessions.owns_client", return_value=True) as generic,
               patch("dd.waypipe_sessions.owns_isolated_game", side_effect=lambda pid: pid == 42) as game):

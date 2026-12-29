@@ -359,7 +359,7 @@ def _start_waypipe(args, *, slot=None, isolated=False):
             channel.close()
         raise ValueError('WAYPIPE_START_FAILED') from None
     if slot is not None:
-        slot.attach(child, isolated=isolated is True)
+        slot.attach(child, isolated=isolated)
     wait = slot.wait if slot is not None else child.wait
     reason = None
     initial = 'WAYPIPE_START_FAILED'
@@ -396,7 +396,7 @@ def _start_waypipe(args, *, slot=None, isolated=False):
     if channel is not None:
         try:
             with channel:
-                attest = slot.attest_helper if slot is not None and isolated is True else None
+                attest = slot.attest_helper if slot is not None else None
                 game_isolation.deliver(channel, child.pid, args, attest=attest)
         except (OSError, ValueError):
             if slot is not None:
