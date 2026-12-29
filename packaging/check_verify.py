@@ -1,4 +1,5 @@
 """Regression: a successful build or a zero exit from DNF is not an installed CLI."""
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -34,18 +35,38 @@ class VerificationTests(unittest.TestCase):
                 verify.install(path)
             run.assert_not_called()
 
+    def local_rpm(self):
+        path = Path(self.enterContext(TemporaryDirectory())) / "test.rpm"
+        path.write_bytes(b"test")
+        digest = verify.hashlib.sha256(path.read_bytes()).hexdigest()
+        (path.parent / "SHA256SUMS").write_text(digest + "  test.rpm\n")
+        return path
+
     def test_transaction_rechecked(self):
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / "test.rpm"
-            path.write_bytes(b"test")
-            digest = verify.hashlib.sha256(path.read_bytes()).hexdigest()
-            (path.parent / "SHA256SUMS").write_text(digest + "  test.rpm\n")
-            with patch.object(verify, "validate"), patch.object(verify.subprocess, "run") as run, \
-                    patch.object(verify, "installed", side_effect=SystemExit("old")) as installed, \
-                    self.assertRaisesRegex(SystemExit, "old"):
-                verify.install(path)
-            run.assert_called_once_with(["sudo", "dnf", "install", str(path)], check=True)
-            installed.assert_called_once_with()
+        path = self.local_rpm()
+        for online in (None, "0", "yes", "1"):
+            with self.subTest(online=online), patch.dict(os.environ, {}, clear=True):
+                if online is not None:
+                    os.environ["DD_DNF_ONLINE"] = online
+                with patch.object(verify, "validate") as validate, patch.object(verify.subprocess, "run") as run, \
+                        patch.object(verify, "installed", side_effect=SystemExit("old")) as installed, \
+                        self.assertRaisesRegex(SystemExit, "old"):
+                    verify.install(path)
+                options = [] if online == "1" else ["--disablerepo=*"]
+                validate.assert_called_once_with(path)
+                run.assert_called_once_with(["sudo", "dnf", *options, "install", str(path)], check=True)
+                installed.assert_called_once_with()
+
+    def test_failure_never_retries_online(self):
+        path = self.local_rpm()
+        error = verify.subprocess.CalledProcessError(1, "dnf")
+        with patch.dict(os.environ, {}, clear=True), patch.object(verify, "validate"), \
+                patch.object(verify.subprocess, "run", side_effect=error) as run, \
+                patch.object(verify, "installed") as installed, \
+                self.assertRaises(verify.subprocess.CalledProcessError):
+            verify.install(path)
+        run.assert_called_once_with(["sudo", "dnf", "--disablerepo=*", "install", str(path)], check=True)
+        installed.assert_not_called()
 
 
 if __name__ == "__main__":
