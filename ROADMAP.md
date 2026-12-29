@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-29T00:54:33+01:00_
+_Dernière mise à jour : 2026-12-29T01:03:27+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,3 +12,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Bus et session inaccessibles ici. Reprendre avec waypipe-check 0.12.5 pendant le défaut sur Acer, comparer sans MangoHud et vérifier géométrie en flottant.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-28T21:38:32+01:00)
   - Licence privée et UUID d’exemple. Reprendre après choix de licence compatible et d’identité stable, avec distribution du compagnon et revue du ZIP GNOME 51.
+- [ ] **Barres de titre accessibles sur écran virtuel décalé** (`IN_PROGRESS` — 2026-12-29T01:03:27+01:00)
+  - Reproduire DP-6 et Meta-0 à y=312. Replacer à la fin du déplacement sans modifier la disposition.
