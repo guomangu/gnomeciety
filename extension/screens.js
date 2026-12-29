@@ -254,7 +254,7 @@ export class Screens {
             this.changed = this.rdp.connect('changed', () => this.refresh());
         }
         this.monitor = Main.layoutManager.connect('monitors-changed', () => {
-            this.recovery.clear();
+            this.recovery.invalidate();
             this.observe();
             this.refresh();
         });
@@ -436,7 +436,7 @@ export class Screens {
             if (panelTrial(state))
                 menu.addAction(_('Désactiver l’écran interne pendant 2 minutes'), () => this.beginTrial(state));
         }
-        if (remote.length && this.recovery) {
+        if (outputs.length && this.recovery) {
             const win = global.display.get_focus_window();
             if (this.recovery.target(win)) {
                 menu.addAction(_('Ramener la fenêtre dans l’écran'), () => {
@@ -445,12 +445,12 @@ export class Screens {
                 }, 'window-restore-symbolic');
             }
             const key = 'recover-titlebars';
-            const toggle = new PopupMenu.PopupSwitchMenuItem(_('Récupérer les barres de titre hors écran'),
+            const toggle = new PopupMenu.PopupSwitchMenuItem(_('Garder les fenêtres sur un seul écran'),
                 this.settings.get_boolean(key));
             toggle.connect('toggled', (_row, enabled) => {
                 this.settings.set_boolean(key, enabled);
                 if (enabled)
-                    this.recovery.schedule(global.display.get_focus_window());
+                    this.recovery.scheduleAll();
                 else
                     this.recovery.cancel();
             });

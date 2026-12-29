@@ -13,41 +13,50 @@ function overlap(a, b) {
     return Math.max(0, width) * Math.max(0, height);
 }
 
-export function recoveryGeometry(frame, monitors, preferredIndex = null) {
+// Reserve modest client-side shadows and resize handles. A large difference
+// may be an unacknowledged resize rather than a decoration. Never treat it as
+// a reason to crop the client or repeatedly shrink its frame.
+function margin(value) {
+    return value > 0 && value <= 64 ? value : 0;
+}
+
+export function recoveryGeometry(frame, monitors, preferredIndex = null, buffer = null, fallbackIndex = null) {
     if (!valid(frame) || !Array.isArray(monitors) ||
         monitors.some(m => !valid(m) || !Number.isSafeInteger(m.index) || m.index < 0))
         return null;
 
-    const touched = monitors.map(m => ({monitor: m, size: overlap(frame, m)}))
-        .filter(item => item.size > 0);
-    if (!touched.some(item => item.monitor.virtual))
+    // Prefer an explicit transfer while the frame still overlaps its destination.
+    // If a monitor disappeared, Mutter may have assigned a new monitor before
+    // moving the frame there. Only use that fallback when nothing is visible.
+    const candidates = monitors.map(m => ({monitor: m, size: overlap(frame, m)}));
+    const preferred = candidates.find(item => item.monitor.index === preferredIndex);
+    const visible = candidates.filter(item => item.size > 0);
+    const target = visible.length
+        ? (preferred?.size ? preferred : visible.reduce((a, b) => b.size > a.size ? b : a))
+        : (preferred ?? candidates.find(item => item.monitor.index === fallbackIndex));
+    if (!target)
         return null;
-
-    // Probe both button positions. Count both sides of a seam, so a window
-    // deliberately spanning adjacent screens stays where the user put it.
-    const width = Math.min(36, frame.width);
-    const height = Math.min(32, frame.height);
-    const hidden = x => {
-        const button = {x, y: frame.y, width, height};
-        const visible = touched.reduce((sum, item) => sum + overlap(button, item.monitor), 0);
-        return visible * 2 < width * height;
-    };
-    const preferred = touched.find(item => item.monitor.index === preferredIndex);
-    // Only a confirmed transfer to a virtual output opts into full fitting.
-    // A visible span across a seam is deliberate, even after a transfer.
-    const fitDrop = preferred?.monitor.virtual && touched.length === 1;
-    if (!fitDrop && !hidden(frame.x) && !hidden(frame.x + frame.width - width))
-        return null;
-
-    const target = preferred ?? touched.reduce((a, b) => b.size > a.size ? b : a);
     const {area, index} = target.monitor;
     if (!valid(area) || overlap(area, target.monitor) !== area.width * area.height)
         return null;
 
-    const w = Math.min(area.width, frame.width);
-    const h = Math.min(area.height, frame.height);
-    const x = Math.max(area.x, Math.min(frame.x, area.x + area.width - w));
-    const y = Math.max(area.y, Math.min(frame.y, area.y + area.height - h));
+    let {x: left, y: top, width, height} = area;
+    if (valid(buffer) && overlap(frame, buffer) === frame.width * frame.height) {
+        const dx = margin(frame.x - buffer.x);
+        const dy = margin(frame.y - buffer.y);
+        const right = margin(buffer.x + buffer.width - frame.x - frame.width);
+        const bottom = margin(buffer.y + buffer.height - frame.y - frame.height);
+        if (width > dx + right && height > dy + bottom) {
+            left += dx;
+            top += dy;
+            width -= dx + right;
+            height -= dy + bottom;
+        }
+    }
+    const w = Math.min(width, frame.width);
+    const h = Math.min(height, frame.height);
+    const x = Math.max(left, Math.min(frame.x, left + width - w));
+    const y = Math.max(top, Math.min(frame.y, top + height - h));
     if (x === frame.x && y === frame.y && w === frame.width && h === frame.height)
         return null;
     return {index, x, y, width: w, height: h};

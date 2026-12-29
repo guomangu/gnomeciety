@@ -19,29 +19,62 @@ export class WindowRecovery {
             this.outputs.every((a, i) => ['x', 'y', 'width', 'height', 'virtual'].every(k =>
                 a[k] === outputs[i][k]) && outputs[i].names.length === 1))
             return;
-        this.clear();
-        if (outputs.length < 2 || outputs.some(o => o.names.length !== 1) || !outputs.some(o => o.virtual))
+        if (!outputs.length || outputs.some(o => o.names.length !== 1)) {
+            if (this.drag)
+                this.invalidate();
+            else
+                this.clear();
             return;
+        }
+        this.cancel();
         this.outputs = outputs;
+        if (!this.signals.length)
+            this.observe();
+        this.scheduleAll(750);
+    }
+
+    // Monitor queries are asynchronous. Keep grab listeners alive during
+    // refresh so a change of layout cannot end a drag prematurely.
+    invalidate() {
+        this.cancel();
+        this.outputs = [];
+    }
+
+    observe() {
         const listen = (obj, signal, cb) => this.signals.push([obj, obj.connect(signal, cb)]);
         listen(global.display, 'grab-op-begin', (_d, win) => {
             this.drag = {win, monitor: win?.get_monitor()};
             this.cancel();
         });
-        listen(global.display, 'grab-op-end', (_d, win, op) => {
+        listen(global.display, 'grab-op-end', (_d, win) => {
             const start = this.drag;
             this.drag = null;
-            if (!win || ![Meta.GrabOp.MOVING, Meta.GrabOp.MOVING_UNCONSTRAINED,
-                Meta.GrabOp.KEYBOARD_MOVING].includes(op))
+            if (!this.outputs.length)
+                return this.clear();
+            if (start?.recheck)
+                this.scheduleAll();
+            if (!win)
                 return;
             const monitor = win.get_monitor();
             const moved = start?.win === win && start.monitor >= 0 && start.monitor !== monitor;
             this.schedule(win, 420, moved ? monitor : null);
         });
+        listen(global.display, 'window-entered-monitor', (_d, _index, win) => this.schedule(win));
+        listen(global.display, 'workareas-changed', () => this.scheduleAll());
         listen(global.window_manager, 'map', (_wm, actor) => this.schedule(actor.meta_window, 750));
         listen(Main.overview, 'window-drag-end', (_overview, win) => this.schedule(win, 550));
+        listen(Main.overview, 'hidden', () => this.scheduleAll());
+    }
+
+    scheduleAll(delay = 420) {
+        if (!this.outputs.length || !this.settings.get_boolean('recover-titlebars'))
+            return;
+        if (this.drag) {
+            this.drag.recheck = true;
+            return;
+        }
         for (const win of this.windows())
-            this.schedule(win, 2250);
+            this.schedule(win, delay);
     }
 
     windows() {
@@ -85,7 +118,7 @@ export class WindowRecovery {
         // A delayed placement by a tiler may already have changed the destination.
         if (preferred !== null && win.get_monitor() !== preferred)
             return null;
-        const dest = recoveryGeometry(frame, rects, preferred);
+        const dest = recoveryGeometry(frame, rects, preferred, win.get_buffer_rect?.(), win.get_monitor());
         if (!dest)
             return null;
         const resize = dest.width !== frame.width || dest.height !== frame.height;
