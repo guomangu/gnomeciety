@@ -65,9 +65,12 @@ mask = M.BUTTON1_MASK;
 display.emit('notify::focus-window');
 reply(true);
 step(mask, 3);
+checkToggles(0);
+step(0, 2);
 checkToggles(1);
 finish();
 focus = null;
+mask = M.BUTTON1_MASK;
 start((_pid, done) => {reply = done;});
 focus = win;
 display.emit('notify::focus-window');
@@ -76,6 +79,76 @@ reply(true);
 step(mask, 4);
 checkToggles(1);
 step(0); click(); checkToggles(2);
+finish();
+""")
+
+    def test_capture_waits_for_release_in_same_window(self):
+        self.run_policy("""
+start();
+step(M.BUTTON1_MASK, 10);
+checkToggles(0);
+x = 810;
+step(mask);
+x = 100;
+step(0);
+step(M.BUTTON1_MASK);
+x = 810;
+step(0);
+x = 100;
+step(M.BUTTON1_MASK);
+step(M.BUTTON1_MASK | M.MOD4_MASK);
+step(0);
+step(M.BUTTON1_MASK);
+focus = null;
+display.emit('notify::focus-window');
+step(0);
+focus = win;
+display.emit('notify::focus-window');
+step(0, 110);
+checkToggles(0);
+check(!notifications.length, 'cancelled clicks reported as failures');
+click();
+checkToggles(1);
+finish();
+""")
+
+    def test_unconfirmed_capture_warns_once_and_user_can_retry(self):
+        self.run_policy("""
+start();
+click();
+step(0, 60);
+checkToggles(2);
+check(!notifications.length, 'warned before retry expired');
+step(0, 200);
+checkToggles(2);
+check(notifications.length === 1 && notifications[0].includes('KWin'), 'silent refusal');
+click();
+checkToggles(3);
+setTitle(lockedTitle);
+step(0, 160);
+checkToggles(3);
+check(notifications.length === 1, 'warned after confirmation');
+finish();
+""")
+
+    def test_retries_stop_outside_window_and_warnings_are_limited(self):
+        self.run_policy("""
+start();
+click();
+x = 900;
+step(0, 100);
+checkToggles(1);
+check(notifications.length === 1, 'no warning when pointer escaped');
+x = 100;
+click();
+step(0, 120);
+checkToggles(3);
+check(notifications.length === 1, 'warning repeated immediately');
+step(0, 520);
+click();
+step(0, 120);
+checkToggles(5);
+check(notifications.length === 2, 'failure never reported again');
 finish();
 """)
 
@@ -225,9 +298,10 @@ const GLib = {
 const M = {BUTTON1_MASK:256, MOD4_MASK:64, SUPER_MASK:1<<26, CONTROL_MASK:4,
     SHIFT_MASK:1, MOD1_MASK:8, ALT_MASK:8};
 const Clutter = {ModifierType:M, InputDeviceType:{KEYBOARD_DEVICE:1},
-    KeyState:{PRESSED:1, RELEASED:0}, KEY_Control_R:65508};
+    KeyState:{PRESSED:1, RELEASED:0}};
 const Meta = {WindowType:{NORMAL:1}, WindowClientType:{WAYLAND:1, X11:2}};
-const Main = {overview:signals({visible:false}), sessionMode:signals({currentMode:'user'})};
+const _ = text => text, notifications = [];
+const Main = {notify:(_title, message)=>notifications.push(message), overview:signals({visible:false}), sessionMode:signals({currentMode:'user'})};
 const freeTitle = 'KDE Wayland Compositor WL-0 — Press right control key to grab pointer';
 const lockedTitle = 'KDE Wayland Compositor WL-0 — Press right control to ungrab pointer';
 let title = freeTitle, pid = 808;
@@ -239,8 +313,8 @@ let focus = win;
 const display = signals({get_focus_window:()=>focus});
 const seat = {create_virtual_device(type) {
     check(type===1, 'wrong device');
-    return {notify_keyval(_t, key, state) {
-        check(key === Clutter.KEY_Control_R, 'unexpected key');
+    return {notify_key(_t, key, state) {
+        check(key === 97, 'unexpected key');
         sent.push(state);
     }};
 }};
