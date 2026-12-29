@@ -927,8 +927,11 @@ msgstr "Gaming"
 msgid "Relancez Steam et le jeu pour appliquer le réglage."
 msgstr "Restart Steam and the game to apply this setting."
 
-msgid "Jeu · vidéo H.264"
-msgstr "Gaming · H.264 video"
+msgid "Les deux modes demandent H.264 pour les images DMA-BUF compatibles."
+msgstr "Both modes request H.264 for compatible DMA-BUF frames."
+
+msgid "H.264 indisponible. Vérifiez la prise en charge vidéo de Waypipe sur les deux postes."
+msgstr "H.264 unavailable. Check Waypipe video support on both computers."
 
 msgid "Débit du câble"
 msgstr "Ethernet traffic"

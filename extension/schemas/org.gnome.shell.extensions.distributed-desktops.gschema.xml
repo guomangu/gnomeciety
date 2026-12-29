@@ -8,7 +8,6 @@
     <key name="display-peers" type="as"><default>[]</default></key>
     <key name="overview-cards" type="b"><default>false</default></key>
     <key name="game-fps" type="u"><default>60</default></key>
-    <key name="game-video" type="b"><default>true</default></key>
     <key name="game-pointer" type="b"><default>false</default></key>
     <key name="sync-game-display" type="b"><default>false</default></key>
     <key name="release-game-pointer" type="as"><default>["&lt;Super&gt;&lt;Shift&gt;F11"]</default></key>

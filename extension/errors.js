@@ -19,6 +19,7 @@ export function describeError(error, _) {
         STEAM_MISSING: _('Le raccourci nécessite Steam natif sur le poste distant.'),
         STEAM_CHECK_FAILED: _('Impossible de vérifier Steam ou les parties en cours. Vérifiez le poste distant avant de fermer Steam manuellement.'),
         GAME_XWAYLAND_MISSING: _('Vérifiez la présence de xwayland-satellite sur les deux ordinateurs.'),
+        VIDEO_UNAVAILABLE: _('H.264 indisponible. Vérifiez la prise en charge vidéo de Waypipe sur les deux postes.'),
         WAYPIPE_START_FAILED: _('Vérifiez la session Wayland locale et lancez « Tester Waypipe » avant de réessayer.'),
         PEER_UPGRADE_REQUIRED: _('Mettez à jour le compagnon sur le poste distant puis relancez le test.'),
         RDP_ACCESS: _('Sur le poste écran, ouvrez Écrans et autorisez la mise à jour du mot de passe Remmina.'),

@@ -19,7 +19,7 @@ export class IsolatedPointer {
         this.windowSignals = [];
         const listen = (obj, signal, fn = () => this.sync()) =>
             this.signals.push([obj, obj.connect(signal, fn)]);
-        listen(global.display, 'notify::focus-window');
+        listen(global.display, 'notify::focus-window', () => this.sync(true));
         listen(global.display, 'grab-op-begin', () => {
             this.drag = true;
             this.clear();
@@ -44,7 +44,7 @@ export class IsolatedPointer {
             win.get_pid() === pid;
     }
 
-    sync() {
+    sync(focusChanged = false) {
         this.clear();
         const win = global.display.get_focus_window();
         if (!win || !this.settings.get_boolean('game-pointer'))
@@ -66,12 +66,38 @@ export class IsolatedPointer {
         });
         if (!state.named)
             return;
+        const focusTime = focusChanged ? GLib.get_monotonic_time() : null;
+        this.checkOwner(state, focusTime);
+    }
+
+    checkOwner(state, focusTime, attempt = 0) {
+        const {win, pid} = state;
+        const current = () => this.state === state && this.active(win, pid) && locked(win) !== null;
         this.identify(pid, owned => {
-            if (this.state !== state || owned !== true || !this.active(win, pid) ||
-                locked(win) === null)
+            if (!current())
                 return;
-            // Do not treat a button held during activation as a new click.
-            state.down = Boolean(global.get_pointer()[2] & Clutter.ModifierType.BUTTON1_MASK);
+            if (owned !== true) {
+                // The KWin surface may take focus before its helper registers.
+                const delay = [250, 750, 1500][attempt];
+                if (delay !== undefined) {
+                    this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+                        this.timer = 0;
+                        if (current())
+                            this.checkOwner(state, null, attempt + 1);
+                        return GLib.SOURCE_REMOVE;
+                    });
+                }
+                return;
+            }
+            // Only an immediate reply on a real focus change may count a
+            // still-pressed focus click. Never replay input after a retry.
+            const recentFocus = focusTime !== null && GLib.get_monotonic_time() - focusTime < 150000;
+            state.down = !recentFocus && Boolean(global.get_pointer()[2] & Clutter.ModifierType.BUTTON1_MASK);
+            if (recentFocus) {
+                this.sample(state);
+                if (!current())
+                    return;
+            }
             // Mutter dispatches native Wayland input before stage captured-event.
             // Sample only the primary button and Super, only during this focus.
             this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
