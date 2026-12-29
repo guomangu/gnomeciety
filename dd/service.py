@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from gi.repository import Gio, GLib
 
-from . import backend, core
+from . import backend, core, game_isolation
 
 BUS = "org.example.DistributedDesktops1"
 PATH = "/org/example/DistributedDesktops1"
@@ -68,8 +68,8 @@ def code(exc):
     return "UNKNOWN_OUTCOME"
 
 
-def remote(host, request):
-    result = backend.call(host, request)
+def remote(host, request, *, isolated=False):
+    result = backend.call(host, request, isolated=True) if isolated else backend.call(host, request)
     if result.get("error") or result.get("ok") is False:
         raise ValueError(result.get("error", "DENIED"))
     return result
@@ -146,8 +146,12 @@ class Manager:
                 return key
         if len(self.operations) >= 4096:
             raise ValueError("BUSY")
+        isolated = False
         if name == "Launch":
             app, profile, target = fields
+            if target == "game-isolated":
+                isolated = True
+                target = "game-1080p"
             req = request("app.prepare", app=app, profile=profile)
             if target in core.GAME_MODES:
                 req.update(game_mode=target, without_mangohud=True)
@@ -192,7 +196,10 @@ class Manager:
                         self.signal("SearchLaunchFailed", reason)
             self.signal("OperationChanged", key, entry["state"], entry["detail"])
 
-        entry["future"] = self.submit(lambda: remote(host, req), finish)
+        def run():
+            return remote(host, req, isolated=True) if isolated else remote(host, req)
+
+        entry["future"] = self.submit(run, finish)
         self.operations[key] = entry
         return key
 
@@ -332,6 +339,8 @@ class Manager:
                     rights = list(config["permissions"])
                     if "app.prepare" in rights:
                         rights.append("game.modes")
+                        if game_isolation.available():
+                            rights.append("game.isolated")
                     rows.append((host, config["name"], self.states.get(host, "unknown"),
                                  [*rights, "route:" + route]))
                 reply(self.rev, rows)
