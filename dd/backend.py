@@ -356,7 +356,7 @@ def _start_waypipe(args, *, slot=None, isolated=False):
             channel.close()
         raise ValueError('WAYPIPE_START_FAILED') from None
     if slot is not None:
-        slot.attach(child)
+        slot.attach(child, isolated=isolated)
     wait = slot.wait if slot is not None else child.wait
     reason = None
     initial = 'WAYPIPE_START_FAILED'

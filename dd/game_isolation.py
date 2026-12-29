@@ -11,6 +11,7 @@ import struct
 import sys
 
 _SOCKET = "DD_GAME_SOCKET"
+_LANGUAGE = "DD_GAME_ORIGINAL_LANGUAGE"
 _LIMIT = 65536
 
 
@@ -28,6 +29,13 @@ def command(args, env):
         raise ValueError("BACKEND_MISSING")
     name = "dd-game-" + secrets.token_hex(16)
     env[_SOCKET] = name
+    # Keep the two KWin pointer-lock indications predictable for GNOME.
+    # Do not propagate the language override to Waypipe.
+    env.pop(_LANGUAGE, None)
+    if "LANGUAGE" in env:
+        env[_LANGUAGE] = env["LANGUAGE"]
+    env["LC_ALL"] = "C"
+    env["LANGUAGE"] = "C"
     # An inherited connection descriptor takes precedence over WAYLAND_DISPLAY.
     env.pop("WAYLAND_SOCKET", None)
     env.pop("DISPLAY", None)
@@ -80,6 +88,9 @@ def _session():
     if (not isinstance(args, list) or args[:3] != ["waypipe", "--xwls", "ssh"] or
             not all(isinstance(arg, str) for arg in args)):
         return 1
+    os.environ.pop("LANGUAGE", None)
+    if _LANGUAGE in os.environ:
+        os.environ["LANGUAGE"] = os.environ.pop(_LANGUAGE)
     os.execvp("waypipe", args)
 
 
