@@ -198,3 +198,80 @@ class RenderingChild(unittest.TestCase):
         self.identity.return_value = False
         self.shrink()
         self.x.lib.XResizeWindow.assert_not_called()
+
+    old = (1366, 768)
+
+    def observe_mode(self, size, start, count=3, *, frame=None):
+        self.outputs.size.return_value = size
+        self.x.frame.return_value = frame or (42, 123, *size)
+        for step in range(count):
+            game_geometry.poll(self.guard, self.outputs, self.x, ":2", "wayland-abc",
+                               start + step * .3)
+
+    def baseline(self, count=3):
+        self.guard, self.outputs = game_geometry.Guard(), Mock()
+        self.x.child_geometry.return_value = (0, 0, *self.old)
+        self.observe_mode(self.old, 0, count)
+
+    def test_only_previous_full_size_child_grows_once_then_can_shrink(self):
+        self.baseline()
+        self.observe_mode(self.output, 1, 1, frame=(42, 123, *self.old))
+        self.observe_mode(self.output, 2, 2)
+        self.x.lib.XResizeWindow.assert_not_called()
+        self.observe_mode(self.output, 2.6, 10)
+        self.x.lib.XResizeWindow.assert_called_once()
+        _, xid, width, height = self.x.lib.XResizeWindow.call_args.args
+        self.assertEqual((xid.value, width, height), (73, 1920, 1080))
+        self.x.child_geometry.return_value = (0, 0, *self.output)
+        self.observe_mode(self.output, 6)
+        self.observe_mode(self.old, 7)
+        self.assertEqual(self.x.lib.XResizeWindow.call_count, 2)
+        _, xid, width, height = self.x.lib.XResizeWindow.call_args.args
+        self.assertEqual((xid.value, width, height), (73, *self.old))
+
+    def test_never_enlarge_by_guessing_previous_mode(self):
+        for count in (0, 1, 2):
+            self.baseline(count)
+            self.observe_mode(self.output, 1)
+        self.baseline()
+        self.observe_mode(self.output, 8)
+        self.baseline()
+        self.observe_mode((1920, 768), 1)
+        self.baseline()
+        self.observe_mode(self.output, 1, frame=(42, 123, *self.old))
+        self.baseline()
+        self.x.child_geometry.return_value = (0, 0, 1280, 720)
+        self.observe_mode(self.output, 1)
+        self.x.lib.XResizeWindow.assert_not_called()
+
+    def test_losing_proof_cancels_growth(self):
+        for children in [(), (73, 74), (74,)]:
+            self.baseline()
+            self.x.children.return_value = children
+            self.observe_mode(self.output, 1, 1)
+            self.x.children.return_value = (73,)
+            self.observe_mode(self.output, 2)
+        self.baseline()
+        self.observe_mode(None, 1, 1, frame=self.parent)
+        self.observe_mode(self.output, 2)
+        self.baseline()
+        self.observe_mode(self.output, 1, frame=(43, 123, *self.output))
+        self.x.lib.XResizeWindow.assert_not_called()
+
+    def test_revalidate_immediately_before_growth(self):
+        for name in ('frame', 'children', 'prop', 'identity', 'size'):
+            with self.subTest(name=name):
+                self.baseline()
+                self.observe_mode(self.output, 1, 2)
+                check, values = {
+                    'frame': (self.x.frame, [self.parent, None]),
+                    'children': (self.x.children, [(73,), (74,)]),
+                    'prop': (self.x.prop, [(), (456,)]),
+                    'identity': (self.identity, [True, False]),
+                    'size': (self.outputs.size, [self.output, None]),
+                }[name]
+                check.side_effect = values
+                self.observe_mode(self.output, 1.6, 1)
+                check.side_effect = None
+                self.observe_mode(self.output, 4)
+                self.x.lib.XResizeWindow.assert_not_called()
