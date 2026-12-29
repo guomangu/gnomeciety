@@ -8,7 +8,7 @@ puis `msgcmp extension/po/en.po build/messages.pot`.
 
 Les appels de traduction de `errors.js` sont partagés entre les processus Shell et préférences. Inclure tous les modules JS lors de la vérification des chaînes avec xgettext et msgcmp.
 
-Le catalogue propose « Normal · Waypipe » et « Compatibilité accrue · plein écran isolé sans MangoHud ». Vérifier aussi la traduction du message d’indisponibilité et le retour à la ligne.
+Le catalogue propose « Normal · Waypipe » et « Compatibilité accrue · plein écran isolé sans MangoHud ». Vérifier aussi la traduction de la demande H.264 pour les images DMA-BUF compatibles, le diagnostic de vidéo indisponible et le retour à la ligne.
 
 Les indications de capture distinguent le mode isolé (clic et Windows/Super) du mode direct (Super + Maj + F11). Le titre technique utilisé pour confirmer le verrou KWin ne fait pas partie du catalogue.
 

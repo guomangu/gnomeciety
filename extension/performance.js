@@ -15,9 +15,6 @@ export function gameOptions(menu, settings, Action) {
         }
     });
     menu.addMenuItem(rate);
-    const video = new PopupMenu.PopupSwitchMenuItem(_('Jeu · vidéo H.264'), settings.get_boolean('game-video'));
-    video.connect('toggled', (_row, enabled) => settings.set_boolean('game-video', enabled));
-    menu.addMenuItem(video);
     const pointer = new PopupMenu.PopupSwitchMenuItem(
         _('Jeux · retenir la souris'),
         settings.get_boolean('game-pointer'));

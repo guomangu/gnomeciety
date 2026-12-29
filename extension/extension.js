@@ -829,6 +829,7 @@ export default class Computers extends Extension {
                                     const profile = this.settings.get_string('profile');
                                     label(results, clean(text) + ' · ' + clean(id));
                                     label(results, 'Waypipe · ' + clean(route) + ' · ' + clean(profile));
+                                    wrapLabel(label(results, _('Les deux modes demandent H.264 pour les images DMA-BUF compatibles.')));
                                     label(results, _('Une coupure peut fermer la fenêtre et perdre les modifications.'));
                                     const cancel = new NavigationItem(_('Annuler'), () => load(true, cursor));
                                     results.addMenuItem(cancel);
@@ -849,6 +850,7 @@ export default class Computers extends Extension {
                                             return;
                                         sent = true;
                                         const progress = label(results, _('Demande en cours…'));
+                                        wrapLabel(progress);
                                         const update = message => {
                                             if (isCurrent())
                                                 progress.text = message;
