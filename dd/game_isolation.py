@@ -31,6 +31,9 @@ def command(args, env, *, application=False):
     if not available(require_xwls=not native) or not env.get("WAYLAND_DISPLAY"):
         raise ValueError("BACKEND_MISSING")
     name = ("dd-app-" if application else "dd-game-") + secrets.token_hex(16)
+    # The standalone session helper runs under python -I without package imports.
+    from .game import disable_mangohud
+    disable_mangohud(env)
     env[_SOCKET] = name
     # Keep the two KWin pointer-lock indications predictable for GNOME.
     # Do not propagate the language override to Waypipe.
