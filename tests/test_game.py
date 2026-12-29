@@ -80,8 +80,8 @@ for (const expected of [90,120,60]) {
 }
 items[1].toggled(null, false);
 if (video) throw Error('toggle');
-if (!items[2].label.text.includes('mode direct') || !items[2].label.text.includes('Super + Maj + F11'))
-    throw Error('direct confinement and release');
+if (items[2].label.text !== 'Borderlands 2 · retenir la souris')
+    throw Error('shared pointer option');
 items[2].toggled(null,true);
 if (!pointer || video) throw Error("pointer toggle");
 items[2].setToggleState=v=>{if(v)throw Error("release");};
@@ -96,17 +96,19 @@ pointer=false;changed();items[2].destroy();if(changed)throw Error("signal");
         po = Path(__file__).resolve().parents[1] / "extension/po/en.po"
         mo = subprocess.check_output(["msgfmt", "--check", "-o", "-", po], timeout=5)
         catalog = gettext.GNUTranslations(io.BytesIO(mo))
-        messages = (
-            "Borderlands 2 · mode direct · retenir la souris (libérer avec Super + Maj + F11)",
-            "Mode isolé · Ctrl droit pour capturer ou libérer la souris",
-            "En partie, appuyez une fois sur Ctrl droit pour la caméra, puis à nouveau pour libérer la souris.",
-        )
-        for message in messages:
+        messages = {
+            "Borderlands 2 · retenir la souris": ("pointer",),
+            "Mode isolé · clic pour capturer, touche Windows (Super) pour libérer": ("click", "super"),
+            "Mode direct · Super + Maj + F11 pour libérer la souris": ("f11", "release"),
+            "Avec « retenir la souris », cliquez dans le jeu pour contrôler la caméra. "
+            "Appuyez sur Windows (Super) pour libérer la souris.": ("camera", "super", "click"),
+        }
+        for message, words in messages.items():
             with self.subTest(message=message):
                 translation = catalog.gettext(message)
                 self.assertNotEqual(translation, message)
-                self.assertIn("release", translation.lower())
-                self.assertIn("f11" if "F11" in message else "right ctrl", translation.lower())
+                for word in words:
+                    self.assertIn(word, translation.lower())
 
     def test_grant_replaces_only_selected_peer(self):
         prefs = Mock()

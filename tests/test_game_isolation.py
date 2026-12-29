@@ -95,6 +95,12 @@ class IsolationTransport(unittest.TestCase):
         self.args = ["waypipe", "--xwls", "ssh", "path with spaces and 'quotes'; $HOME", "acer",
                      "distributed-desktops", "redeem", "a" * 64]
 
+    def test_kwin_title_language_is_predictable(self):
+        self.env.update(LC_ALL="fr_FR.UTF-8", LANGUAGE="fr")
+        game_isolation.command(self.args, self.env)
+        self.assertEqual(self.env["LC_ALL"], "C")
+        self.assertEqual(self.env["LANGUAGE"], "C")
+
     def test_one_output_and_no_ticket_in_launcher(self):
         cmd = game_isolation.command(self.args, self.env)
         self.assertEqual(cmd[:3], ["dbus-run-session", "--", "kwin_wayland"])
@@ -114,6 +120,7 @@ class IsolationTransport(unittest.TestCase):
     def test_argv_round_trip_only_to_private_session(self):
         # Run the real helper with execvp replaced by an argv recorder. The peer
         # PID/UID, process group, session and socket checks remain real.
+        self.env["LANGUAGE"] = "fr"
         cmd = game_isolation.command(self.args, self.env)
         self.env["WAYLAND_DISPLAY"] = cmd[cmd.index("--socket") + 1]
         helper = shlex.split(cmd[cmd.index("--exit-with-session") + 1])
@@ -121,7 +128,7 @@ class IsolationTransport(unittest.TestCase):
 from contextlib import redirect_stderr
 import io
 import json, os, runpy, sys
-os.execvp = lambda binary, args: print(json.dumps([binary, args]))
+os.execvp = lambda binary, args: print(json.dumps([binary, args, os.environ.get("LANGUAGE")]))
 runpy.run_path(sys.argv[1], run_name="__main__")
 """
         for own in (True, False):
@@ -139,7 +146,7 @@ runpy.run_path(sys.argv[1], run_name="__main__")
                     self.assertNotIn(self.args[-1], errors)
                     if own:
                         self.assertEqual(peer.returncode, 0, errors)
-                        self.assertEqual(json.loads(output), ["waypipe", self.args])
+                        self.assertEqual(json.loads(output), ["waypipe", self.args, "fr"])
                     else:
                         self.assertNotEqual(peer.returncode, 0)
                         self.assertFalse(output)

@@ -72,6 +72,15 @@ class SessionTest(unittest.TestCase):
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 42), (True,))
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 99), (False,))
 
+    def test_isolated_game_client_is_not_a_generic_waypipe_client(self):
+        with (patch("dd.waypipe_sessions.owns_client", return_value=True) as generic,
+              patch("dd.waypipe_sessions.owns_isolated_game", side_effect=lambda pid: pid == 42) as game):
+            self.assertEqual(self.call("IsIsolatedGameClient", "(u)", 42), (True,))
+            self.assertEqual(self.call("IsIsolatedGameClient", "(u)", 99), (False,))
+            game.assert_called_with(99)
+            generic.assert_not_called()
+            self.assertEqual(self.call("IsWaypipeClient", "(u)", 99), (True,))
+
     def test_game_modes_require_launch_permission(self):
         hosts = {"play": {"name": "Play", "permissions": ["app.prepare"]},
                  "browse": {"name": "Browse", "permissions": ["catalog.list"]}}

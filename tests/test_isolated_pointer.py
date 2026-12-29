@@ -1,0 +1,229 @@
+"""Run isolated-game input policy under GJS with no connection to the real seat."""
+from pathlib import Path
+import subprocess
+import unittest
+
+
+class IsolatedPointerTest(unittest.TestCase):
+    def run_policy(self, scenario):
+        path = Path(__file__).resolve().parents[1] / "extension/isolatedPointer.js"
+        source = "\n".join(line.removeprefix("export ") for line in path.read_text().splitlines()
+                           if not line.startswith("import "))
+        result = subprocess.run(["gjs", "-c", STUBS + source + scenario], timeout=5,
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_click_capture_windows_release_and_next_click(self):
+        self.run_policy("""
+start();
+check(sent.length === 0 && timers.size === 1, 'unexpected automatic capture');
+click();
+checkToggles(1);
+setTitle(lockedTitle);
+click(); click();
+checkToggles(1);
+step(M.MOD4_MASK);
+step(M.MOD4_MASK);
+setTitle(freeTitle);
+step(0);
+checkToggles(2);
+step(0, 100);
+checkToggles(2);
+click();
+setTitle(lockedTitle);
+step(M.SUPER_MASK);
+setTitle(freeTitle);
+step(0);
+checkToggles(4);
+finish();
+""")
+
+    def test_outside_click_and_held_button_do_not_capture(self):
+        self.run_policy("""
+mask = M.BUTTON1_MASK;
+start();
+step(mask, 4);
+step(0);
+x = 9; click();
+x = 810; click();
+x = 60; y = 620; click();
+y = 30;
+checkToggles(0);
+click();
+checkToggles(1);
+setTitle(lockedTitle);
+finish();
+""")
+
+    def test_delayed_reply_after_focus_change_or_disable(self):
+        self.run_policy("""
+let reply;
+start((_pid, done) => {reply = done;});
+check(typeof reply === 'function', 'owner not checked');
+focus = null;
+display.emit('notify::focus-window');
+reply(true);
+click();
+checkToggles(0);
+focus = win;
+display.emit('notify::focus-window');
+finish();
+reply(true);
+click();
+check(timers.size === 0 && sent.length === 0, 'stale identification reused');
+""")
+
+    def test_rejected_identity_inactive_and_spoofed_windows(self):
+        self.run_policy("""
+start((_pid, done) => done(false));
+click(); finish();
+for (const change of [
+    () => {win.get_client_type = () => Meta.WindowClientType.X11;},
+    () => {win.minimized = true;},
+    () => {win.get_transient_for = () => ({});},
+    () => {enabled = false;},
+    () => {Main.overview.visible = true;},
+    () => {Main.sessionMode.currentMode = 'unlock-dialog';},
+    () => {title = 'Steam';}
+]) {
+    const old = {...win};
+    change(); start(); click(); finish();
+    Object.assign(win, old);
+    enabled = true; Main.overview.visible = false; Main.sessionMode.currentMode = 'user';
+    title = freeTitle;
+}
+checkToggles(0);
+""")
+
+    def test_shell_grab_key_focus_and_super_block_capture(self):
+        self.run_policy("""
+start();
+stage.is_grabbed = true;
+click();
+stage.is_grabbed = false;
+stage.get_key_focus = () => ({});
+click();
+stage.get_key_focus = () => null;
+step(M.SUPER_MASK | M.BUTTON1_MASK); step(0);
+checkToggles(0);
+pid++; click(); checkToggles(0);
+finish();
+""")
+
+    def test_one_retry_on_missing_ack_and_super_cancels_pending_capture(self):
+        self.run_policy("""
+start();
+click(); step(0, 20); checkToggles(1);
+step(0, 160); checkToggles(2);
+click(); checkToggles(3);
+step(M.SUPER_MASK); step(0, 110);
+checkToggles(3);
+finish();
+""")
+
+    def test_late_ack_after_super_releases_once(self):
+        self.run_policy("""
+start(); click(); step(M.SUPER_MASK); step(0);
+setTitle(lockedTitle);
+step(0, 4); checkToggles(2);
+setTitle(freeTitle); step(0, 100); checkToggles(2);
+finish();
+""")
+
+    def test_holding_super_never_repeats_an_unacknowledged_release(self):
+        self.run_policy("""
+title = lockedTitle;
+start();
+step(M.MOD4_MASK, 160);
+checkToggles(1);
+step(0, 20);
+checkToggles(1);
+finish();
+""")
+
+    def test_pending_capture_cannot_toggle_other_window(self):
+        self.run_policy("""
+start(); click(); checkToggles(1);
+focus = null;
+display.emit('notify::focus-window');
+step(0, 160);
+checkToggles(1);
+finish();
+""")
+
+
+STUBS = """
+let nextId = 0, now = 5_000_000, mask = 0, x = 100, y = 100, enabled = true;
+const timers = new Map(), listeners = new Map(), sent = [];
+const check = (v, reason) => { if (!v) throw Error(reason); };
+function signals(extra = {}) {
+    return {...extra,
+        connect(name, cb) { listeners.set(++nextId, {obj:this, name, cb}); return nextId; },
+        disconnect(id) { check(listeners.delete(id), 'invalid disconnect'); },
+        emit(name) {
+            for (const l of [...listeners.values()])
+                if (l.obj === this && l.name === name) l.cb(this);
+        },
+    };
+}
+const GLib = {
+    PRIORITY_DEFAULT:0, SOURCE_REMOVE:false, SOURCE_CONTINUE:true,
+    get_monotonic_time:() => now,
+    timeout_add(_p, ms, cb) {
+        timers.set(++nextId, {ms, cb, due:now+ms*1000}); return nextId;
+    },
+    Source: {remove(id) {timers.delete(id);}},
+};
+const M = {BUTTON1_MASK:256, MOD4_MASK:64, SUPER_MASK:1<<26, CONTROL_MASK:4,
+    SHIFT_MASK:1, MOD1_MASK:8, ALT_MASK:8};
+const Clutter = {ModifierType:M, InputDeviceType:{KEYBOARD_DEVICE:1},
+    KeyState:{PRESSED:1, RELEASED:0}, KEY_Control_R:65508};
+const Meta = {WindowType:{NORMAL:1}, WindowClientType:{WAYLAND:1, X11:2}};
+const Main = {overview:signals({visible:false}), sessionMode:signals({currentMode:'user'})};
+const freeTitle = 'KDE Wayland Compositor WL-0 — Press right control key to grab pointer';
+const lockedTitle = 'KDE Wayland Compositor WL-0 — Press right control to ungrab pointer';
+let title = freeTitle, pid = 808;
+const win = signals({get_pid:()=>pid, get_title:()=>title,
+    get_frame_rect:()=>({x:10, y:20, width:800, height:600}), get_window_type:()=>1,
+    get_client_type:()=>1, get_transient_for:()=>null, minimized:false, is_fullscreen:()=>true});
+function setTitle(s) { title = s; win.emit('notify::title'); }
+let focus = win;
+const display = signals({get_focus_window:()=>focus});
+const seat = {create_virtual_device(type) {
+    check(type===1, 'wrong device');
+    return {notify_keyval(_t, key, state) {
+        check(key === Clutter.KEY_Control_R, 'unexpected key');
+        sent.push(state);
+    }};
+}};
+const stage = signals({is_grabbed:false, get_key_focus:()=>null,
+    get_context:()=>({get_backend:()=>({get_default_seat:()=>seat})})});
+const global = {display, stage, get_pointer:()=>[x,y,mask]};
+const settings = signals({get_boolean:k=>k==='game-pointer' && enabled});
+let controller;
+function step(value, count=1) {
+    mask = value;
+    for (let i=0; i<count; ++i) {
+        now+=16000;
+        for (const [id,t] of [...timers]) {
+            if (timers.has(id) && now>=t.due) {
+                t.due = now + t.ms*1000;
+                if (!t.cb()) timers.delete(id);
+            }
+        }
+    }
+}
+function click() {step(M.BUTTON1_MASK, 2); step(0, 2);}
+function checkToggles(n) {
+    check(sent.length === n*2 && sent.every((v,i)=>v===1-i%2),
+        'expected '+n+' right-Control pairs, got '+sent);
+}
+function start(identify = (p,done)=>done(p===808)) {
+    controller = new IsolatedPointer(settings, identify);
+    step(mask, 2);
+}
+function finish() {
+    controller.destroy();
+    check(!listeners.size && !timers.size, 'signals or timers leaked');
+}
+"""
