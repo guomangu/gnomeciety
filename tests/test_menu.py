@@ -22,9 +22,10 @@ Main.activateWindow = win => focused = win;
 shell.button.menu.close = () => {};
 """ + setup.replace("shell.gameWindows = () => [];", "")
            .replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop") + """
-check(results.find('Mode prévu') && !results.find('Démarrage demandé'), 'premature launch status');
+check(results.find('Mode par défaut') && !results.find('Démarrage demandé'), 'premature launch status');
+check(!results.find('Échelles mixtes'), 'unexpected warning');
 check(shell.gameWindows().length === 1, 'Steam mistaken for game');
-results.find('Afficher le jeu').activate();
+results.find('Afficher le jeu et lui rendre le focus souris').activate();
 check(!launches && focused === game && !game.minimized, 'game not restored');
 """)
 
@@ -182,6 +183,38 @@ check(!launches, 'cancelled restart');
 results.find('Calculator').activate();
 results.find('Relancer Steam et ouvrir le jeu…').activate();
 const confirm = results.find('Quitter Steam et lancer Borderlands 2');"""))
+
+    def test_game_modes(self):
+        for target, action in (("game-720p", "Lancer en fenêtre 1280 × 720 sans MangoHud"),
+                               ("game-1080p", "Lancer en plein écran 1920 × 1080 sans MangoHud")):
+            with self.subTest(target=target):
+                self.run_menu(SCENARIO + "shell.screens = {mixedScale: true};" +
+                              LAUNCH.replace("org.gnome.Calculator.desktop", "steam_app_49520.desktop")
+                              .replace("auto,current", "auto," + target)
+                              .replace("const confirm = results.find('Lancer avec Waypipe');",
+                                       "check(results.find('Échelles mixtes'), 'missing warning');"
+                                       "const confirm = results.find('" + action + "');")
+                              .replace("results.find('Lancer avec Waypipe').activate();",
+                                       "results.find('" + action + "').activate();"))
+
+    def test_legacy_game_modes(self):
+        setup = LAUNCH.split("check(results.find('Waypipe")[0].replace(
+            "org.gnome.Calculator.desktop", "steam_app_49520.desktop")
+        self.run_menu(SCENARIO + setup.replace(", 'game.modes'", "") + """
+check(results.find('compagnon local') && results.find('Lancer avec Waypipe'), 'legacy fallback');
+check(!results.find('Relancer Steam') && !results.find('sans MangoHud'), 'unsafe legacy action');
+""")
+        for action in ("Lancer en fenêtre", "Lancer en plein écran", "Quitter Steam et lancer Borderlands 2",
+                       "Quitter Steam et essayer sans MangoHud"):
+            with self.subTest(action=action):
+                self.run_menu(SCENARIO + setup + """
+const action = '""" + action + """';
+if (action.startsWith('Quitter'))
+    results.find('Relancer Steam et ouvrir le jeu…').activate();
+rights.splice(rights.indexOf('game.modes'), 1);
+results.find(action).activate();
+check(!launches && results.find('compagnon local'), 'legacy companion after menu open');
+""")
 
     def test_restores_saved_mode(self):
         self.run_menu(SCENARIO.replace("let enabled = false;", "let enabled = true;") + """
@@ -443,7 +476,7 @@ check(shell.hybrid.links.size === 0, 'unlink failed');
 
 LAUNCH = """
 shell.gameWindows = () => [];
-rights.push('app.prepare');
+rights.push('app.prepare', 'game.modes');
 shell.settings = {get_string: () => 'auto'};
 const original = shell.call;
 let launches = 0;
