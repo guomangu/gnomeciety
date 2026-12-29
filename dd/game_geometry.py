@@ -72,7 +72,11 @@ class Guard:
             self.output = output
             self.attempts = 0
         target = tuple(map(min, output, frame[2:]))
-        if target == frame[2:] or self.attempts >= 2 or now < self.next_allowed:
+        if target == frame[2:]:
+            if frame[2:] == output and now - self.since >= 10:
+                self.attempts = 0
+            return None
+        if self.attempts >= 2 or now < self.next_allowed:
             return None
         self.attempts += 1
         self.next_allowed = now + 2
@@ -125,21 +129,66 @@ class X11:
         pid = self.prop(window, "_NET_WM_PID", 6)  # XA_CARDINAL
         if len(pid) != 1:
             return None
+        geometry = self.child_geometry(window)
+        if geometry:
+            return window, pid[0], *geometry[2:]
+        return None
+
+    def child_geometry(self, window):
         root, x, y = c.c_ulong(), c.c_int(), c.c_int()
         width, height, border, depth = (c.c_uint() for _ in range(4))
         if self.lib.XGetGeometry(self.d, c.c_ulong(window), c.byref(root), c.byref(x), c.byref(y),
                                  c.byref(width), c.byref(height), c.byref(border), c.byref(depth)):
-            if root.value == self.root:
-                return window, pid[0], width.value, height.value
+            if root.value == self.root and not border.value:
+                return x.value, y.value, width.value, height.value
         return None
 
-    def shrink(self, frame, target, display, wayland):
-        window, pid, width, height = frame
+    def children(self, window):
+        root, parent, count = c.c_ulong(), c.c_ulong(), c.c_uint()
+        ids = c.POINTER(c.c_ulong)()
+        try:
+            ok = self.lib.XQueryTree(self.d, c.c_ulong(window), c.byref(root), c.byref(parent),
+                                     c.byref(ids), c.byref(count))
+            if ok and root.value == self.root and ids and count.value == 1 and ids[0] != self.root:
+                return (ids[0],)
+            return ()
+        finally:
+            if ids:
+                self.lib.XFree(ids)
+
+    def oversized_child(self, frame, output):
+        # Proton can keep a stale render surface after its outer frame has
+        # already adapted. Never infer a renderer from a partial or mixed tree.
+        if not frame or not _size(output) or frame[2:] != output:
+            return None
+        children = self.children(frame[0])
+        if len(children) != 1 or not children[0] or children[0] == frame[0]:
+            return None
+        geometry = self.child_geometry(children[0])
+        if not geometry or geometry[:2] != (0, 0) or not _size(geometry[2:]):
+            return None
+        width, height = geometry[2:]
+        if width < output[0] or height < output[1] or (width, height) == output:
+            return None
+        return children[0], frame[1], width, height
+
+    def shrink(self, frame, target, display, wayland, *, child=None):
+        window, pid, width, height = child or frame
         if (not _size(target) or target[0] > width or target[1] > height
-                or not game_process(pid, display, wayland) or self.frame() != frame):
+                or target == (width, height) or not game_process(pid, display, wayland)
+                or self.frame() != frame):
             return
+        if child is not None:
+            if (self.oversized_child(frame, target) != child
+                    or self.prop(window, "_NET_WM_PID", 6) not in ((), (pid,))):
+                return
         self.lib.XResizeWindow(self.d, c.c_ulong(window), *target)
         self.lib.XSync(self.d, False)
+        if child is not None:
+            # Observe once after the request. Never retry against a changed tree.
+            return (self.frame() == frame and self.children(frame[0]) == (window,)
+                    and game_process(pid, display, wayland)
+                    and self.child_geometry(window) == (0, 0, *target))
 
 
 class Outputs:
@@ -238,9 +287,10 @@ def main():
             due = now + .3
             size = outputs.size()
             frame = x11.frame() if _size(size) else None
-            target = guard.observe(size, frame, now)
+            child = x11.oversized_child(frame, size)
+            target = guard.observe(size, child or frame, now)
             if target:
-                x11.shrink(frame, target, display, wayland)
+                x11.shrink(frame, target, display, wayland, child=child)
 
 
 if __name__ == "__main__":
