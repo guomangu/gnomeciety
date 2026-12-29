@@ -1,3 +1,4 @@
+import {IsolatedPointer} from './isolatedPointer.js';
 import {GamePointer} from './gamePointer.js';
 import {Corner} from "./corner.js";
 import {gameOptions, measureLink} from './performance.js';
@@ -238,9 +239,23 @@ export default class Computers extends Extension {
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();
         this.gamePointer = new GamePointer(this.settings);
+        this.isolatedPointer = new IsolatedPointer(this.settings, (pid, done) => {
+            Gio.DBus.session.call(bus, path, iface, 'IsIsolatedGameClient',
+                new GLib.Variant('(u)', [pid]), new GLib.VariantType('(b)'),
+                Gio.DBusCallFlags.NO_AUTO_START, 1500, this.cancel, (conn, result) => {
+                    let owned = false;
+                    try {
+                        [owned] = conn.call_finish(result).deepUnpack();
+                    } catch {
+                        // A missing or older companion never authorizes a toggle.
+                    }
+                    done(owned);
+                });
+        });
         this.corner.start(options.menu, this.settings);
         gameOptions(options.menu, this.settings, NavigationItem);
-        label(options.menu, _('Mode isolé · Ctrl droit pour capturer ou libérer la souris'));
+        label(options.menu, _('Mode isolé · clic pour capturer, touche Windows (Super) pour libérer'));
+        label(options.menu, _('Mode direct · Super + Maj + F11 pour libérer la souris'));
         this.overviewToggle.connect('toggled', (_item, enabled) => {
             this.settings.set_boolean('overview-cards', enabled);
             this.syncOverview();
@@ -845,7 +860,7 @@ export default class Computers extends Extension {
                                             () => launch('game-720p')));
                                         if (permissions.includes('game.isolated')) {
                                             label(results, _('Mode isolé · KWin local, sans vidéo H.264'));
-                                            const hint = label(results, _('En partie, appuyez une fois sur Ctrl droit pour la caméra, puis à nouveau pour libérer la souris.'));
+                                            const hint = label(results, _('Avec « retenir la souris », cliquez dans le jeu pour contrôler la caméra. Appuyez sur Windows (Super) pour libérer la souris.'));
                                             if (hint.clutter_text) {
                                                 hint.clutter_text.line_wrap = true;
                                                 hint.clutter_text.ellipsize = 0;
@@ -1030,6 +1045,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.isolatedPointer?.destroy();
+        this.isolatedPointer = null;
         this.gamePointer?.destroy();
         this.gamePointer = null;
         this.corner?.destroy();

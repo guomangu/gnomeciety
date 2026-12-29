@@ -7,3 +7,5 @@ Depuis la racine, contrôler la couverture des modules de l’assistant et du me
 puis `msgcmp extension/po/en.po build/messages.pot`.
 
 Les appels de traduction de `errors.js` sont partagés entre les processus Shell et préférences. Inclure tous les modules JS lors de la vérification des chaînes avec xgettext et msgcmp.
+
+Les indications de capture distinguent le mode isolé (clic et Windows/Super) du mode direct (Super + Maj + F11). Le titre technique utilisé pour confirmer le verrou KWin ne fait pas partie du catalogue.
