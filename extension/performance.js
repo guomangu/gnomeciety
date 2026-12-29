@@ -19,7 +19,7 @@ export function gameOptions(menu, settings, Action) {
     video.connect('toggled', (_row, enabled) => settings.set_boolean('game-video', enabled));
     menu.addMenuItem(video);
     const pointer = new PopupMenu.PopupSwitchMenuItem(
-        _('Borderlands 2 · retenir la souris'),
+        _('Jeux · retenir la souris'),
         settings.get_boolean('game-pointer'));
     pointer.connect('toggled', (_row, enabled) => settings.set_boolean('game-pointer', enabled));
     const signal = settings.connect('changed::game-pointer', () =>

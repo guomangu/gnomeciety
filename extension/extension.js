@@ -238,7 +238,8 @@ export default class Computers extends Extension {
         options.icon.icon_name = 'preferences-system-symbolic';
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();
-        this.gamePointer = new GamePointer(this.settings);
+        this.gameRights = [];
+        this.gamePointer = new GamePointer(this.settings, win => this.matchesGame(win));
         this.isolatedPointer = new IsolatedPointer(this.settings, (pid, done) => {
             Gio.DBus.session.call(bus, path, iface, 'IsIsolatedGameClient',
                 new GLib.Variant('(u)', [pid]), new GLib.VariantType('(b)'),
@@ -381,7 +382,8 @@ export default class Computers extends Extension {
         this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
             this.settings.get_boolean('hybrid-mode'));
         const controls = new PopupMenu.PopupMenuSection();
-        this.screens = new Screens(controls, ScrollSection, NavigationItem, this.settings);
+        this.screens = new Screens(controls, ScrollSection, NavigationItem, this.settings,
+            () => this.gameWindows());
         this.link = new DisplayLink(this, menu, NavigationItem);
         this.bridge.onDisplay = (peer, ip) => this.link.receive(peer, ip);
         this.screens.onChange = () => this.link.draw();
@@ -619,13 +621,20 @@ export default class Computers extends Extension {
         });
     }
 
-    gameWindows() {
-        // Include minimized windows and other workspaces. Never move a candidate
-        // or infer remote ownership from its title.
+    matchesGame(win, permissions = this.gameRights) {
+        const classes = [win.get_wm_class?.(), win.get_gtk_application_id?.()];
+        const title = win.get_title();
+        return permissions.some(right =>
+            (right.startsWith('game.class:') && classes.some(value =>
+                value && right.slice('game.class:'.length).toLowerCase() === value.toLowerCase())) ||
+            (right.startsWith('game.title:') && title &&
+                right.slice('game.title:'.length).toLowerCase() === title.toLowerCase()));
+    }
+
+    gameWindows(permissions = this.gameRights) {
+        // A match is useful for restoring focus, never for authorizing launches.
         return global.get_window_actors().map(actor => actor.meta_window).filter(win =>
-            win && win.get_window_type() === Meta.WindowType.NORMAL &&
-            [win.get_title(), win.get_wm_class(), win.get_gtk_application_id()].some(name =>
-                /^(?:borderlands\s*2(?:\b|$)|steam_app_49520$)/i.test(name ?? '')));
+            win && win.get_window_type() === Meta.WindowType.NORMAL && this.matchesGame(win, permissions));
     }
 
     windows() {
@@ -735,6 +744,12 @@ export default class Computers extends Extension {
                 this.auto.sync(hosts, force);
                 this.pollImports();
             }
+            const rules = [...new Set(hosts.flatMap(row => row[3])
+                .filter(right => right.startsWith('game.class:') || right.startsWith('game.title:')))];
+            if (rules.length !== this.gameRights.length || rules.some(rule => !this.gameRights.includes(rule))) {
+                this.gameRights = rules;
+                this.gamePointer?.sync();
+            }
             this.link.sync(hosts);
             this.hostIds = hosts.filter(row => row[3].includes('app.prepare')).map(row => row[0]);
             for (const [window, owner] of this.hybrid.links) {
@@ -812,6 +827,9 @@ export default class Computers extends Extension {
                                     results.addMenuItem(cancel);
                                     cancel.grab_key_focus();
                                     let sent = false;
+                                    const supportsGame = rights => rights.some(right =>
+                                        right.startsWith('game.app:') &&
+                                        right.slice('game.app:'.length).toLowerCase() === app.toLowerCase());
                                     const launch = target => {
                                         if (sent || !ready())
                                             return;
@@ -827,7 +845,10 @@ export default class Computers extends Extension {
                                             const rights = latest.find(row => row[0] === id)?.[3] ?? [];
                                             if (!rights.includes('app.prepare') || !rights.includes('route:' + route))
                                                 return update(_('Droits ou réseau modifiés'));
-                                            if (target !== 'current' && !rights.includes('game.modes'))
+                                            if (target === 'app-isolated' && !rights.includes('app.isolated'))
+                                                return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
+                                            if (target !== 'current' && target !== 'app-isolated' &&
+                                                (!rights.includes('game.modes') || !supportsGame(rights)))
                                                 return update(_('Mettez à jour le compagnon local pour choisir un mode ou relancer Steam.'));
                                             if (target === 'game-isolated' && !rights.includes('game.isolated'))
                                                 return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
@@ -835,15 +856,22 @@ export default class Computers extends Extension {
                                         }, code => update(describeError(new Error(code), _)));
                                     };
                                     results.addMenuItem(new NavigationItem(_('Lancer avec Waypipe'), () => launch('current')));
-                                    if (/\bborderlands\s*2\b|(?:^|\D)49520(?:\D|$)/i.test(app + ' ' + text)) {
+                                    if (permissions.includes('app.isolated')) {
+                                        results.addMenuItem(new NavigationItem(_('Lancer dans un bureau isolé'),
+                                            () => launch('app-isolated')));
+                                        label(results, _('Fermez d’abord les instances ouvertes sur le poste distant.'));
+                                    } else {
+                                        label(results, _('Bureau isolé indisponible sur ce poste.'));
+                                    }
+                                    if (supportsGame(permissions)) {
                                         label(results, _('Mode par défaut · fenêtre 1280 × 720'));
                                         label(results, _('Quittez le jeu et Steam avant de changer de mode.'));
-                                        for (const win of this.gameWindows()) {
-                                            const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || 'Borderlands 2');
+                                        for (const win of this.gameWindows(permissions)) {
+                                            const title = _('Afficher le jeu et lui rendre le focus souris') + ' · ' + clean(win.get_title() || text);
                                             results.addMenuItem(new NavigationItem(title, () => {
                                                 if (sent || !ready())
                                                     return;
-                                                if (!this.gameWindows().includes(win))
+                                                if (!this.gameWindows(permissions).includes(win))
                                                     return load(true, cursor);
                                                 sent = true;
                                                 this.button.menu.close();
@@ -878,7 +906,7 @@ export default class Computers extends Extension {
                                             const back = new NavigationItem(_('Annuler'), () => load(true, cursor));
                                             results.addMenuItem(back);
                                             back.grab_key_focus();
-                                            results.addMenuItem(new NavigationItem(_('Quitter Steam et lancer Borderlands 2'),
+                                            results.addMenuItem(new NavigationItem(_('Quitter Steam et lancer le jeu'),
                                                 () => launch('restart-steam')));
                                             results.addMenuItem(new NavigationItem(_('Quitter Steam et essayer sans MangoHud'),
                                                 () => launch('restart-steam-plain')));
@@ -1039,6 +1067,8 @@ export default class Computers extends Extension {
         }, () => {
             if (generation !== this.generation)
                 return;
+            this.gameRights = [];
+            this.gamePointer?.sync();
             this.status.text = _('Compagnon indisponible');
             this.reconnectService();
         });
@@ -1049,6 +1079,7 @@ export default class Computers extends Extension {
         this.isolatedPointer = null;
         this.gamePointer?.destroy();
         this.gamePointer = null;
+        this.gameRights = [];
         this.corner?.destroy();
         this.corner = null;
         this.stopTilingWatch?.();

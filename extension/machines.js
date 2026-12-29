@@ -65,7 +65,7 @@ export function validateProfile(target, data) {
     const printable = value => typeof value === 'string' && value.trim() &&
         [...value].length <= 256 && !/[\p{C}\p{Z}]/u.test(value.replaceAll(' ', ''));
     if (!target || !/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(target))
-        return _('Utilisez un identifiant simple sans espace, par exemple acer.');
+        return _('Utilisez un identifiant simple sans espace, par exemple bureau.');
     if (!printable(data.name))
         return _('Saisissez un nom affiché de 1 à 256 caractères.');
     if (!data.user || !/^[A-Za-z_][A-Za-z0-9_-]{0,63}$/.test(data.user))
@@ -345,20 +345,20 @@ function checks(section, id, host) {
                     [result.control && _('Contrôle SSH disponible'), explain(new Error(result.error))]
                         .filter(Boolean).join('\n');
                 if (result.ready) {
-                    if (result.borderlands_shortcut)
-                        report.subtitle += '\n' + _('Raccourci Steam de Borderlands 2 reconnu');
+                    if (result.game_shortcut)
+                        report.subtitle += '\n' + _('Raccourci Steam du jeu reconnu');
                     if (result.game_cloud_prompt)
                         report.subtitle += '\n' + _('Steam Cloud a demandé une décision. Vérifiez la fenêtre Steam avant de relancer.');
-                    if (result.borderlands_running === true)
-                        report.subtitle += '\n' + _('Processus de Borderlands 2 détecté sur le poste distant.');
+                    if (result.game_running === true)
+                        report.subtitle += '\n' + _('Processus du jeu détecté sur le poste distant.');
                     else if (result.game_launcher)
                         report.subtitle += '\n' + _('Lanceur du jeu actif, exécutable du jeu non détecté.');
                     else if (result.game_helper)
-                        report.subtitle += '\n' + _('Autre processus associé à Borderlands 2 détecté. Exécutable du jeu non reconnu.');
+                        report.subtitle += '\n' + _('Autre processus associé au jeu détecté. Exécutable du jeu non reconnu.');
                     else if (result.game_session)
                         report.subtitle += '\n' + _('Processus associé au jeu, exécutable non détecté.');
-                    else if (result.borderlands_running === false && result.borderlands_shortcut)
-                        report.subtitle += '\n' + _('Aucun processus de Borderlands 2 reconnu.');
+                    else if (result.game_running === false && result.game_shortcut)
+                        report.subtitle += '\n' + _('Aucun processus du jeu reconnu.');
                     if (result.game_recent_add)
                         report.subtitle += '\n' + _('Steam a commencé à suivre au moins un processus du jeu dans les cinq dernières minutes.');
                     if (result.game_recent_exit)

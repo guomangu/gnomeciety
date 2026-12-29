@@ -26,9 +26,10 @@ export function fitFrame(frame, area, preferred = null) {
     return {x, y, width, height};
 }
 
-// Proton may expose the Steam class as a Wayland app ID through Xwayland
-// Satellite. Leave this game's fixed frame to the client and compositor.
+// Proton can expose the Steam class as a Wayland app ID through Xwayland
+// Satellite. Some clients only expose the renderer in their title.
 export function managesOwnFrame(win) {
-    return [win.get_wm_class?.(), win.get_gtk_application_id?.(), win.get_title?.()]
-        .some(value => /^(?:steam_app_49520|Borderlands 2 \(32-bit, DX9\))$/i.test(value ?? ''));
+    return [win.get_wm_class?.(), win.get_gtk_application_id?.()]
+        .some(value => /^steam_app_[1-9]\d*$/i.test(value ?? '')) ||
+        / \((?:32|64)-bit, DX\d+\)$/i.test(win.get_title?.() ?? '');
 }
