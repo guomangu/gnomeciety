@@ -63,6 +63,7 @@ export class IsolatedPointer {
         const listen = (name, fn) => this.windowSignals.push([win, win.connect(name, fn)]);
         listen('unmanaged', () => this.clear());
         listen('notify::minimized', () => this.sync());
+        listen('notify::fullscreen', () => this.sync());
         listen('notify::title', () => {
             // Allow a late initial title. A grab/ungrab acknowledgement must
             // not rearm a button that the player is still holding down.
