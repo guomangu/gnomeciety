@@ -80,7 +80,7 @@ for (const expected of [90,120,60]) {
 }
 items[1].toggled(null, false);
 if (video) throw Error('toggle');
-if (items[2].label.text !== 'Borderlands 2 · retenir la souris')
+if (items[2].label.text !== 'Jeux · retenir la souris')
     throw Error('shared pointer option');
 items[2].toggled(null,true);
 if (!pointer || video) throw Error("pointer toggle");
@@ -97,7 +97,9 @@ pointer=false;changed();items[2].destroy();if(changed)throw Error("signal");
         mo = subprocess.check_output(["msgfmt", "--check", "-o", "-", po], timeout=5)
         catalog = gettext.GNUTranslations(io.BytesIO(mo))
         messages = {
-            "Borderlands 2 · retenir la souris": ("pointer",),
+            "Lancer dans un bureau isolé": ("isolated", "desktop"),
+            "Bureau isolé indisponible sur ce poste.": ("isolated", "unavailable"),
+            "Jeux · retenir la souris": ("pointer",),
             "Mode isolé · clic pour capturer, touche Windows (Super) pour libérer": ("click", "super"),
             "Mode direct · Super + Maj + F11 pour libérer la souris": ("f11", "release"),
             "Avec « retenir la souris », cliquez dans le jeu pour contrôler la caméra. "

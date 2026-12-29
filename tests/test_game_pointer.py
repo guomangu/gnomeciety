@@ -29,14 +29,15 @@ const Meta={WindowType:{NORMAL:0}, KeyBindingFlags:{NONE:0},KeyBindingAction:{NO
         check(r.x1>=1920 && r.x2<=3285 && r.y1>=312 && r.y2<=1079);
         count++;
     } destroy(){count--;}}};
-const p=new GamePointer({...signal,get_boolean:()=>enabled,set_boolean:(k,v)=>{enabled=v;p.sync();}});
+const p=new GamePointer({...signal,get_boolean:()=>enabled,set_boolean:(k,v)=>{enabled=v;p.sync();}},
+    candidate => candidate.get_title() === 'Other Game');
 check(count===0);
-title='Borderlands 2 (32-bit, DX9)';
+title='Other Game';
 p.sync();check(count===4);
 p.sync();check(count===4);
 Main.overview.visible=true;p.sync();check(!count&&!cb);
 Main.overview.visible=false;p.sync();check(count===4);
 cb();check(!count&&!enabled&&!cb);
 enabled=true;p.sync();title='Steam';p.sync();check(!count);
-title='Borderlands 2 (32-bit, DX9)';p.sync();p.destroy();check(!count&&!cb);
+title='Other Game';p.sync();p.destroy();check(!count&&!cb);
 """

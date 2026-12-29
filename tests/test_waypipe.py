@@ -34,6 +34,8 @@ class Waypipe(unittest.TestCase):
         self.assertCountEqual(report["apps"], backend.APPS)
         self.assertTrue(report["catalog_launch"])
         self.assertIs(report["borderlands_running"], True)
+        self.assertIs(report["game_running"], True)
+        self.assertIs(report["game_shortcut"], True)
         self.assertIs(report["steam_running"], False)
         self.assertIs(report["game_session"], True)
         self.assertIs(report["game_helper"], False)
