@@ -148,3 +148,5 @@ Les suites `test_window_recovery.py` et `test_imported_windows.py` couvrent auss
 Les tests de placement simulent aussi le maintien jusqu’à la fermeture DX9. `test_game_pointer.py` couvre les quatre barrières et leur retrait, `test_window_tools.py` la conservation des réglages locaux, `test_game_display.py` la sauvegarde et le périmètre de la synchronisation Proton. Compléter avec le contrôle matériel de docs/ASSISTANT.md.
 
 `make check-ui` charge les préférences compilées dans une session graphique. Le test attend la promesse de chargement sans boucle principale imbriquée pour laisser GJS traiter les réponses du compagnon.
+
+`test_game_fullscreen.py` rejoue sous GJS les trois écrans logiques du Dell, le déplacement du jeu DX9, la mise à l’échelle, le refus de redimensionnement et la désactivation. Vérifier séparément sur matériel le rendu Proton et l’alignement du pointeur.
