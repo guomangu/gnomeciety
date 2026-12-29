@@ -10,6 +10,6 @@ Les appels de traduction de `errors.js` sont partagés entre les processus Shell
 
 Le catalogue propose « Normal · Waypipe » et « Compatibilité accrue · plein écran isolé sans MangoHud ». Vérifier aussi la traduction de la demande H.264 pour les images DMA-BUF compatibles, le diagnostic de vidéo indisponible et le retour à la ligne.
 
-Les indications de capture distinguent le mode isolé (clic et Windows/Super) du mode direct (Super + Maj + F11). Le titre technique utilisé pour confirmer le verrou KWin ne fait pas partie du catalogue.
+Les indications de capture distinguent le mode isolé (clic et Windows/Super) du mode direct (Super + Maj + F11). Inclure aussi les alertes de capture et la commande de retour au moniteur principal. Le titre technique utilisé pour confirmer le verrou KWin ne fait pas partie du catalogue.
 
 Après une généralisation des libellés, retirer les traductions obsolètes avec `msgattrib --no-obsolete` sur le catalogue fusionné. Contrôler également les noms de postes et d’applications propres à la recette.

@@ -1175,3 +1175,15 @@ msgstr "Enhanced compatibility · isolated fullscreen without MangoHud"
 
 msgid "Compatibilité accrue indisponible. Vérifiez le compagnon local et KWin."
 msgstr "Enhanced compatibility unavailable. Check the local companion and KWin."
+
+msgid "KWin n’a pas confirmé la capture de la souris. Cliquez à nouveau dans le jeu."
+msgstr "KWin did not confirm pointer capture. Click in the game again."
+
+msgid "Ramener le jeu isolé sur l’écran principal"
+msgstr "Return the isolated game to the primary display"
+
+msgid "Impossible d’identifier un seul jeu isolé sur ce poste."
+msgstr "Could not identify exactly one isolated game on this computer."
+
+msgid "Impossible de ramener le jeu sur l’écran principal."
+msgstr "Could not return the game to the primary display."

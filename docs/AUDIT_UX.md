@@ -1,5 +1,11 @@
 # Audit des parcours GNOME · 0.12.17
 
+## Contrôles 0.12.17 du 30 décembre 2026
+
+Sur une session indépendante GNOME Shell 51.2, trois moniteurs virtuels reproduisent les sorties 1366 × 768 et 1920 × 1080 à 100 %, puis 3840 × 2400 à 250 %. Une fenêtre GTK en plein écran simule le titre du compositeur. Son identification est simulée, les signaux et opérations de Mutter sont réels. Le trajet 1366 × 768 → 1536 × 960 logiques → 1920 × 1080 → 1366 × 768 → 1536 × 960 → 1366 × 768 déclenche exactement quatre cycles. Aucun cycle entre les sorties à 100 %. Au retour, Mutter peut replacer momentanément la fenêtre sur l’ancienne sortie lors du retrait du plein écran. Le contrôleur rétablit la destination choisie. Un second essai confirme le trajet aller-retour depuis le 1080p vers la dalle et la commande de secours à destination du principal. Vérifier encore l’image interne et l’absence de passage au noir sur le matériel réel.
+
+Un client SDL Wayland simulant les titres et la bascule KWin avec identification simulée reçoit le code 97 après relâchement du clic. La trace Wayland sur le banc confirme le verrou, deux mouvements relatifs reçus par SDL, la libération via Super et la reprise au clic. Le contrôle ne mesure pas la caméra Proton.
+
 ## Contrôles 0.12.16 du 30 décembre 2026
 
 Sous GNOME Shell 51.2 sans GPU, le banc lance réellement KWin et les deux extrémités de Waypipe 0.11.2 sur un socket local à la place de SSH. Les trois scénarios isolés utilisent une fenêtre GTK3, en Wayland, en X11 puis en X11 avec profil de jeu. Les trois fenêtres sont mappées sur une seule sortie de 1366 × 768. Les deux extrémités reçoivent `--video=h264,bpf=1000000`. L’environnement final désactive MangoHud. Les deux libellés de lancement tiennent dans 300 pixels sans troncature.
