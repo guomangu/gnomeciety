@@ -7,6 +7,8 @@ Version 1.0 · 28 décembre 2026 · Plateforme de référence Ultramarine 45, GN
 
 Livrer une extension installable sur les deux postes et un compagnon utilisateur. Depuis le Dell, l’utilisateur doit pouvoir ouvrir une application exécutée sur l’Acer, retrouver une session Acer déjà ouverte et jouer sur l’écran externe. Le fonctionnement local doit rester disponible sans Internet. Proposer le même accès à travers un réseau privé distant, sur activation explicite.
 
+Proposer un bureau isolé pour chaque application Waypipe autorisée, avec une seule sortie et un lancement direct toujours disponible. Découvrir les hôtes, applications et écrans à l’exécution. Les postes et logiciels cités dans la recette ne doivent pas être nécessaires au fonctionnement de l’extension. Préparer sa distribution sur GNOME Extensions sans publier.
+
 Exemple de recette de bout en bout :
 
 1. Laisser le clavier, la souris, la manette et le moniteur externe connectés au Dell. Conserver le montage RDP existant.
