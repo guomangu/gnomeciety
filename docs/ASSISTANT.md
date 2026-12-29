@@ -55,7 +55,7 @@ Si le jeu isolé passe sur un écran dont l’échelle est différente, attendre
 
 Depuis la version 0.12.17, l’extension du poste d’affichage adapte la fenêtre KWin aux changements d’échelle. Avec **les deux compagnons en 0.12.18**, le ticket de lancement du jeu isolé active aussi une vérification sur le poste distant. Un hôte plus ancien conserve le lancement sans cette protection.
 
-Après stabilisation, le compagnon distant peut réduire une fenêtre X11 qui dépasse le mode physique de l’unique sortie Wayland (`wl_output` version 4). Seul le jeu actif en plein écran, identifié par sa classe, son processus Steam et son affichage, est concerné. La vérification ne force aucun agrandissement et ne change ni la résolution ni le zoom des moniteurs GNOME. Elle ne peut pas redresser une image que le jeu rend déjà trop petite dans une fenêtre aux bonnes dimensions.
+Après stabilisation, le compagnon distant peut réduire une fenêtre X11 qui dépasse le mode physique de l’unique sortie Wayland (`wl_output` version 4). Seul le jeu actif en plein écran, identifié par sa classe, son processus Steam et son affichage, est concerné. Si le cadre est correct mais que l’image déborde, le compagnon peut aussi réduire la surface de rendu unique alignée sur ce cadre. La vérification ne force aucun agrandissement et ne change ni la résolution ni le zoom des moniteurs GNOME. Elle ne peut pas redresser une image que le jeu rend déjà trop petite dans une fenêtre aux bonnes dimensions.
 
 ### Caméra en plein écran isolé
 

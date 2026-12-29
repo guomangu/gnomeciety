@@ -6,7 +6,7 @@ Le catalogue décrit les applications visibles. Le pair résout les entrées gra
 
 ## Fenêtre du jeu isolé
 
-À partir de 0.12.18 sur les deux postes, le client ajoute `isolated_game=true` au ticket du profil de jeu plein écran sans MangoHud. Le compagnon distant contrôle le raccourci Steam et le lancement privé par Waypipe avec `--xwls` et le même affichage Wayland. Pendant le lancement, `game_geometry.py` surveille dans un processus distinct les dépassements de la sortie unique via `wl_output` et redimensionne la fenêtre X11 du jeu vérifié. Le processus s’arrête à la fermeture du canal du lanceur. Une version antérieure reste utilisable sans cette correction interne. Tester avec `python3 -m unittest discover -s tests -p 'test_game*.py'`.
+À partir de 0.12.18 sur les deux postes, le client ajoute `isolated_game=true` au ticket du profil de jeu plein écran sans MangoHud. Le compagnon distant contrôle le raccourci Steam et le lancement privé par Waypipe avec `--xwls` et le même affichage Wayland. Pendant le lancement, `game_geometry.py` surveille dans un processus distinct les dépassements de la sortie unique via `wl_output` et redimensionne la fenêtre X11 du jeu vérifié. Si le cadre correspond déjà à la sortie physique, un seul enfant de rendu en débordement, aligné à son origine, peut être réduit après vérification de sa filiation. Le budget de deux essais se renouvelle après changement de sortie stabilisé ou dix secondes au bon format. Le processus s’arrête à la fermeture du canal du lanceur. Une version antérieure reste utilisable sans cette correction interne. Tester avec `python3 -m unittest discover -s tests -p 'test_game*.py'`.
 
 ## État local
 
