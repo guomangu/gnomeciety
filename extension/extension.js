@@ -1,3 +1,4 @@
+import {IsolatedBounds} from './isolatedBounds.js';
 import {IsolatedScale} from './isolatedScale.js';
 import {IsolatedPointer} from './isolatedPointer.js';
 import {GamePointer} from './gamePointer.js';
@@ -250,6 +251,7 @@ export default class Computers extends Extension {
         this.gamePointer = new GamePointer(this.settings, win => this.matchesGame(win));
         this.isolatedPointer = new IsolatedPointer(this.settings,
             (pid, done) => this.identifyIsolatedGame(pid, done));
+        this.isolatedBounds = new IsolatedBounds((pid, done) => this.identifyIsolatedClient(pid, done));
         this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedClient(pid, done),
             () => Boolean(this.restoreRequest));
         this.corner.start(options.menu, this.settings);
@@ -1183,6 +1185,8 @@ export default class Computers extends Extension {
 
     disable() {
         this.cancelGameRestore();
+        this.isolatedBounds?.destroy();
+        this.isolatedBounds = null;
         this.isolatedScale?.destroy();
         this.isolatedScale = null;
         this.isolatedPointer?.destroy();

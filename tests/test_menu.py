@@ -417,6 +417,7 @@ const ExtensionState = {ACTIVE:1, INACTIVE:2, ERROR:3, DEACTIVATING:7, ACTIVATIN
 class ImportedWindows {setDelegated(value){this.delegated=value;} clear(){} start(){} destroy(){} track(){} forget(){}}
 class GamePointer {sync(){} destroy(){}}
 class IsolatedPointer {constructor(_settings, identify){this.identify = identify;} destroy(){}}
+class IsolatedBounds {destroy(){}}
 class IsolatedScale {constructor(identify){this.identify = identify;} destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {sync(){} draw(){} destroy(){}}
