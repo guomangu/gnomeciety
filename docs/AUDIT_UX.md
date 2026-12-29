@@ -1,8 +1,18 @@
-# Audit des parcours GNOME · 0.12.9
+# Audit des parcours GNOME · 0.12.10
 
-Le lancement plein écran sans MangoHud fonctionne d’après le retour utilisateur. Le débordement sur les écrans voisins reste à retester sur le Dell avec le correctif chargé.
+## Bureaux et jeu
 
-Sous GNOME Shell 51.2 isolé avec deux moniteurs virtuels, l’extension 0.12.9 active et une fenêtre GTK portant le titre DX9, passage de 1280 × 720 à 1920 × 1080 sur le premier écran puis déplacement par move_to_monitor vers le second en 1366 × 768. Le cadre et le rectangle de découpe correspondent à chaque écran. Retour en fenêtre 1280 × 720 sans découpe. Le test utilise une fenêtre coopérative et ne reproduit ni Proton ni la dalle à 250 %. Les échelles mixtes sont simulées dans tests/test_game_fullscreen.py.
+Le 29 décembre 2026, l’utilisateur a signalé un jeu tronqué et un débordement malgré la 0.12.9 chargée. Le test GTK de cette version ne reproduisait pas le rendu Proton. Découpage retiré. Le menu plein écran direct demande de ne pas ajouter MangoHud. Le journal confirmait H.264, sans preuve de la présence effective de MangoHud.
+
+Sur le Dell, avant la modification demandée, une seule fenêtre X11 Codex apparaissait dans la liste des clients avec `_NET_WM_DESKTOP=4294967295`. Après passage de `org.gnome.mutter workspaces-only-on-primary` à false, la même fenêtre annonce 0 (premier bureau). Valeurs relues après le changement. La présence visuelle d’un doublon résiduel dans l’aperçu reste à vérifier avec les extensions de personnalisation actives. Voir [GNOME](https://help.gnome.org/gnome-help/multitasking-workspace-behavior.html) et [EWMH](https://specifications.freedesktop.org/wm/latest/ar01s05.html).
+
+Avec GNOME 51.2 isolé, extension active, KWin 6.8.4, Waypipe 0.11.2 et Xwayland Satellite, le lanceur transmet les arguments au processus de session. La sonde GTK X11 voit un seul écran et passe de 1280 × 720 fenêtré à 1920 × 1080 plein écran puis 1366 × 768 après transfert par Mutter. Les deux moitiés Waypipe communiquent localement, sans SSH ni jeu réel. Le banc sans périphérique DRM rapporte un acteur KWin externe non visible de 0 × 0. Ces mesures valident la négociation des tailles, pas les pixels, les clics, la charge réseau ou le résultat sous Proton. Recette matérielle dans [le guide](ASSISTANT.md#plein-écran-sur-un-seul-moniteur).
+
+## Revue GNOME et Fedora
+
+- GNOME Shell 51.2 en session privée, 20 activations et désactivations de l’extension 0.12.10, états ACTIVE puis INACTIVE vérifiés à chaque cycle, sans erreur JS observée. Contrôles de syntaxe, schémas, traductions, menus et droits de lancement. Le nouveau profil n’ajoute aucun signal ou processus dans le Shell et ne modifie aucune fenêtre par son titre. Le compagnon Python lance les processus sur un bus privé. Voir les [règles de revue GNOME](https://gjs.guide/extensions/review-guidelines/review-guidelines.html).
+- ZIP avec XML du schéma et sans cache compilé, conformément au [fonctionnement de GNOME 44 et suivants](https://gjs.guide/extensions/development/preferences.html). RPM privé avec schéma compilé localement, aide de lancement vérifiée après extraction et [KWin](https://packages.fedoraproject.org/pkgs/kwin/kwin/) en suggestion facultative. Vérification des empreintes et du fichier desktop.
+- Pas de certification de publication. Licence privée, UUID d’exemple et URL de support à régler avant soumission. Le RPM local embarque un arbre déjà construit. Une revue Fedora du paquet source, des dépendances, de la licence et une construction propre restent nécessaires. Guide Fedora de revue inaccessible durant le contrôle, rpmlint absent. Ne pas confondre tests locaux et acceptation par les dépôts.
 
 Pour Codex, la sortie virtuelle de 1366 × 768 à 100 % partage le bureau avec un écran de 1920 × 1080 à 100 % et une dalle de 3840 × 2400 à 250 %. Le rapport entre le bureau XWayland et les coordonnées logiques GNOME est ici de 3. La fenêtre mesurait 1246 × 788, avec une hauteur minimale X11 de 2363, soit environ 788 logiques. Après `distributed-desktops window-tools fit-codex`, mesure de 1246 × 648 à 60 pixels de chaque bord. Ce réglage ponctuel réduit les minima de la fenêtre courante. L’application peut les rétablir. Cette mesure ne démontre pas que le jeu présente la même contrainte.
 

@@ -4,14 +4,14 @@
 
 ## Preuves reproductibles
 
-- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 304 tests Python, 6 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
+- `make package` compile les sources Python, GSettings et gettext, contrôle la syntaxe JS et le lanceur, exécute 307 tests Python, 6 tests de distribution et 9 tests Rust et le scénario d’installation avant génération du RPM et du ZIP. PyGObject avertit de dépréciations asyncio sur Python 3.15, à revoir avant 3.16.
 - `./distributed-desktops demo` simule Dell et Acer avec passage de w1 à w2. `./distributed-desktops doctor --json` sonde localement. `waypipe --help` confirme --xwls.
-- [Essais GNOME isolés et lancement Waypipe sur Acer](docs/AUDIT_UX.md). RPM 0.12.10 construit, installation Dell et essai réel du déplacement en plein écran à vérifier.
+- [Essais GNOME isolés et lancement Waypipe sur Acer](docs/AUDIT_UX.md). RPM 0.12.10 construit, installation Dell et essai réel du plein écran isolé à vérifier.
 - `(cd dist && sha256sum -c SHA256SUMS)`, `rpm -K --nosignature dist/*0.12.10*.rpm` et contrôle ZIP pour l’intégrité locale. RPM privé non signé. Aller-retour réel confirmé en CLI.
 
 | Recette | Niveau et suite |
 |---|---|
-| T01 | Non exécuté. Vérifier 20 cycles en session GNOME jetable. |
+| T01 | 20 cycles ACTIVE puis INACTIVE réussis en session GNOME 51.2 jetable. |
 | T02 | Recherche et reprise simulées. Vérifier l’hôte éteint et le temps de réponse. |
 | T03 | Adaptateurs fixes. Vérifier les libellés hostiles dans le Shell. |
 | T04 | Réservation interrompue et consommateur unique simulés. |
