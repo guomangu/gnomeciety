@@ -49,6 +49,9 @@ def video_args(request, reply):
 
 
 def limit(request, command, env):
+    if request.get("without_mangohud") is True:
+        env.pop("MANGOHUD", None)
+        env.pop("MANGOHUD_CONFIG", None)
     fps = request.get("game_fps")
     if not is_game(request["app"]) or fps not in RATES:
         return command

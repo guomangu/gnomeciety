@@ -70,3 +70,10 @@ class SteamProbe(unittest.TestCase):
         (folder / "cmdline").write_bytes(game + b"private_argument\0")
         self.assertEqual(probe(self.root), {"game-session": True, "game-helper": False,
                                            "game-launcher": False, "game-executable": True})
+
+    def test_guard_for_other_steam_games_is_local_only(self):
+        folder = self.process("other", b"SteamGameId=321\0")
+        self.assertFalse(probe(self.root)["game-session"])
+        self.assertTrue(probe(self.root, any_app=True)["game-session"])
+        (folder / "environ").write_bytes(b"SteamAppId=0\0NotSteamGameId=321\0")
+        self.assertFalse(probe(self.root, any_app=True)["game-session"])
