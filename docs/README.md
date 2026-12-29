@@ -3,6 +3,8 @@
 
 [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](ASSISTANT.md#bureau-isolé-par-application)
 
+[Débordement X11 du jeu isolé](ASSISTANT.md#débordement-du-jeu-dans-le-bureau-isolé)
+
 [Capture au clic, libération Windows et réglages du jeu](ASSISTANT.md#caméra-en-plein-écran-isolé)
 
 [Revue GNOME et Fedora](AUDIT_UX.md#revue-gnome-et-fedora) · [Une fenêtre visible sur plusieurs bureaux](ASSISTANT.md#une-fenêtre-visible-sur-plusieurs-bureaux)

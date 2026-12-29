@@ -1,4 +1,4 @@
-# Audit des parcours GNOME · 0.12.17
+# Audit des parcours GNOME · 0.12.18
 
 ## Contrôles 0.12.17 du 30 décembre 2026
 
