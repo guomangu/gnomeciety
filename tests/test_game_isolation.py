@@ -63,6 +63,26 @@ class IsolatedLaunch(unittest.TestCase):
                 self.start.reset_mock()
                 self.direct.assert_not_called()
 
+    def test_pointer_is_local_and_excludes_window_sharing(self):
+        req = dict(op="app.prepare", v=1, id="fps", app="steam.desktop", profile="auto")
+        mode = game_isolation.POINTER_APPLICATION
+        for mirror in ("only", "prefer"):
+            with self.assertRaisesRegex(ValueError, "INVALID_REQUEST"):
+                backend.call("acer", dict(req, window_request=mirror), isolated=mode)
+        self.exchange.assert_not_called()
+        self.exchange.return_value = dict(ticket=self.reply["ticket"], game_video=True, use_xwls=True)
+        backend.call("acer", req.copy(), isolated=mode)
+        sent = self.exchange.await_args.args[1].copy()
+        sent.pop("allow_xwls", None)
+        self.assertEqual(sent, dict(req, game_video=True))
+        self.assertEqual(self.start.call_args.kwargs["isolated"], mode)
+        self.assert_isolated_command(xwls=True)
+        self.start.reset_mock()
+        self.exchange.return_value["window_share"] = True
+        with self.assertRaisesRegex(ValueError, "INVALID_MESSAGE"):
+            backend.call("acer", req.copy(), isolated=mode)
+        self.start.assert_not_called()
+
     def test_isolated_app_rejects_missing_kwin_and_game_flags(self):
         with self.assertRaisesRegex(ValueError, "INVALID_REQUEST"):
             backend.call("acer", self.request, isolated="app")
