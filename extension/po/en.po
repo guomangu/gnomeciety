@@ -1311,6 +1311,9 @@ msgstr "Waiting for the computer"
 msgid "En attente du réseau"
 msgstr "Waiting for network"
 
+msgid "Reconnexion au poste…"
+msgstr "Reconnecting to computer…"
+
 msgid "En attente de GNOME"
 msgstr "Waiting for GNOME"
 

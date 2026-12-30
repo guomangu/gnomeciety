@@ -80,12 +80,16 @@ export class InputShare {
         });
     }
 
-    // Only carry an unfinished automatic connection through a local lock.
+    // Only the selected profile may continue waiting through a local lock.
     // Never reopen a portal, an active share or a manually stopped session.
     pendingStartup() {
         const state = this.session;
-        if (state?.automatic && !state.connected && !state.ready)
-            return state.pin;
+        if (state?.pin && !state.connected && !state.ready &&
+            !state.paired) {
+            const selected = this.selected();
+            if (selected?.[2] === state.pin && selected[0] === state.id && selected[1] === state.side)
+                return state.pin;
+        }
         return this.scheduledPin ?? null;
     }
 
@@ -324,7 +328,7 @@ export class InputShare {
             return Main.notify(title, _('Un partage est déjà en cours'));
         if (this.blocked())
             return Main.notify(title, _('Déverrouillez la session locale.'));
-        const state = this.session = {id, side, pin, automatic, saveStartup};
+        const state = this.session = {id, side, pin, automatic, paired, saveStartup};
         try {
             state.signal = Main.sessionMode.connect('updated', () => {
                 if (this.session === state && this.blocked()) {
@@ -374,6 +378,11 @@ export class InputShare {
                     Main.notify(_('Clavier et souris'), _('Cache privé indisponible. Autorisations temporaires.'));
                     return this.read(state);
                 }
+                if (line === 'RECONNECT') {
+                    state.ready = false;
+                    state.connected = false;
+                    this.refreshProfiles?.();
+                }
                 if (line === 'PORTAL')
                     state.connected = true;
                 if (line === 'NOT_READY' || line === 'REMOTE_BRIDGE')
@@ -396,6 +405,7 @@ export class InputShare {
                     return this.stop(state.ready ? _('Liaison interrompue') :
                         _('Vérifier les portails GNOME et la liaison SSH'));
                 const text = {STANDBY: _('En attente du poste'), RETRY: _('En attente du réseau'),
+                    RECONNECT: _('Reconnexion au poste…'),
                     WAIT_GNOME: _('En attente de GNOME'), WAIT_UNLOCK: _('En attente du déverrouillage'),
                     WAITING: _('En attente · 90 s'), PORTAL: _('Autorisation GNOME'),
                     ARMED: _('Partage prêt'), ENTERED: _('Partage prêt')}[line];
@@ -404,6 +414,7 @@ export class InputShare {
                 if (line === 'ARMED' && !state.ready) {
                     state.ready = true;
                     if (state.saveStartup) {
+                        state.saveStartup = false;
                         if (state.pin)
                             this.remember(state.id, state.side, state.pin, true);
                         else
