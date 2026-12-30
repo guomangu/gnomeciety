@@ -130,6 +130,7 @@ def lab(binary):
                     expect(proc, 'PORTAL')
                     expect(proc, 'ARMED')
                 expect(receiver, 'ENTERED')
+                expect(sender, 'ENTERED')
                 # Editing a different host must not tear down an active connection.
                 subprocess.run([sys.executable, __file__, '--lab', 'edit'],
                                env=environment(tmp, 'send'), check=True)
@@ -152,6 +153,7 @@ def lab(binary):
                     expect(proc, 'PORTAL')
                     expect(proc, 'ARMED')
                 expect(receiver, 'ENTERED')
+                expect(sender, 'ENTERED')
                 receiver.stdin.close()
                 assert receiver.wait(2) == 0
                 sender.wait(3)
@@ -163,6 +165,7 @@ def lab(binary):
                     expect(proc, 'PORTAL')
                     expect(proc, 'ARMED')
                 expect(first, 'ENTERED')
+                expect(sender, 'ENTERED')
                 (tmp / 'cut-now').touch()
                 expect(sender, 'RECONNECT')
                 assert not (tmp / 'cut-once').exists()
@@ -173,6 +176,7 @@ def lab(binary):
                         expect(proc, 'PORTAL')
                         expect(proc, 'ARMED')
                     expect(second, 'ENTERED')
+                    expect(sender, 'ENTERED')
                     assert sender.profile == outgoing
                     second.stdin.close()
                     assert second.wait(2) == 0
@@ -197,6 +201,7 @@ def lab(binary):
         with start('send') as sender:
             expect(sender, 'PORTAL')
             expect(sender, 'ARMED')
+            expect(sender, 'ENTERED')
             deadline = time.monotonic() + 5
             while 'ENTERED' not in (tmp / 'received').read_text().splitlines():
                 assert time.monotonic() < deadline
@@ -218,6 +223,7 @@ def lab(binary):
             (tmp / 'boot').unlink()
             expect(sender, 'PORTAL')
             expect(sender, 'ARMED')
+            expect(sender, 'ENTERED')
             deadline = time.monotonic() + 5
             while 'ENTERED' not in (tmp / 'received').read_text().splitlines():
                 assert time.monotonic() < deadline
@@ -231,6 +237,7 @@ def lab(binary):
             (tmp / 'boot').unlink()
             expect(sender, 'PORTAL')
             expect(sender, 'ARMED')
+            expect(sender, 'ENTERED')
             deadline = time.monotonic() + 5
             while 'ENTERED' not in (tmp / 'received').read_text().splitlines():
                 assert time.monotonic() < deadline

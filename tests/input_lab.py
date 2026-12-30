@@ -17,6 +17,7 @@ with a, b, local, distant, child(engine(binary, 'left', True), stdin=a, stdout=a
     b.close()
     end = time.monotonic() + 7
     states = set()
+    entered = {('send', b'ENTERED'), ('receive', b'ENTERED')}
     while time.monotonic() < end:
         for fd in select.select([sender.stderr, receiver.stderr, local, distant], [], [], .1)[0]:
             if fd in (local, distant):
@@ -31,10 +32,10 @@ with a, b, local, distant, child(engine(binary, 'left', True), stdin=a, stdout=a
             role = 'send' if fd == sender.stderr else 'receive'
             print(role, line.decode().strip(), flush=True)
             states.add((role, line.strip()))
-        if ('receive', b'ENTERED') in states:
+        if entered <= states:
             break
     assert ('send', b'ARMED') in states and ('receive', b'ARMED') in states
-    assert ('receive', b'ENTERED') in states
+    assert entered <= states
     # Keep both sockets open but stop forwarding in either direction.
     start = time.monotonic()
     for proc in (receiver, sender):
