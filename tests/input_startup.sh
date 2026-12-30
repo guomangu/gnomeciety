@@ -17,6 +17,13 @@ if [[ $1 == input-recent ]]; then
     printf '[["lab","left","%064d"]]\n' 1
 elif [[ $1 == input-share ]]; then
     echo "$1 $2 $3 $4" >> "$HOME/started"
+    if [[ $DD_RECENT == recent ]]; then
+        echo RETRY
+        echo WAIT_GNOME
+        echo WAIT_UNLOCK
+        sleep .3
+        echo PORTAL
+    fi
     echo ARMED
     cat >/dev/null
     echo stopped >> "$HOME/started"

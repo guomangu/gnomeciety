@@ -1308,8 +1308,14 @@ msgstr "Computer identity changed"
 msgid "En attente du poste"
 msgstr "Waiting for the computer"
 
-msgid "Nouvel essai réseau"
-msgstr "Retrying connection"
+msgid "En attente du réseau"
+msgstr "Waiting for network"
+
+msgid "En attente de GNOME"
+msgstr "Waiting for GNOME"
+
+msgid "En attente du déverrouillage"
+msgstr "Waiting for unlock"
 
 msgid "Placer le poste distant"
 msgstr "Place the remote computer"

@@ -21,6 +21,23 @@ REPLIES = {b'WAIT\n': 'NOT_READY', b'LOCKED\n': 'SESSION_LOCKED',
            b'UPGRADE\n': 'REMOTE_BRIDGE'}
 
 
+# Only automatic senders can retry. A busy peer, refusal or changed key
+# must never be interpreted as an invitation to take control later.
+WAIT_STATES = {'NOT_READY': 'RETRY', 'ROUTE_MISMATCH': 'RETRY',
+               'REMOTE_BRIDGE': 'WAIT_GNOME', 'SESSION_LOCKED': 'WAIT_UNLOCK'}
+MAX_RETRY_DELAY = 8
+
+
+def transport_pending(error):
+    if backend.ssh_error(error) in ('HOST_KEY_CHANGED', 'SSH_AUTH_DENIED'):
+        return False
+    return any(reason in error for reason in (
+        b'Connection refused', b'No route to host', b'Network is unreachable',
+        b'Connection timed out', b'Cannot assign requested address', b'Network is down',
+        b'Connection reset by peer',
+        b'kex_exchange_identification: Connection closed by remote host'))
+
+
 def runtime():
     directory = Path(os.getenv('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}'))
     info = directory.lstat()
@@ -82,7 +99,12 @@ def peer():
     if len(source) != 4 or dict(incoming()).get(identity) != source[0]:
         os.write(1, b'DENIED\n')
         return 1
-    path = endpoint(identity)
+    try:
+        path = endpoint(identity)
+    except FileNotFoundError:
+        # SSH may already accept the key before logind creates the user runtime.
+        os.write(1, b'WAIT\n')
+        return 1
     with socket.socket(socket.AF_UNIX) as channel:
         try:
             channel.connect(path)
@@ -211,7 +233,11 @@ def link(identity, side, validate=lambda: True, resume=False):
         cmd = ['ssh', *backend._ssh(host, operation='input.session'), 'distributed-desktops', 'peer', '--stdio']
         with child(cmd, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE,
                    env=dict(os.environ, LC_ALL='C')) as ssh:
-            ssh.stdin.write(REQUEST)
+            try:
+                ssh.stdin.write(REQUEST)
+            except BrokenPipeError:
+                # SSH may terminate before the request. Still classify stderr.
+                pass
             wait_for(ssh.stdout, 12)
             answer = bytearray()
             while len(answer) < len(ACCEPT):
@@ -225,8 +251,7 @@ def link(identity, side, validate=lambda: True, resume=False):
             if not answer:
                 if select.select([ssh.stderr], [], [], .3)[0]:
                     error = ssh.stderr.read(8192)
-                    if any(msg in error for msg in (b'Connection refused', b'No route to host',
-                            b'Network is unreachable', b'Connection timed out', b'Cannot assign requested address')):
+                    if transport_pending(error):
                         raise ValueError('NOT_READY')
             if answer != ACCEPT:
                 raise ValueError('REFUSED')
@@ -250,19 +275,24 @@ def worker(cmd, reader, writer, close):
 @contextmanager
 def connect(identity, side, validate, resume):
     # Only repeat pre-portal failures. Never replay an accepted interaction.
+    last_status = None
     delay = 2
     with ExitStack() as stack:
         while validate():
             try:
                 channel = stack.enter_context(link(identity, side, validate, resume))
             except (ValueError, TimeoutError) as exc:
-                if not resume or side == 'receive' or (
-                        not isinstance(exc, TimeoutError) and str(exc) not in ('NOT_READY', 'ROUTE_MISMATCH', 'REMOTE_BRIDGE')):
+                reason = 'NOT_READY' if isinstance(exc, TimeoutError) else str(exc)
+                status = WAIT_STATES.get(reason)
+                if not resume or side == 'receive' or not status:
                     raise
-                print('RETRY', flush=True)
+                if status != last_status:
+                    delay = 2
+                    last_status = status
+                    print(status, flush=True)
                 if select.select([0], [], [], delay)[0]:
                     raise InterruptedError
-                delay = min(30, delay * 2)
+                delay = min(MAX_RETRY_DELAY, delay * 2)
                 continue
             yield channel
             return
@@ -290,7 +320,7 @@ def run(identity, side, resume=None, preset=None, paired=None):
     except InterruptedError:
         return 0
     except ValueError as exc:
-        if str(exc) not in (*REPLIES.values(), 'ROUTE_MISMATCH', 'REFUSED', 'REVOKED'):
+        if str(exc) not in (*REPLIES.values(), 'ROUTE_MISMATCH', 'REFUSED', 'REVOKED', 'STALE'):
             raise
         print(str(exc), flush=True)
         return 1
@@ -333,7 +363,21 @@ def _run(identity, side, resume, preset, paired):
                         pin == pair_keys.control_binding(identity, full=full))
             return before['hosts'].get(identity) == current['hosts'].get(identity)
 
-        with connect(identity, side, validate, resume is not None) as (reader, writer, close):
+        def before_attempt():
+            if not validate():
+                return False
+            # A machine may be offline for hours. Recheck the saved identity
+            # before waking its GNOME session, even when the route just returned.
+            if resume and side != 'receive':
+                try:
+                    current_binding = input_profiles.binding(before, identity, side, None)
+                except (OSError, ValueError, sp.TimeoutExpired):
+                    raise ValueError('STALE') from None
+                if current_binding != resume:
+                    raise ValueError('STALE')
+            return True
+
+        with connect(identity, side, before_attempt, resume is not None) as (reader, writer, close):
             if not validate():
                 return 1
             if binding:

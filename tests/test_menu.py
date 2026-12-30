@@ -137,6 +137,28 @@ navigate();
 Main.sessionMode.currentMode = 'unlock-dialog';
 listeners.updated();
 check(closed === 2 && !share.session, 'locked');
+let nextStartup;
+GLib.timeout_add = (_priority, _delay, callback) => {nextStartup = callback; return 44;};
+share.selected = () => ['acer','left',binding];
+Main.sessionMode.currentMode = 'user';
+share.start('acer','left',binding,true);
+for (line of ['RETRY','WAIT_GNOME','WAIT_UNLOCK']) onRead();
+check(share.stopRow.label.text.includes('déverrouillage'), 'locked host status');
+Main.sessionMode.currentMode = 'unlock-dialog';
+listeners.updated();
+check(!share.session && share.pendingStartup() === binding, 'lost pending connection');
+check(nextStartup() === GLib.SOURCE_CONTINUE && !share.session, 'resumed while locked');
+Main.sessionMode.currentMode = 'user';
+nextStartup();
+check(share.session.automatic && childArgs.includes('--resume'), 'pending connection not resumed');
+share.stopRow.activate();
+check(!share.pendingStartup(), 'restarted manual stop');
+share.start('acer','left',binding,true);
+line = 'PORTAL';
+onRead();
+Main.sessionMode.currentMode = 'unlock-dialog';
+listeners.updated();
+check(!share.session && !share.pendingStartup(), 'portal must not be replayed');
 """)
 
     def test_input_session_is_explicit_lan_only_and_released(self):

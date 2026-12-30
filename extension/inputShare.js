@@ -36,7 +36,7 @@ export class InputShare {
         return 'STARTING';
     }
 
-    options(options, settings, resume, NavigationItem) {
+    options(options, settings, resume, NavigationItem, pendingPin = null) {
         this.settings = settings;
         const section = new PopupMenu.PopupMenuSection();
         let expanded = false;
@@ -61,22 +61,39 @@ export class InputShare {
                 this.cancelRecent();
         });
         const selected = this.selected();
-        if (resume && selected) {
-            this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
-                this.startup = 0;
-                if (this.selected()?.[2] !== selected[2] || this.session ||
-                    Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked)
-                    return GLib.SOURCE_REMOVE;
+        if (selected && (resume || selected[2] === pendingPin))
+            this.schedule(selected);
+    }
+
+    schedule(selected) {
+        this.cancelStartup();
+        this.scheduledPin = selected[2];
+        this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+            const valid = this.selected()?.[2] === selected[2] && !this.session;
+            if (valid && this.blocked())
+                return GLib.SOURCE_CONTINUE;
+            this.startup = 0;
+            this.scheduledPin = null;
+            if (valid)
                 this.start(...selected, true);
-                return GLib.SOURCE_REMOVE;
-            });
-        }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    // Only carry an unfinished automatic connection through a local lock.
+    // Never reopen a portal, an active share or a manually stopped session.
+    pendingStartup() {
+        const state = this.session;
+        if (state?.automatic && !state.connected && !state.ready)
+            return state.pin;
+        return this.scheduledPin ?? null;
     }
 
     cancelStartup() {
         if (this.startup)
             GLib.Source.remove(this.startup);
         this.startup = 0;
+        this.scheduledPin = null;
     }
 
     profiles() {
@@ -310,8 +327,12 @@ export class InputShare {
         const state = this.session = {id, side, pin, automatic, saveStartup};
         try {
             state.signal = Main.sessionMode.connect('updated', () => {
-                if (this.session === state && this.blocked())
-                    this.stop(_('Partage interrompu'));
+                if (this.session === state && this.blocked()) {
+                    const pending = this.pendingStartup();
+                    this.stop();
+                    if (pending)
+                        this.schedule([state.id, state.side, pending]);
+                }
             });
             const flags = Gio.SubprocessFlags;
             const args = ['distributed-desktops', 'input-share', id, side];
@@ -374,7 +395,8 @@ export class InputShare {
                 if (line === null)
                     return this.stop(state.ready ? _('Liaison interrompue') :
                         _('Vérifier les portails GNOME et la liaison SSH'));
-                const text = {STANDBY: _('En attente du poste'), RETRY: _('Nouvel essai réseau'),
+                const text = {STANDBY: _('En attente du poste'), RETRY: _('En attente du réseau'),
+                    WAIT_GNOME: _('En attente de GNOME'), WAIT_UNLOCK: _('En attente du déverrouillage'),
                     WAITING: _('En attente · 90 s'), PORTAL: _('Autorisation GNOME'),
                     ARMED: _('Partage prêt'), ENTERED: _('Partage prêt')}[line];
                 if (!text)

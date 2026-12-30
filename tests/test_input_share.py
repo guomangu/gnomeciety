@@ -57,6 +57,56 @@ class InputTests(unittest.TestCase):
                 self.fail()
             wait.assert_called_once_with([0], [], [], 2)
 
+    def test_unbounded_wait_with_bounded_intervals_until_unlock(self):
+        from contextlib import nullcontext
+        sequence = [ValueError('ROUTE_MISMATCH'), TimeoutError(), ValueError('REMOTE_BRIDGE')]
+        sequence += [ValueError('SESSION_LOCKED') for _ in range(100)]
+        sequence.append(nullcontext('ready'))
+        with patch.object(share, 'link', side_effect=sequence), \
+                patch.object(share.select, 'select', return_value=([], [], [])) as wait, \
+                patch('builtins.print') as status, share.connect('pc', 'left', lambda: True, True) as channel:
+            self.assertEqual(channel, 'ready')
+        self.assertEqual([c.args[-1] for c in wait.call_args_list], [2, 4, 2, 2, 4] + [8] * 98)
+        self.assertEqual([c.args[0] for c in status.call_args_list], ['RETRY', 'WAIT_GNOME', 'WAIT_UNLOCK'])
+
+    def test_recheck_identity_before_waking_late_host(self):
+        config = {'hosts': {'pc': {'permissions': ['catalog.list']}}}
+        with patch.object(share, 'check_engine', return_value='engine'), \
+                patch.object(share.core, 'config', return_value=config), \
+                patch.object(share.input_profiles, 'binding', side_effect=['saved', 'saved', 'changed']), \
+                patch.object(share, 'link', side_effect=ValueError('NOT_READY')) as attempts, \
+                patch.object(share.select, 'select', return_value=([], [], [])), patch('builtins.print') as status:
+            self.assertEqual(share.run('pc', 'left', resume='saved'), 1)
+            self.assertEqual(attempts.call_count, 1)
+            self.assertEqual([c.args[0] for c in status.call_args_list], ['RETRY', 'STALE'])
+
+    def test_prelogin_and_cancel(self):
+        os.environ.update(DD_PEER_ID='alice', SSH_CONNECTION='192.168.1.2 111 192.168.1.4 22')
+        with patch.object(share, 'incoming', return_value=[('alice', '192.168.1.2')]), \
+                patch.object(share, 'runtime', side_effect=FileNotFoundError), patch.object(os, 'write') as write:
+            self.assertEqual(share.peer(), 1)
+            write.assert_called_once_with(1, b'WAIT\n')
+        with patch.object(share, 'link', side_effect=ValueError('SESSION_LOCKED')) as attempts, \
+                patch.object(share.select, 'select', return_value=([0], [], [])), patch('builtins.print'):
+            with self.assertRaises(InterruptedError), share.connect('pc', 'left', lambda: True, True):
+                self.fail()
+            self.assertEqual(attempts.call_count, 1)
+
+    def test_only_resume_waits_for_unlock(self):
+        for resume, side in [(False, 'left'), (True, 'receive')]:
+            with patch.object(share, 'link', side_effect=ValueError('SESSION_LOCKED')) as attempts:
+                with self.assertRaisesRegex(ValueError, 'SESSION_LOCKED'), share.connect('pc', side, lambda: True, resume):
+                    self.fail()
+                self.assertEqual(attempts.call_count, 1)
+
+    def test_ssh_boot_errors_are_distinct_from_denials(self):
+        for temporary in (b'Connection refused', b'Network is down', b'Connection reset by peer',
+                          b'No route to host', b'kex_exchange_identification: Connection closed by remote host'):
+            self.assertTrue(share.transport_pending(temporary))
+        for fatal in (b'Permission denied', b'Host key verification failed', b'Unknown command', b''):
+            self.assertFalse(share.transport_pending(fatal))
+        self.assertFalse(share.transport_pending(b'Permission denied: Connection reset by peer'))
+
     def test_invitation_expires(self):
         with patch.object(share, 'incoming', return_value=[('alice', '192.168.1.2')]), \
                 patch.object(share.time, 'monotonic', side_effect=[0, 91]), patch('builtins.print'):
@@ -216,7 +266,7 @@ class InputTests(unittest.TestCase):
             with self.assertRaises(TimeoutError), share.connect('target', 'right', lambda: True, True):
                 raise TimeoutError
             self.assertEqual(attempts.call_count, 2)
-        for reason in ('DENIED', 'REVOKED', 'REFUSED'):
+        for reason in ('DENIED', 'REVOKED', 'REFUSED', 'REMOTE_BUSY', 'STALE', 'CONTROL_KEY_MISSING'):
             with patch.object(share, 'link', side_effect=ValueError(reason)) as attempts:
                 with self.assertRaises(ValueError), share.connect('target', 'right', lambda: True, True):
                     self.fail()

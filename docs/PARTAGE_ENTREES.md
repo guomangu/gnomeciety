@@ -1,10 +1,10 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.30
+# Clavier et souris entre le Dell et l’Acer · 0.12.31
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.30](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.31](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez que le Dell utilise la route LAN directe et que l’Acer lui a déjà accordé le lancement d’applications avec les clés de contrôle et Waypipe de l’appairage Ordinateurs. Un simple accès au catalogue ou une clé SSH générique ne suffit pas. Cette vérification ne lance aucune application Waypipe.
 3. Le RPM x86_64 inclut [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) dans le dossier privé du compagnon. Bubblewrap est requis par DNF. N’ouvrez pas le port UDP 4242 et ne démarrez pas Lan Mouse séparément. La commande `which lan-mouse` peut ne rien afficher. Pour vérifier la copie intégrée, utilisez `/usr/libexec/distributed-desktops/lan-mouse -V`. Le ZIP seul ne fournit pas le moteur.
 
@@ -44,7 +44,19 @@ Le moteur adapté demande la persistance au [portail de capture v2](https://flat
 
 Les jetons restent dans le cache privé du profil local. **Oublier cette configuration** les efface pour ce profil. Pour effacer tous les jetons locaux sans retirer les profils, arrêtez le partage puis ouvrez **Options → Clavier et souris au démarrage → Effacer les autorisations mémorisées** sur chaque poste. Désactivez aussi le démarrage si vous ne souhaitez plus recevoir de demandes. Les autorisations du système et l’appairage se gèrent séparément.
 
-**Si les machines démarrent dans un ordre différent**, l’Acer en reprise automatique reste en attente du Dell. Le Dell retente les échecs réseau transitoires et l’indisponibilité du pont GNOME distant après 2, 4, 8, 16 puis 30 secondes au maximum entre les essais. Le bouton d’arrêt interrompt aussi cette attente. Une session verrouillée ou un refus explicite arrête les essais. Les essais cessent dès qu’une liaison est acceptée. Un refus du portail ou une coupure après activation ne déclenche pas de nouvelle prise de contrôle. Pour une reprise immédiate, relancez depuis le Dell. Un arrêt ponctuel conserve le choix pour le prochain démarrage.
+### Si l’Acer démarre après le Dell
+
+Le profil automatique du Dell attend sans limite de durée. L’Acer peut être éteint à l’ouverture de session du Dell. Il suffit ensuite de démarrer l’Acer et d’ouvrir sa session GNOME avec l’extension active. La réception à la demande se lance dès le prochain essai réussi. Aucun redémarrage de l’extension ni profil de réception programmé sur l’Acer n’est nécessaire pour un appairage complet.
+
+La ligne **Arrêter le partage** indique l’étape en cours.
+
+- **En attente du réseau** — L’interface, le câble ou le service SSH est indisponible.
+- **En attente de GNOME** — SSH répond. Le pont de l’extension distante doit être disponible.
+- **En attente du déverrouillage** — La session distante doit être active et déverrouillée.
+
+Les pauses entre deux essais sont de 2, 4 puis 8 secondes, en plus du temps de connexion. Un changement d’étape ramène la pause à 2 secondes. Le verrouillage du Dell suspend une attente automatique. Son déverrouillage la reprend pour le même profil. Le verrouillage pendant un partage déjà établi met fin au partage.
+
+**Arrêter le partage** annule l’attente pour cette ouverture de session. **Désactiver le démarrage automatique** annule aussi les prochaines reprises. Un refus d’accès, une identité modifiée ou un poste occupé arrête les essais. Une fois la liaison acceptée, une coupure ou un refus du portail ne provoque aucune nouvelle tentative automatique.
 
 **Si l’identité a changé**, vérifiez la clé de contrôle et l’adresse autorisée sur le récepteur, puis le profil réseau et les clés SSH connues sur l’émetteur. Refaire une session manuelle et enregistrer à nouveau le profil seulement après vérification. L’enregistrement côté Dell exige une entrée locale dans ~/.ssh/known_hosts. Ne désactivez pas le contrôle de la clé d’hôte.
 

@@ -22,6 +22,8 @@ def endpoint(role):
             def wake(peer, pin):
                 assert peer == 'sender'
                 nonlocal receiver
+                if (tmp / 'boot').exists():
+                    return (tmp / 'boot').read_text()
                 receiver = subprocess.Popen([sys.executable, __file__, '--lab', 'auto', pin],
                                  env=environment(tmp, 'receive'), stdin=subprocess.PIPE, stdout=log)
                 return 'STARTING'
@@ -64,7 +66,7 @@ def endpoint(role):
     _, key = pair_keys.ensure('target', 'control')
     (Path.home() / '.ssh/known_hosts').write_text('192.168.99.2 ' + key + '\n')
     def route(host, operation):
-        if resume and not (tmp / 'receive' / 'dd-input-sender').exists():
+        if resume and not (tmp / 'full').exists() and not (tmp / 'receive' / 'dd-input-sender').exists():
             raise ValueError('ROUTE_MISMATCH')
         return []
     share.backend._ssh = route
@@ -165,6 +167,28 @@ def lab(binary):
             sender.stdin.close()
             assert sender.wait(3) == 0
         print('Paired receiver started on demand')
+        # Same sender process throughout: no route, SSH available before
+        # Shell, locked desktop, unlocked desktop. No receiver pre-launched.
+        (tmp / 'full').unlink()
+        (tmp / 'boot').write_text('REMOTE_BRIDGE')
+        with start('send', outgoing) as sender:
+            expect(sender, 'RETRY')
+            (tmp / 'full').touch()
+            expect(sender, 'WAIT_GNOME')
+            (tmp / 'boot').write_text('SESSION_LOCKED')
+            expect(sender, 'WAIT_UNLOCK')
+            assert not (tmp / 'received').read_bytes()
+            (tmp / 'boot').unlink()
+            expect(sender, 'PORTAL')
+            expect(sender, 'ARMED')
+            deadline = time.monotonic() + 5
+            while 'ENTERED' not in (tmp / 'received').read_text().splitlines():
+                assert time.monotonic() < deadline
+                time.sleep(.05)
+            assert sender.profile == outgoing
+            sender.stdin.close()
+            assert sender.wait(3) == 0
+        print('Delayed boot and unlock reached ENTERED with one sender')
 
 
 if __name__ == '__main__':

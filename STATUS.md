@@ -1,4 +1,6 @@
-# État de la recette · 0.12.30
+# État de la recette · 0.12.31
+
+La 0.12.31 attend le poste distant même quand SSH répond avant GNOME. Dans le laboratoire, un même processus émetteur a traversé une absence de route, un pont indisponible puis une session verrouillée et a atteint ENTERED sans lancement manuel du récepteur. Moteurs Lan Mouse réels, périphériques, SSH et état de session simulés. À confirmer sur les deux ordinateurs après un démarrage décalé.
 
 La 0.12.30 permet de sélectionner une direction connue sans relancer une connexion. Sous GNOME isolé, une action cliquable sur profil récent a enregistré la direction gauche sans lancer de partage. La réactivation de l’extension a lancé cette direction avec un compagnon factice. Vérifier la reprise physique après reconnexion des deux postes.
 

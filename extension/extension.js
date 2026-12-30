@@ -256,8 +256,9 @@ export default class Computers extends Extension {
             this.settings.get_boolean('overview-cards'));
         const options = new PopupMenu.PopupSubMenuMenuItem(_('Options'), true);
         options.icon.icon_name = 'preferences-system-symbolic';
-        this.inputShare.options(options.menu, this.settings, !this.lockPause, NavigationItem);
+        this.inputShare.options(options.menu, this.settings, !this.lockPause, NavigationItem, this.pendingInput);
         this.lockPause = false;
+        this.pendingInput = null;
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();
         this.gameRights = [];
@@ -1177,6 +1178,7 @@ export default class Computers extends Extension {
 
     disable() {
         this.lockPause = Boolean(Main.sessionMode?.isLocked || Main.sessionMode?.currentMode === 'unlock-dialog');
+        this.pendingInput = this.lockPause ? this.inputShare?.pendingStartup() : null;
         this.inputShare?.destroy();
         this.inputShare = null;
         this.cancelGameRestore();
