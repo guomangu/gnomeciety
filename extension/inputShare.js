@@ -16,6 +16,7 @@ export class InputShare {
         this.stopRow.connect('activate', () => {
             if (this.session?.side === 'receive')
                 this.cooldown = GLib.get_monotonic_time() + 30000000;
+            this.cancelStartup();
             this.stop();
         });
         menu.addMenuItem(this.stopRow);
@@ -70,12 +71,16 @@ export class InputShare {
     schedule(selected) {
         this.cancelStartup();
         this.scheduledPin = selected[2];
+        if (this.virtual)
+            this.showSuspension(selected[0], true);
         this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
             const valid = this.sameProfile(selected) && !this.session;
             if (valid && this.blocked())
                 return GLib.SOURCE_CONTINUE;
             this.startup = 0;
             this.scheduledPin = null;
+            if (!this.session && !this.resumeProfile)
+                this.stopRow.visible = false;
             if (valid)
                 this.start(...selected, true);
             return GLib.SOURCE_REMOVE;
@@ -196,14 +201,24 @@ export class InputShare {
         }
     }
 
+    sideName(side) {
+        return {receive: _('Réception'), left: _('Bord gauche'), right: _('Bord droit'),
+            top: _('Bord supérieur'), bottom: _('Bord inférieur')}[side];
+    }
+
     drawProfiles(menu) {
         this.cancelRecent();
         menu.removeAll();
         const state = this.session;
         const current = this.selected();
-        const names = {receive: _('Réception'), left: _('Bord gauche'), right: _('Bord droit'),
-            top: _('Bord supérieur'), bottom: _('Bord inférieur')};
-        const title = (id, side) => id + ' · ' + names[side];
+        const title = (id, side) => id + ' · ' + this.sideName(side);
+        if (this.virtual || this.transition || this.waitDisplay) {
+            this.note(menu, _('Partage suspendu pendant l’extension d’écran.'));
+            if (this.resumeProfile || this.scheduledPin)
+                this.note(menu, _('Reprise après déconnexion de l’écran.'));
+            else if (current)
+                this.note(menu, _('Après déconnexion de l’écran, choisissez « Relancer maintenant ».'));
+        }
         if (current)
             this.note(menu, _('Au démarrage') + ' · ' + title(...current));
         if (this.settings.get_string('input-startup'))
@@ -230,7 +245,12 @@ export class InputShare {
         for (const [id, side, pin] of this.profiles()) {
             this.note(menu, title(id, side));
             menu.addAction(_('Relancer maintenant'), () => {
-                if (this.profiles().some(row => row[2] === pin))
+                if (!this.savedProfile([id, side, pin]) || state !== this.session)
+                    return;
+                if (state?.ready && state.id === id && state.side === side &&
+                    state.pin === pin && side !== 'receive')
+                    this.restartSender(state);
+                else
                     this.start(id, side, pin);
             });
             if (current?.[2] !== pin) {
@@ -320,6 +340,21 @@ export class InputShare {
         }
     }
 
+    savedProfile([id, side, pin]) {
+        return this.profiles().some(row => row[0] === id && row[1] === side && row[2] === pin);
+    }
+
+    // A manual retry is one fresh --preset attempt after the previous
+    // supervisor exits, never an automatic request for a remote portal.
+    restartSender(state) {
+        if (this.blocked() || !state.proc?.wait_async)
+            return;
+        this.stop();
+        this.restartProfile = [state.id, state.side, state.pin];
+        this.stopRow.label.text = _('Annuler la reprise du partage') + ' · ' + state.id;
+        this.stopRow.visible = true;
+    }
+
     sameProfile(profile) {
         const current = this.selected();
         return current && profile.every((value, index) => value === current[index]);
@@ -335,14 +370,28 @@ export class InputShare {
     }
 
     cancelResume() {
-        this.resumeProfile = null;
+        this.resumeProfile = this.restartProfile = null;
         if (!this.session)
             this.stopRow.visible = false;
+    }
+
+    showSuspension(id, resume) {
+        const message = _('Partage suspendu pendant l’extension d’écran.');
+        if (resume) {
+            this.stopRow.label.text = _('Reprise suspendue') + ' · ' + id + ' · ' +
+                _('Annuler la reprise du partage');
+            this.stopRow.visible = true;
+        }
+        const next = resume ? _('Reprise après déconnexion de l’écran.') :
+            this.selected()?.[0] === id ? _('Après déconnexion de l’écran, choisissez « Relancer maintenant ».') : '';
+        Main.notify(_('Clavier et souris'), id + ' · ' + message + (next ? ' ' + next : ''));
     }
 
     // Pause both directions, including paired reception. Never replay a peer
     // request, an unconfirmed portal, or a profile merely saved in the list.
     suspendInput() {
+        if (this.restartProfile)
+            this.cancelResume();
         this.layout?.force_exit();
         this.layout = null;
         const state = this.session;
@@ -352,11 +401,9 @@ export class InputShare {
         const resume = !state.paired && state.pin && (state.ready || !state.connected) &&
             this.sameProfile(profile);
         this.stop();
-        if (resume) {
+        if (resume)
             this.resumeProfile = profile;
-            this.stopRow.label.text = _('Annuler la reprise du partage') + ' · ' + state.id;
-            this.stopRow.visible = true;
-        }
+        this.showSuspension(state.id, resume);
     }
 
     // EOF initiates shutdown. Only wait_finish proves that the supervisor
@@ -414,12 +461,16 @@ export class InputShare {
         this.virtual = present;
         this.cancelDisplayTimer('settle');
         if (present) {
+            const scheduled = this.scheduledPin && this.selected();
+            if (scheduled && scheduled[2] === this.scheduledPin)
+                this.showSuspension(scheduled[0], true);
             this.sawDisplay = true;
             this.cancelDisplayTimer('waitDisplay');
             this.suspendInput();
         } else if (present === false && (this.sawDisplay || this.resumeProfile || this.needsSettle)) {
             this.resumeWhenStable();
         }
+        this.refreshProfiles?.();
     }
 
     resumeWhenStable() {
@@ -430,15 +481,20 @@ export class InputShare {
             this.settle = 0;
             this.needsSettle = this.sawDisplay = false;
             const profile = this.resumeProfile;
+            const retry = this.restartProfile;
             this.cancelResume();
-            if (profile && !this.blocked() && !this.session && this.sameProfile(profile))
-                this.start(...profile, true);
+            if (!this.blocked() && !this.session) {
+                if (retry && this.savedProfile(retry))
+                    this.start(...retry);
+                else if (profile && this.sameProfile(profile))
+                    this.start(...profile, true);
+            }
+            this.refreshProfiles?.();
             return GLib.SOURCE_REMOVE;
         });
     }
 
     start(id, side, pin = null, automatic = false, paired = false, saveStartup = false) {
-        this.cancelStartup();
         const title = _('Clavier et souris');
         if (this.session)
             return Main.notify(title, _('Un partage est déjà en cours'));
@@ -446,7 +502,8 @@ export class InputShare {
             return Main.notify(title, _('Partage suspendu pendant l’extension d’écran.'));
         if (this.blocked())
             return Main.notify(title, _('Déverrouillez la session locale.'));
-        const state = this.session = {id, side, pin, automatic, paired, saveStartup};
+        this.cancelStartup();
+        const state = this.session = {id, side, pin, automatic, paired, saveStartup, entered: false};
         try {
             state.signal = Main.sessionMode.connect('updated', () => {
                 if (this.session === state && this.blocked()) {
@@ -497,7 +554,7 @@ export class InputShare {
                     return this.read(state);
                 }
                 if (line === 'RECONNECT') {
-                    state.ready = false;
+                    state.ready = state.entered = false;
                     state.connected = false;
                     this.refreshProfiles?.();
                 }
@@ -524,11 +581,18 @@ export class InputShare {
                 if (line === null)
                     return this.stop(state.ready ? _('Liaison interrompue') :
                         _('Vérifier les portails GNOME et la liaison SSH'));
+                if (line === 'ENTERED') {
+                    if (!state.ready)
+                        return this.stop(_('Partage interrompu'));
+                    state.entered = true;
+                }
+                const armed = state.side === 'receive' ? _('En attente du pointeur') :
+                    _('Tester le passage') + ' · ' + this.sideName(state.side);
                 const text = {STANDBY: _('En attente du poste'), RETRY: _('En attente du réseau'),
                     RECONNECT: _('Reconnexion au poste…'),
                     WAIT_GNOME: _('En attente de GNOME'), WAIT_UNLOCK: _('En attente du déverrouillage'),
                     WAITING: _('En attente · 90 s'), PORTAL: _('Autorisation GNOME'),
-                    ARMED: _('Partage prêt'), ENTERED: _('Partage prêt')}[line];
+                    ARMED: state.entered ? _('Passage détecté') : armed, ENTERED: _('Passage détecté')}[line];
                 if (!text)
                     return this.stop(_('Partage interrompu'));
                 if (line === 'ARMED' && !state.ready) {
@@ -541,9 +605,8 @@ export class InputShare {
                             Main.notify(_('Clavier et souris'), _('Vérifier la clé SSH pour enregistrer'));
                     }
                     this.refreshProfiles?.();
-                    Main.notify(_('Clavier et souris'), state.id + ' · ' +
-                        (state.side === 'receive' ? _('Partage prêt') :
-                            _('Retour · Ctrl + Alt + Maj + Super gauches')));
+                    Main.notify(_('Clavier et souris'), state.id + ' · ' + armed +
+                        (state.side === 'receive' ? '' : '\n' + _('Retour · Ctrl + Alt + Maj + Super gauches')));
                 }
                 this.update(state, text);
                 this.read(state);
@@ -581,13 +644,16 @@ export class InputShare {
                 this.cancelDisplayTimer('exitTimer');
                 this.finishWait?.(exited);
                 this.finishWait = null;
-                if (this.resumeProfile || this.needsSettle)
+                if (!exited && this.restartProfile)
+                    this.cancelResume();
+                if (this.restartProfile || this.resumeProfile || this.needsSettle)
                     this.resumeWhenStable();
             });
         }
         if (state.signal)
             Main.sessionMode.disconnect(state.signal);
         this.icon.visible = this.stopRow.visible = false;
+        this.refreshProfiles?.();
         if (reason && Main.sessionMode.currentMode === 'user')
             Main.notify(_('Clavier et souris'), reason);
     }
