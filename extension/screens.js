@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {remember, restore} from './layoutMemory.js';
+import {remember, restore, profile, keep, planProfile} from './layoutMemory.js';
 import {plan} from './placement.js';
 import {panelTrial} from './panelTrial.js';
 import {WindowRecovery} from './windowRecovery.js';
@@ -260,7 +260,7 @@ export class Screens {
             this.observe();
             this.refresh();
         });
-        this.memorySignals = ['remember-layout', 'saved-layout'].map(key =>
+        this.memorySignals = ['remember-layout', 'saved-layout', 'restore-sessions', 'layout-history'].map(key =>
             settings.connect('changed::' + key, () => {
                 this.observe();
                 this.refresh();
@@ -308,6 +308,33 @@ export class Screens {
             const manual = this.manual;
             this.manual = false;
             this.signature = signature;
+            if (this.settings.get_boolean('restore-sessions') && this.peerKey) {
+                // Do not guess which host owns an unidentified virtual output.
+                if (signature && signature.split(',').some(name => !this.peerKey(name))) {
+                    this.profileKey = null;
+                    return;
+                }
+                const snapshot = profile(state, this.peerKey);
+                const changed = this.profileKey !== snapshot.key;
+                this.profileKey = snapshot.key;
+                const history = this.settings.get_strv('layout-history');
+                if (changed && !manual) {
+                    const rows = planProfile(state, snapshot, history);
+                    if (rows) {
+                        await this.applyProfile(state, rows, valid);
+                        return;
+                    }
+                }
+                if (!history.includes(snapshot.text)) {
+                    later(22000, async () => {
+                        const live = await request('GetCurrentState', null, this.token);
+                        if (valid() && live[0] === state[0] &&
+                            profile(live, this.peerKey).text === snapshot.text)
+                            this.storeLayout(live);
+                    });
+                }
+                return;
+            }
             const snapshot = remember(state);
             if (attached && saved && !manual) {
                 await restoreLayout(state, saved, this.token, valid);
@@ -324,15 +351,45 @@ export class Screens {
         });
     }
 
+    async applyProfile(state, rows, valid, call = request) {
+        // Changing physical geometry also invalidates EIS pointer barriers.
+        // If a remote display is present the connection already owns the pause.
+        const input = this.inputShare;
+        if (!input || input.virtual === null || input.transition || input.waitDisplay)
+            return;
+        if (virtualConnectors(state)) {
+            if (input.virtual && !input.session && !input.draining)
+                await applyRows(state, rows, this.token, call, true, valid);
+            return;
+        }
+        if (input.virtual)
+            return;
+        try {
+            if (await input.pauseForDisplay())
+                await applyRows(state, rows, this.token, call, true, valid);
+        } finally {
+            input.finishDisplay();
+        }
+    }
+
+    storeLayout(state) {
+        if (this.peerKey && this.settings.get_boolean('restore-sessions')) {
+            const history = this.settings.get_strv('layout-history');
+            return this.settings.set_strv('layout-history', keep(history, profile(state, this.peerKey)));
+        }
+        return this.settings.set_string('saved-layout', remember(state));
+    }
+
     memoryActions(menu, state) {
         const settings = this.settings;
         const enabled = settings.get_boolean('remember-layout');
         menu.addAction(enabled ? _('Désactiver la mémorisation') : _('Mémoriser la disposition'),
             () => settings.set_boolean('remember-layout', !enabled));
-        if (settings.get_string('saved-layout')) {
+        if (settings.get_string('saved-layout') || settings.get_strv('layout-history').length) {
             menu.addAction(_('Oublier la disposition'), () => {
                 settings.set_boolean('remember-layout', false);
                 settings.set_string('saved-layout', '');
+                settings.set_strv('layout-history', []);
             });
         }
         if (state && enabled) {
@@ -342,7 +399,7 @@ export class Screens {
                     const live = await request('GetCurrentState', null, this.token);
                     if (!this.token.is_cancelled() && this.observation === observation &&
                         !this.busy && !this.trial && settings.get_boolean('remember-layout') && state[0] === live[0] &&
-                        settings.set_string('saved-layout', remember(live)))
+                        this.storeLayout(live))
                         return;
                 } catch {
                     // The menu may have outlived this configuration.
@@ -411,6 +468,8 @@ export class Screens {
         const target = remote[0]?.names[0];
         this.recovery?.update(outputs);
         this.mixedScale = !!state && new Set(state[2].map(row => row[2])).size > 1;
+        this.serial = state?.[0];
+        this.connectors = state ? virtualConnectors(state).split(',').filter(Boolean) : null;
         this.virtual = state ? Boolean(virtualConnectors(state)) : null;
         this.onChange?.();
         const title = outputs.length ? _('Écrans') + ' · ' + outputs.length : _('Écrans');

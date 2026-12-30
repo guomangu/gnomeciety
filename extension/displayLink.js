@@ -13,12 +13,16 @@ function connectionWindows() {
         /^(org\.remmina\.)?remmina$/i.test(w.get_gtk_application_id() || w.get_wm_class() || ''));
 }
 
-function run(args, token) {
+export function run(args, token) {
     const flags = Gio.SubprocessFlags;
     const child = Gio.Subprocess.new(['distributed-desktops', ...args], flags.STDOUT_PIPE | flags.STDERR_PIPE);
     return new Promise((resolve, reject) => {
         child.communicate_utf8_async(null, token, (proc, result) => {
             try {
+                if (token.is_cancelled()) {
+                    proc.force_exit();
+                    throw new Error('CANCELLED');
+                }
                 const [, out, err] = proc.communicate_utf8_finish(result);
                 if (!proc.get_successful())
                     throw new Error(err.trim().match(/^[A-Z_]+$/)?.[0] ?? 'UNKNOWN_OUTCOME');
@@ -84,12 +88,16 @@ export class DisplayLink {
             }));
             this.quick.addMenuItem(new this.Action(_('Refuser'), () => this.clear()));
         }
+        for (const id of this.resume?.records.keys() ?? []) {
+            this.quick.addMenuItem(new this.Action(_('Oublier la reprise de cet écran') + ' · ' + id,
+                () => this.resume.forget(id)));
+        }
         for (const row of this.hostActions.values())
             this.updateAction(row);
     }
 
     updateAction(row) {
-        row.visible = !this.shell.screens.virtual;
+        row.visible = this.resume ? this.resume.canAdd(row.peer) : !this.shell.screens.virtual;
         row.label.text = this.busy ? _('Connexion…') : _('Étendre l’écran');
     }
 
@@ -98,14 +106,18 @@ export class DisplayLink {
             return;
         const row = new this.Action(_('Étendre l’écran'), () => this.connect(id));
         row.add_style_class_name('dd-extend');
+        row.peer = id;
         this.hostActions.set(id, row);
         menu.addMenuItem(row);
         this.updateAction(row);
     }
 
-    async connect(id) {
+    async connect(id, record = null) {
         const {screens, cancel, inputShare} = this.shell;
-        if (this.busy || screens.virtual || !this.targets.some(row => row[0] === id))
+        const before = screens.connectors?.slice();
+        const alongside = screens.virtual === true && this.resume?.canAdd(id);
+        if (this.busy || inputShare.transition || (screens.virtual && !alongside) || this.resume?.pending ||
+            !this.targets.some(row => row[0] === id))
             return;
         const rdp = screens.rdp;
         if (!rdp || !rdp.get_boolean('enable')) {
@@ -118,22 +130,38 @@ export class DisplayLink {
         this.draw();
         let state;
         try {
-            const stopped = await inputShare.pauseForDisplay();
+            const stopped = alongside ? !inputShare.draining && !inputShare.session
+                : await inputShare.pauseForDisplay();
             if (cancel.is_cancelled())
                 return;
             if (!stopped)
                 return this.notify(_('Arrêt du partage en attente ou écran indisponible. Réessayez dans quelques secondes.'));
-            if (screens.virtual !== false || !this.targets.some(row => row[0] === id) ||
+            if (screens.virtual !== Boolean(alongside) || !this.targets.some(row => row[0] === id) ||
                 !rdp.get_boolean('enable') || Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked)
                 return this.notify(_('Action indisponible sur ce poste'));
+            if (record && (!this.resume?.enabled() || this.resume.records.get(id) !== record ||
+                !this.resume.canAdd(id) || rdp.get_string('screen-share-mode') !== 'extend'))
+                return;
             if (rdp.get_string('screen-share-mode') !== 'extend' &&
                 !rdp.set_string('screen-share-mode', 'extend'))
                 return this.notify(_('Action indisponible sur ce poste'));
             const args = ['extend-display', id];
-            if (this.sends(id))
+            if (alongside)
+                args.push('--alongside');
+            if (record) {
+                args.push('--restore-pin', record.pin);
+            } else if (this.resume?.enabled()) {
+                args.push('--remember');
+            }
+            if (!record && this.sends(id))
                 args.push('--sync-rdp');
-            ({state} = await run(args, cancel));
+            const reply = await run(args, cancel);
+            state = reply.state;
             if (cancel.is_cancelled())
+                return;
+            if (!record || this.resume?.records.get(id) === record)
+                this.resume?.requested(id, reply, before);
+            if (record)
                 return;
             if (inOverview && state === 'START_REQUESTED' && Main.overview.visible)
                 Main.overview.hide();
@@ -146,24 +174,29 @@ export class DisplayLink {
             else
                 this.notify(_('Vérifiez la connexion sur l’autre poste.'));
         } catch (error) {
+            if (record)
+                throw error;
             if (!cancel.is_cancelled())
                 this.notify(describeError(error, _));
         } finally {
-            inputShare.finishDisplay(state);
+            if (!alongside)
+                inputShare.finishDisplay(state);
             this.busy = false;
             if (!cancel.is_cancelled())
                 this.draw();
         }
     }
 
-    receive(peer, ip) {
+    receive(peer, ip, automatic = false) {
         const key = peer + '@' + ip;
-        if (this.shell.screens.virtual || this.pending || this.cooldown)
+        if (this.shell.screens.virtual !== false || this.pending || this.cooldown)
             return 'BUSY';
         if (this.shell.settings.get_strv('display-peers').includes(key)) {
-            this.launch(ip, key);
+            this.launch(ip, key, automatic);
             return 'START_REQUESTED';
         }
+        if (automatic)
+            return 'BUSY';
         this.pending = {peer, ip, key};
         this.expiry = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 120, () => {
             this.expiry = 0;
@@ -175,14 +208,17 @@ export class DisplayLink {
         return 'WAITING';
     }
 
-    launch(ip, key) {
+    launch(ip, key, automatic = false) {
         const token = this.shell.cancel;
         this.cooldown = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
             this.cooldown = 0;
             return GLib.SOURCE_REMOVE;
         });
         const handoff = new DisplayHandoff(connectionWindows, win => Main.activateWindow(win));
-        run(['screen-client', ip], token).then(({profile}) => {
+        const args = ['screen-client', ip];
+        if (automatic)
+            args.push('--saved-only');
+        run(args, token).then(({profile}) => {
             if (token.is_cancelled())
                 return;
             this.stopHandoff();
@@ -291,6 +327,7 @@ export class DisplayLink {
     }
 
     destroy() {
+        this.resume?.destroy();
         this.hostActions.clear();
         this.stopHandoff();
         this.stopConfirm();

@@ -66,9 +66,11 @@ et la même identité SSH, un pont local et un pont distant `SessionReady`
 déverrouillés. Le pair répond au `hello` avec `restore_probe` et vérifie aussi
 la session à la consommation du ticket. Un incident de transport reporte
 la reprise avec un délai croissant plafonné à une minute. Une sortie normale
-en session active ou un arrêt explicite retire la reprise. Un processus encore
+vérifiée par une sonde des deux sessions ou un arrêt explicite retire la reprise. Un processus encore
 vivant après redémarrage du compagnon empêche une seconde ouverture, sans
 réattribuer les privilèges de capture à partir du PID enregistré.
+
+Pour les écrans, `display-probe` vérifie le pair LAN et lit la session du pont. `extend-display --restore-pin` exige la même empreinte et exclut la synchronisation des identifiants. Le récepteur appelle RestoreDisplay sous accord local puis `screen-client --saved-only`. Un profil Remmina absent ou ambigu interrompt la reprise.
 
 Le lanceur appelle cli.py. doctor.py ne conserve que les indicateurs et versions des sondes. Tester sans bus avec `./distributed-desktops demo` et `./distributed-desktops doctor --json`.
 

@@ -152,13 +152,31 @@ class _Launch:
         except Exception:
             print("Waypipe RESTORE_STORAGE_UNAVAILABLE", flush=True)
 
+    def _clean_exit(self):
+        # A remote logout can close both the app and KWin with status zero.
+        # Require evidence from both sessions before dropping the intent.
+        if not backend.session_ready():
+            return False
+        host = self.key[0]
+        try:
+            if "app.prepare" not in core.hosts().get(host, {}).get("permissions", ()):
+                return True
+            peer = remote(host, request("hello", restore_probe=True))
+            return peer.get("restore_ready") is not False
+        except (ValueError, OSError):
+            return False
+
     def exited(self, stopped, interrupted):
         if not self.live and not self.automatic:
             return
         try:
             if self.cancelled or self.key in waypipe_sessions.active_apps():
                 return
-            if stopped or (not interrupted and backend.session_ready()):
+            closed = stopped or (not interrupted and self._clean_exit())
+            # The network probe can overlap a manual relaunch or an explicit forget.
+            if self.cancelled or self.key in waypipe_sessions.active_apps():
+                return
+            if closed:
                 self.manager.restore.forget(*self.key)
             else:
                 self.manager.restore.disconnected(*self.key)

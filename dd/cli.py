@@ -39,9 +39,14 @@ def parser():
     group.add_argument("--paired")
     command("input-forget", "profile")
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
-    command("extend-display", "host").add_argument("--sync-rdp", action="store_true")
+    p = command("extend-display", "host")
+    p.add_argument("--sync-rdp", action="store_true")
+    p.add_argument("--remember", action="store_true")
+    p.add_argument("--restore-pin")
+    p.add_argument("--alongside", action="store_true")
+    command("display-probe", "host", "pin")
     command("rdp-sync", "host").add_argument("action", choices=("allow", "deny"))
-    command("screen-client", "address")
+    command("screen-client", "address").add_argument("--saved-only", action="store_true")
     p = command("display-access", "peer")
     p.add_argument("action", choices=("show", "allow", "deny"))
     p.add_argument("--address")
@@ -143,10 +148,14 @@ def run(a):
     if a.cmd == "rdp-sync":
         from . import rdp_sync
         return rdp_sync.consent(a.host, a.action)
+    if a.cmd == "display-probe":
+        from .display_link import probe
+        return probe(a.host, a.pin)
     if a.cmd in ("extend-display", "screen-client"):
         from . import display_link
-        return (display_link.request(a.host, a.sync_rdp) if a.cmd == "extend-display"
-                else display_link.start(a.address))
+        return (display_link.request(a.host, a.sync_rdp, remember=a.remember,
+                                     restore_pin=a.restore_pin, alongside=a.alongside) if a.cmd == "extend-display"
+                else display_link.start(a.address, saved_only=a.saved_only))
     if a.cmd == "display-access":
         from .display_link import access
         return access(a.peer, a.action, a.address)
@@ -289,7 +298,7 @@ def main():
             return 2
     except (OSError, ValueError, OverflowError, GLib.Error) as exc:
         message = str(exc)
-        if a.cmd in ("rdp-sync", "display-access", "extend-display", "screen-client", "screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
+        if a.cmd in ("rdp-sync", "display-probe", "display-access", "extend-display", "screen-client", "screen-addresses", "profiles", "save-host", "workspace-access", "pair", "trust", "waypipe-check") and not (
                 message.isascii() and message.isupper() and message.replace("_", "").isalpha()):
             message = "CONFIG_IO_ERROR" if isinstance(exc, OSError) else "INVALID_CONFIG"
         print(message, file=sys.stderr)

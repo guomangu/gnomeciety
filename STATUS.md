@@ -1,4 +1,15 @@
-# État de la recette · 0.12.34
+# État de la recette · 0.12.35
+
+## Reprise par ordinateur au 30 décembre 2026
+
+Sur main, 512 tests Python, 10 Rust, 9 contrôles d’emballage et `make package check-session` réussis. RPM privé non signé, extraction, empreinte et transaction de mise à niveau vérifiées sur une copie de la base RPM, sans scripts ni contrôle de place. Version installée sur le Dell au contrôle, 0.12.34.
+
+- [Banc Waypipe](tests/waypipe_startup.sh) sous GNOME Shell 51 isolé avec bus et SQLite réels. Trois pairs simulés sur cinq, pause pendant le retour des autres, puis cinq ouvertures uniques. Le test remplace le transport SSH et le lancement effectif.
+- [Banc RDP](tests/rdp/README.md) avec Mutter, PipeWire et libei. Une demande manuelle et deux reprises réussies dans le même Shell. Les deux dernières reconstruisent le contrôleur à partir du réglage enregistré. Le client et le réseau sont simulés. Les dispositions partielles et l’ordre de retour sont vérifiés sur variants dans [test_display_resume.py](tests/test_display_resume.py).
+- Placement GTK, profil de réception sélectionné et reprise depuis une direction récente validés en sessions jetables. La grille et Activités conservent le processus de partage.
+- Les demandes de disposition physique suspendent aussi la capture avant écriture. Un délai expiré ou un numéro de configuration modifié annule cette écriture. La méthode de contrôle et l’application temporaire suivent [DisplayConfig de Mutter 51.2](https://github.com/GNOME/mutter/blob/51.2/data/dbus-interfaces/org.gnome.Mutter.DisplayConfig.xml). Les préférences du Shell utilisent [GSettings](https://docs.gtk.org/gio/class.Settings.html). Références consultées le 30 décembre 2026.
+
+La [recette matérielle](docs/ASSISTANT.md#reprise-multi-postes) reste à effectuer sur des sessions sauvegardées après mise à jour des postes. Vérifier le retour après arrêt de chaque machine, Remmina, la capacité multi-client du serveur réel et la capture dans Borderlands 2. Une session indisponible au moment d’une fermeture normale peut entraîner une reprise ultérieure. Oublier explicitement une ligne pour lever le doute.
 
 ## Incident EIS et correction du 30 décembre 2026
 

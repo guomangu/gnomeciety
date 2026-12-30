@@ -55,12 +55,14 @@ def check_user_extensions():
 def extension(root):
     uuid = extension_id()
     folder = root / "usr/share/gnome-shell/extensions" / uuid
-    for name in ("inputShare.js", "tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
+    for name in ("displayResume.js", "sessionRestore.js", "layoutMemory.js", "displayLink.js",
+                 "inputShare.js", "tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
         file = folder / name
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
     require(not (folder / "gameFullscreen.js").exists(), "Ancien découpage du jeu encore présent.")
-    for name in ("native_pointer.py", "game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_power.py", "input_profiles.py", "input_layout.py"):
+    for name in ("waypipe_restore.py", "waypipe_sessions.py", "display_link.py",
+                 "native_pointer.py", "game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_power.py", "input_profiles.py", "input_layout.py"):
         helper = root / "usr/libexec" / NAME / "dd" / name
         require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
                 f"Module du compagnon absent ou invalide ({name}).")

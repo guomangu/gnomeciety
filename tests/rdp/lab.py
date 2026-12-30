@@ -1,5 +1,6 @@
 """Run the Shell transition against private Mutter EIS and PipeWire, without network."""
 
+import json
 import os
 import select
 import shutil
@@ -181,10 +182,19 @@ def display():
 if sys.argv[1] == "input-share":
     capture()
     sys.exit(0)
+identity = dict(pin="b" * 64, session="022d3264-83dd-4c7b-b717-e629165d2b95")
+if sys.argv[1] == "display-probe":
+    assert sys.argv[2:] == ["lab", identity["pin"]]
+    print(json.dumps(identity))
+    sys.exit(0)
 if sys.argv[1] == "extend-display":
+    flag = Path(home, "configured")
+    assert sys.argv[2:] == (["lab", "--restore-pin", identity["pin"]] if flag.exists()
+                            else ["lab", "--remember"])
+    flag.touch()
     assert not Path(home, "armed").exists()
     Path(home, "request").touch()
-    print('{"state":"START_REQUESTED"}')
+    print(json.dumps(dict(state="START_REQUESTED", **identity)))
     sys.exit(0)
 assert sys.argv[1] == "private"
 sys.path.insert(0, str(Path.cwd()))
@@ -194,7 +204,7 @@ ext.mkdir(parents=True)
 (ext / "metadata.json").write_text(
     '{"uuid":"lab@example.org","name":"lab","description":"private","shell-version":["51"]}'
 )
-for name in ("inputShare", "displayLink", "fullscreen", "errors", "bridge"):
+for name in ("inputShare", "displayLink", "displayResume", "fullscreen", "errors", "bridge"):
     shutil.copyfile(Path("extension", name + ".js"), ext / (name + ".js"))
 shutil.copyfile(str(Path(__file__).with_name("driver.js")), ext / "extension.js")
 cli = Path(home, "distributed-desktops")

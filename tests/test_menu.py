@@ -775,6 +775,8 @@ class IsolatedBounds {begin(){} end(){} destroy(){}}
 class IsolatedScale {constructor(identify, busy, bounds){this.identify = identify; this.bounds = bounds;} destroy(){}}
 class Corner {start(){} destroy(){}}
 class DisplayLink {addHost(){} sync(){} draw(){} destroy(){}}
+class DisplayResume {observe(){}}
+const runDisplay = () => {};
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}
 const Main = {extensionManager: {connect(){return 1;}, lookup(){return null;}, disconnect(){}}, notify: (_title, message) => notifications.push(message)};

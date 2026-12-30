@@ -11,6 +11,8 @@ Proposer exactement deux lancements pour chaque application Waypipe autorisée. 
 
 Chaque bureau isolé suit la définition, le format et l’échelle de sa propre sortie après déplacement. Contenir le rendu et les effets dans la fenêtre puis dans son écran, hors déplacement. Ne pas étirer ni couper les images à format fixe. Le focus ou le déplacement d’une autre application ne doit pas modifier ce cadrage.
 
+À l’ouverture de chaque session GNOME, reprendre indépendamment les applications Waypipe normales ou isolées, les extensions d’écran et les dispositions enregistrées. L’ordre de démarrage des ordinateurs est libre. Trois postes autorisés sur cinq doivent fonctionner pendant l’absence des autres, puis les deux derniers les rejoindre sans doublons ni nouvelle attribution de droits. Conserver le choix explicite du profil clavier et souris, permettre l’oubli et respecter une fermeture volontaire.
+
 Exemple de recette de bout en bout :
 
 1. Laisser le clavier, la souris, la manette et le moniteur externe connectés au Dell. Conserver le montage RDP existant.

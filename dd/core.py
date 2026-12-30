@@ -201,7 +201,8 @@ def validate(request):
                  and request.get("allow_xwls") is True
                  and request.get("without_mangohud") is True)
     if op == "display.connect":
-        _require(set(request) == {"id", "op", "v"})
+        _require(set(request) == {"id", "op", "v"} or
+                 (set(request) == {"id", "op", "v", "restore"} and request["restore"] is True))
     if op == "pair.request":
         _require(isinstance(request.get("invitation"), str) and len(request["invitation"]) <= 16384)
     if op == "app.prepare":

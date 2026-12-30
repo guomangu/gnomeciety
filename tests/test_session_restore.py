@@ -211,3 +211,25 @@ class WaypipeHandshake(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'DENIED'):
                 backend.redeem(ticket)
             spawn.assert_not_called()
+
+
+class ExitClassification(unittest.TestCase):
+    def test_remote_shutdown_with_success_status_and_manual_stop(self):
+        from dd import service
+        for stopped, peer, closed in [
+                (False, {'restore_ready': False}, False),
+                (False, ValueError('HOST_OFFLINE'), False),
+                (False, {'restore_ready': True}, True),
+                (True, {'restore_ready': False}, True)]:
+            manager = Mock(restore_epoch=1)
+            launch = service._Launch(manager, ('peer', 'app.desktop', 'auto', 'current'), True)
+            with (self.subTest(peer=peer, stopped=stopped),
+                  patch.object(core, 'hosts', return_value={'peer': {'permissions': ['app.prepare']}}),
+                  patch.object(backend, 'session_ready', return_value=True),
+                  patch.object(service, 'remote', side_effect=[peer]) as call,
+                  patch.object(sessions, 'active_apps', return_value=set()),
+                  patch.object(service.GLib, 'idle_add')):
+                launch.exited(stopped, False)
+                self.assertEqual(manager.restore.forget.called, closed)
+                self.assertEqual(manager.restore.disconnected.called, not closed)
+                self.assertEqual(call.called, not stopped)

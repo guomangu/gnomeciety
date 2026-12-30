@@ -6,7 +6,8 @@ import {IsolatedPointer} from './isolatedPointer.js';
 import {GamePointer} from './gamePointer.js';
 import {Corner} from "./corner.js";
 import {gameOptions, measureLink} from './performance.js';
-import {DisplayLink} from './displayLink.js';
+import {DisplayLink, run as runDisplay} from './displayLink.js';
+import {DisplayResume} from './displayResume.js';
 import {watchTiling} from './tiling.js';
 import {ImportedWindows} from './importedWindows.js';
 import {Screens} from './screens.js';
@@ -406,11 +407,14 @@ export default class Computers extends Extension {
         const controls = new PopupMenu.PopupMenuSection();
         this.screens = new Screens(controls, ScrollSection, NavigationItem, this.settings,
             () => this.gameWindows());
+        this.screens.inputShare = this.inputShare;
         this.link = new DisplayLink(this, menu, NavigationItem);
-        this.bridge.onDisplay = (peer, ip) => this.link.receive(peer, ip);
+        this.link.resume = new DisplayResume(this.link, runDisplay);
+        this.bridge.onDisplay = (peer, ip, automatic) => this.link.receive(peer, ip, automatic);
         this.inputShare.setVirtual(this.screens.virtual);
         this.screens.onChange = () => {
             this.inputShare.setVirtual(this.screens.virtual);
+            this.link.resume.observe(this.screens.connectors);
             this.link.draw();
         };
         menu.addMenuItem(controls);
@@ -451,7 +455,7 @@ export default class Computers extends Extension {
             GLib.Source.remove(this.serviceTimer);
         this.serviceTimer = 0;
         this.auto?.stop();
-        this.hostRows.clear();
+        this.hostRows?.clear();
         if (this.networkTimer)
             GLib.Source.remove(this.networkTimer);
         this.networkTimer = 0;
@@ -1275,7 +1279,7 @@ export default class Computers extends Extension {
         this.bridge?.destroy();
         this.button?.destroy();
         this.bridge = this.button = this.settings = this.list = this.status = null;
-        this.hostRows.clear();
+        this.hostRows?.clear();
         this.returnLabel = null;
         this.operations = this.views = this.cancel = null;
     }

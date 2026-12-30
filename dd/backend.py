@@ -147,7 +147,11 @@ def _dispatch(q, sync=None):
         from . import display_link
         if 'workspaces.list' not in permissions:
             raise ValueError('DENIED')
+        if sync is not None and q.get('restore'):
+            raise ValueError('DENIED')
         def connect():
+            if q.get('restore'):
+                return display_link.receive(restore=True)
             if sync is not None:
                 from . import rdp_sync
                 rdp_sync.save(sync)

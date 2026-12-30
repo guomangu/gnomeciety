@@ -1,5 +1,7 @@
 # Guide des postes et dépannage
 
+[Reprise des écrans et des applications par ordinateur](ASSISTANT.md#reprise-multi-postes)
+
 [Passage du clavier et de la souris entre deux écrans physiques](PARTAGE_ENTREES.md)
 
 [Audit de production 0.12.21 et protocole de validation](AUDIT_PRODUCTION.md)

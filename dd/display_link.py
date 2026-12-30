@@ -56,16 +56,47 @@ def transition_pending():
         raise ValueError("BRIDGE_ERROR") from exc
 
 
-def request(host, sync=False):
+def probe(host, expected=None):
+    """Identify this endpoint before pausing an unrelated active input share."""
+    from . import backend, input_profiles
+    config = core.config()
+    backend.require_display_host(config["hosts"].get(host))
+    try:
+        pin = input_profiles.binding(config, host, "display", None)
+    except subprocess.TimeoutExpired:
+        raise ValueError("HOST_OFFLINE") from None
+    if expected is not None and expected != pin:
+        raise ValueError("IDENTITY_CHANGED")
+    reply = backend.call(host, dict(v=1, op="workspaces.list", id=secrets.token_hex(16)))
+    session = reply.get("session")
+    if not isinstance(session, str) or not re.fullmatch("[0-9a-f-]{36}", session):
+        raise ValueError("BRIDGE_ERROR")
+    return {"pin": pin, "session": session}
+
+
+def request(host, sync=False, *, remember=False, restore_pin=None, alongside=False):
     from . import backend, input_share
     # Reject unauthorized hosts before probing local session state. backend.call
     # rechecks the live config immediately before the network operation.
     backend.require_display_host(core.hosts().get(host))
     with input_share.seat_lock() as acquired:
-        if not acquired or virtual_active():
+        if not acquired or (virtual_active() and not alongside):
             return {"state": "BUSY"}
-        response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)), sync_rdp=sync)
-        return {"state": response["state"]}
+        data = {}
+        q = dict(v=1, op="display.connect", id=secrets.token_hex(16))
+        if restore_pin is not None:
+            if sync:
+                raise ValueError("DENIED")
+            data = probe(host, restore_pin)
+            q["restore"] = True
+        elif remember:
+            try:
+                data = probe(host)
+            except (ValueError, OSError, subprocess.TimeoutExpired):
+                # Manual launch stays available when the identity cannot be saved.
+                pass
+        response = backend.call(host, q, sync_rdp=sync)
+        return {"state": response["state"], **data}
 
 
 def origin():
@@ -76,13 +107,13 @@ def origin():
     return peer, address(ssh[0])
 
 
-def receive():
+def receive(*, restore=False):
     from . import backend
     peer, source = origin()
     try:
         state, = backend._session_bus().call_sync(
             "org.gnome.Shell", "/org/example/DistributedDesktops1/Bridge",
-            "org.example.DistributedDesktops1.Bridge1", "ConnectDisplay",
+            "org.example.DistributedDesktops1.Bridge1", "RestoreDisplay" if restore else "ConnectDisplay",
             GLib.Variant("(ss)", (peer, source)), GLib.VariantType.new("(s)"),
             Gio.DBusCallFlags.NO_AUTO_START, 3500, None).unpack()
     except GLib.Error as exc:
@@ -123,10 +154,12 @@ def view_command(ip, verified):
     return [binary, "--connect" if verified else "--edit", target], verified
 
 
-def start(ip):
+def start(ip, *, saved_only=False):
     binary = shutil.which("remmina")
     core._require(binary and os.getenv("WAYLAND_DISPLAY"), "BACKEND_MISSING")
     target = destination(ip, Path(GLib.get_user_data_dir()) / "remmina")
+    if saved_only and target.startswith("rdp://"):
+        raise ValueError("PROFILE_CHANGED")
     # Local hint for the Shell only. Never include it in the peer response.
     profile = ip
     if not target.startswith("rdp://"):

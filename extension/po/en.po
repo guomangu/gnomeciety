@@ -1457,3 +1457,6 @@ msgstr "Forget without closing"
 
 msgid "Impossible de confirmer l’oubli de cette application."
 msgstr "Could not confirm removal from the list of applications to restore."
+
+msgid "Oublier la reprise de cet écran"
+msgstr "Forget automatic reconnection for this display"

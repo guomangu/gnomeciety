@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const RUNTIME_VERSION = '0.12.34';
+const RUNTIME_VERSION = '0.12.35';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
   <method name="SessionReady">
@@ -25,6 +25,10 @@ const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
   </method>
   <method name="CheckDisplaySync">
     <arg direction="in" type="s"/><arg direction="in" type="s"/>
+  </method>
+  <method name="RestoreDisplay">
+    <arg direction="in" type="s"/><arg direction="in" type="s"/>
+    <arg direction="out" type="s"/>
   </method>
   <method name="ConnectDisplay">
     <arg direction="in" type="s"/><arg direction="in" type="s"/>
@@ -158,13 +162,25 @@ export class WorkspaceBridge {
         }
     }
 
+    RestoreDisplayAsync([peer, source], invocation) {
+        if (!this.settings.get_boolean('restore-sessions'))
+            return reject(invocation, 'SESSION_LOCKED');
+        if (!this.settings.get_strv('display-peers').includes(peer + '@' + source))
+            return reject(invocation, 'DENIED');
+        return this._display(peer, source, invocation, true);
+    }
+
     ConnectDisplayAsync([peer, source], invocation) {
+        return this._display(peer, source, invocation, false);
+    }
+
+    _display(peer, source, invocation, automatic) {
         try {
             this._check();
             if (!this.onDisplay || !/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$/.test(peer) ||
                 !/^[0-9.]{7,15}$/.test(source))
                 throw new Error('DENIED');
-            const state = this.onDisplay(peer, source);
+            const state = this.onDisplay(peer, source, automatic);
             invocation.return_value(new GLib.Variant('(s)', [state]));
         } catch (error) {
             reject(invocation, error.message);

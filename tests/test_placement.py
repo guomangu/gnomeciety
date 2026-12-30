@@ -21,6 +21,31 @@ class Placement(unittest.TestCase):
                                     text=True, timeout=5, env={"HOME": tmp, "PATH": "/usr/bin"})
             self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_profile_waits_for_input_exit_and_releases_on_stale_serial(self):
+        self.simulate("""
+const screen = Object.create(Screens.prototype);
+screen.token = {is_cancelled:() => false};
+const snapshot = state();
+snapshot[2].pop();
+const rows = snapshot[2].map(([x,y,s,t,p,[[name]]]) => [x,y,s,t,p,[[name,'live',{}]]]);
+for (const kind of ['busy','stale','ok']) {
+    const events = [];
+    screen.inputShare = {virtual:false,
+        async pauseForDisplay() { events.push('pause'); return kind !== 'busy'; },
+        finishDisplay() { events.push('finish'); }};
+    try {
+        await screen.applyProfile(snapshot, rows, () => true, async (op, args) => {
+            if (op === 'GetCurrentState') return kind === 'stale' ? [123] : snapshot;
+            events.push(args.deepUnpack()[1]);
+        });
+    } catch (e) {
+        if (kind !== 'stale' || e.message !== 'STALE') throw e;
+    }
+    check(events.join() === {busy:'pause,finish',stale:'pause,0,finish',ok:'pause,0,1,finish'}[kind],
+        'unsafe profile transition ' + events);
+}
+""")
+
     def test_connected_panel(self):
         self.simulate("""
 const _ = text => text;

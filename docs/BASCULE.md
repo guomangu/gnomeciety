@@ -6,7 +6,7 @@ Le Dell a confirmé un aller-retour sur l’Acer avec trois bureaux disponibles.
 
 ## Revenir au bureau précédent depuis le menu GNOME
 
-Installer la version 0.12.34 sur le Dell puis rouvrir sa session GNOME.
+Installer la version 0.12.35 sur le Dell puis rouvrir sa session GNOME.
 Le compagnon Acer 0.5.2 peut rester en place. Dans **Ordinateurs → Acer → Bureaux**,
 repérer le bureau actif, choisir un autre bureau et confirmer. Attendre la
 confirmation du bureau actif. Rouvrir **Bureaux** puis choisir **Revenir au bureau
@@ -28,7 +28,7 @@ servent au diagnostic ou à la configuration initiale.
 
 ## Aperçu immédiat sur le Dell
 
-Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.12.34, inspecter la cible sans changer de bureau ni de droit.
+Depuis le terminal GNOME du Dell, avec le service déjà installé et le code source 0.12.35, inspecter la cible sans changer de bureau ni de droit.
 
 ```sh
 unset DD_SIMULATE
@@ -57,7 +57,7 @@ Conserver les clés et les configurations. Ne pas relancer l’assistant d’app
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpmfile=distributed-desktops-0.12.34-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.35-1.um45.x86_64.rpm
 sha256sum "dist/$rpmfile"
 scp -F /dev/null -o IdentitiesOnly=yes -o BindInterface=enp1s0 \
   -o StrictHostKeyChecking=yes -o ForwardAgent=no "dist/$rpmfile" compte_distant@10.23.45.20:
@@ -68,7 +68,7 @@ Sur l’Acer, vérifier que le condensat est identique avant l’installation du
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.34-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.35-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 

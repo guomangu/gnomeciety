@@ -2,6 +2,8 @@
 
 `PYTHONPATH=tests python3 -m unittest test_session_restore test_bus test_waypipe_restore` couvre les relances Waypipe après démarrage décalé, le verrouillage pendant une connexion, les profils isolés, les autorisations du Shell et les anciens pairs. Les échanges D-Bus passent par des tubes privés. SSH et les applications restent simulés.
 
+`test_display_resume.py` vérifie arrivées décalées, changement de session, identité, profil Remmina et géométries partielles. Le [banc GNOME](rdp/README.md) exerce le passage de la capture aux reprises RDP.
+
 Après `make build`, lancer `bash tests/waypipe_startup.sh` avec GNOME 51. Le ZIP et le gestionnaire démarrent sur un bus privé avec cinq profils persistés. Trois postes simulés répondent, deux reviennent pendant la suspension et les cinq applications sont comptées une seule fois après réactivation.
 
 Après préparation du moteur dans build/usr, lancer `bash tests/input_layout_lab.sh` pour tester le placement GTK dans GNOME isolé. Le profil fictif ne donne accès à aucun bureau réel.
