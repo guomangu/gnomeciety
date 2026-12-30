@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T06:43:24+01:00_
+_Dernière mise à jour : 2026-12-30T11:49:42+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -22,3 +22,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Reprendre avec les deux postes mis à jour, un utilisateur devant le portail de sélection et une cible RDP de test sans retour vidéo. Vérifier Steam actif, refus, partage, fermeture de la source et absence de deuxième instance. Les essais locaux utilisent une mire et une fiche fictive.
 - [-] **Arrêt GNOME pendant l’extension d’écran RDP** (`BLOCKED` — 2026-12-30T06:43:24+01:00)
   - Correction 0.12.34 intégrée, trois cycles avec sièges EIS et écran PipeWire réussis. Installation système indisponible ici. Reprendre après mise à jour et réouverture de session, travail sauvegardé, pour valider la connexion Remmina Dell vers Acer depuis le menu et la reprise après déconnexion.
+- [ ] **Reprise automatique multi-postes des applications, écrans et entrées** (`IN_PROGRESS` — 2026-12-30T11:49:42+01:00)
+  - Restaurer par identité les sessions actives, tolérer postes tardifs et indisponibles, prévenir doublons, respecter arrêt et révocation.
