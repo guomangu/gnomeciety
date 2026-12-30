@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T16:25:14+01:00_
+_Dernière mise à jour : 2026-12-30T16:31:48+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -28,5 +28,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - 0.12.37 et correctif séparé Mutter 51.2-1.fc45.dd1 intégrés et validés en Shell privé. Sur le banc, 12 assertions puis 0 et quatre connexions avec barre en haut. Charge de compilation identifiée. Le Dell charge toujours 0.12.36 et Mutter Fedora. Reprendre sur Dell et Acer après installation de test hors session, vérifier les échelles mixtes, les bureaux, les diagnostics de rendu et de destruction des acteurs. Voir STATUS.md.
 - [-] **Reprise réelle des entrées après démarrage décalé et stabilité de Codex au changement de sortie** (`BLOCKED` — 2026-12-30T16:25:14+01:00)
   - Banc supervisé validé, CPU mesuré, contenu ChatGPT réduit et noir reproduit en XWayland et stable en Wayland. Reprendre la vérification physique sans interruption des utilisateurs après installation des deux RPM Ordinateurs identiques et réouverture native de ChatGPT.
-- [ ] **Fiabiliser la vue d’ensemble ouverte depuis les écrans secondaires** (`IN_PROGRESS` — 2026-12-30T16:25:14+01:00)
-  - Comparer les aperçus de chaque écran aux affectations Mutter, avec et sans bureaux limités au principal et V-Shell.
+- [-] **Fiabiliser la vue d’ensemble ouverte depuis les écrans secondaires** (`BLOCKED` — 2026-12-30T16:31:48+01:00)
+  - Défaut reproduit avec V-Shell isolé et bureaux sur le principal. Commandes de synchronisation et survol testées en Shell privé, quatre fenêtres inchangées et miniatures exactes. Le RPM 0.12.38 reste non installé. Reprendre sur Dell et Acer en bureaux dynamiques après mise à jour et choix explicite du basculement global.
