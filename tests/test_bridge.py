@@ -125,8 +125,11 @@ Main.extensionManager = {lookup: uuid => {
 }};
 let active = 0;
 const signals = new Map();
+const common = {skip_taskbar: false, is_on_all_workspaces: () => true};
+const hidden = {skip_taskbar: true, is_on_all_workspaces: () => false};
+const own = minimized => ({minimized, skip_taskbar: false, is_on_all_workspaces: () => false});
 const spaces = [0, 1].map(i => ({
-    list_windows: () => [{skip_taskbar: true}, {skip_taskbar: false}],
+    list_windows: () => i === 0 ? [common, hidden, own(false), own(true)] : [common, hidden],
     activate: () => { active = i; signals.get('active-workspace-changed')(); },
 }));
 const global = {get_current_time: () => 123, workspace_manager: {
@@ -220,7 +223,9 @@ new GLib.MainLoop(null, false).run();
         self.start_bridge("control")
         query = {"op": "workspaces.list"}
         result = backend._bridge(query)
-        self.assertEqual([row["windows"] for row in result["workspaces"]], [1, 1])
+        # Count minimized windows, but never count a sticky or skipped window
+        # as occupying the trailing desktop.
+        self.assertEqual([row["windows"] for row in result["workspaces"]], [2, 0])
         target = result["workspaces"][1]["id"]
         change = dict(op="workspace.activate", session=result["session"], workspace=target,
                       revision=result["revision"])

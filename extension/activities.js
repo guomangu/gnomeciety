@@ -108,7 +108,7 @@ export class Activities {
             for (const [key, text, active, count] of cards) {
                 const enabled = entry.activate && !active;
                 const label = (active ? '● ' : '') + this.clean(text) + '\n' +
-                    count + ' ' + _('fenêtre(s)') + (active ? ' · ' + _('actif') : '');
+                    count + ' ' + _('fenêtre(s) propre(s) au bureau') + (active ? ' · ' + _('actif') : '');
                 const card = new St.Button({label, accessible_name: name + ' ' + label,
                     reactive: enabled, can_focus: enabled, track_hover: enabled,
                     style_class: active ? 'dd-card dd-active' : 'dd-card'});

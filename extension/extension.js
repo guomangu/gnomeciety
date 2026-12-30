@@ -1153,7 +1153,7 @@ export default class Computers extends Extension {
                                 choose(_('Revenir au bureau précédent'), origin[0], origin[1], true);
                             let selection;
                             for (const [key, text, active, count] of cards) {
-                                const title = `${clean(text)} · ${count} ${_('fenêtre(s)')}`;
+                                const title = `${clean(text)} · ${count} ${_('fenêtre(s) propre(s) au bureau')}`;
                                 const item = active || !canChange || !source
                                     ? label(results, active ? title + ' · ' + _('actif') : title)
                                     : choose(title, key, text, canReturn && key === origin[0]);
