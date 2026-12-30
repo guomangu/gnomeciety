@@ -1,5 +1,7 @@
 # dd-preflight
 
+`input.session` est une opération LAN réservée au mode contrôle avec profil existant et droits non vides. Le compagnon impose en plus une invitation temporaire. Le planificateur rejette ce nom comme droit permanent.
+
 Depuis la racine, `cargo run --locked --offline --quiet --bin dd-preflight` imprime un objet JSON de schéma 1. Chaque état vaut `available`, `blocked`, `absent` ou `unknown`.
 
 - `main.rs` vérifie la présence des exécutables dans les répertoires absolus du PATH. La sonde réseau exécute uniquement `/usr/bin/ip -j -4 addr show`, ignore ses deux sorties et borne son attente à deux secondes. Un échec avec code retour est classé bloqué sans diagnostic plus précis.

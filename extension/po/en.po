@@ -1208,3 +1208,75 @@ msgstr "Only share an existing window"
 
 msgid "Si une fenêtre est détectée, choisissez-la sur le poste distant. Lecture seule, sans relancer l’application."
 msgstr "If a window is detected, choose it on the remote computer. View only, without restarting the application."
+
+msgid "Arrêter le partage"
+msgstr "Stop sharing"
+
+msgid "Recevoir clavier et souris"
+msgstr "Receive keyboard and mouse"
+
+msgid "Un partage est déjà en cours"
+msgstr "A sharing session is already in progress"
+
+msgid "Vérifier le compagnon et les clés de contrôle"
+msgstr "Check the companion and control keys"
+
+msgid "Contrôle de toute la session · invitation de 90 s"
+msgstr "Full session control · 90 s invitation"
+
+msgid "Autoriser une fois"
+msgstr "Allow once"
+
+msgid "Partager clavier et souris"
+msgstr "Share keyboard and mouse"
+
+msgid "Autoriser d’abord sur le poste distant"
+msgstr "Allow access on the remote computer first"
+
+msgid "Retour · Ctrl + Alt + Maj + Super gauches"
+msgstr "Return · Left Ctrl + Alt + Shift + Super"
+
+msgid "Bord gauche"
+msgstr "Left edge"
+
+msgid "Bord droit"
+msgstr "Right edge"
+
+msgid "Bord supérieur"
+msgstr "Top edge"
+
+msgid "Bord inférieur"
+msgstr "Bottom edge"
+
+msgid "Clavier et souris"
+msgstr "Keyboard and mouse"
+
+msgid "Quitter le jeu ou le bureau distant avant le partage"
+msgstr "Leave the game or remote desktop before sharing"
+
+msgid "Partage interrompu"
+msgstr "Sharing interrupted"
+
+msgid "Écrans modifiés"
+msgstr "Displays changed"
+
+msgid "Préparation"
+msgstr "Preparing"
+
+msgid "Lan Mouse 0.12.0 et Bubblewrap requis"
+msgstr "Lan Mouse 0.12.0 and Bubblewrap required"
+
+msgid "Liaison interrompue"
+msgstr "Connection interrupted"
+
+msgid "Vérifier l’invitation, les portails GNOME et la liaison SSH"
+msgstr "Check the invitation, GNOME portals and SSH connection"
+
+msgid "En attente · 90 s"
+msgstr "Waiting · 90 s"
+
+msgid "Autorisation GNOME"
+msgstr "GNOME permission"
+
+msgid "Partage prêt"
+msgstr "Ready to share"

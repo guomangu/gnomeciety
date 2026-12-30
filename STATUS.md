@@ -1,4 +1,8 @@
-# État de la recette · 0.12.22
+# État de la recette · 0.12.23
+
+Le partage clavier et souris sans vidéo a passé les essais avec Lan Mouse 0.12.0 et des périphériques simulés. La recette physique sur le Dell et l’Acer reste ouverte. [Procédure et limites](docs/PARTAGE_ENTREES.md).
+
+## Recette antérieure 0.12.22
 
 Le parcours de partage a affiché une mire de 640 × 480 via un serveur PipeWire privé, un portail D-Bus simulé et Waypipe local, directement puis dans KWin. Remmina 1.4.44 a ouvert la fiche RDP fictive sans connexion. Aucun essai de connexion RDP réelle, de sélection dans le portail de l’Acer ni de reprise sur Steam distant. [Procédure de recette](docs/ASSISTANT.md#fenêtre-déjà-ouverte-sur-le-poste-distant).
 

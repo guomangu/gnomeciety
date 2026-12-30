@@ -1,57 +1,47 @@
-# Une souris et un clavier pour le Dell et l’Acer
+# Clavier et souris entre le Dell et l’Acer · 0.12.23
 
-Audit de faisabilité du 30 décembre 2026 · GNOME Wayland · proposition non activée
+Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
-## Décision
+## Préparer les deux postes
 
-Oui, avec l’écran physique de l’Acer visible et sa session locale ouverte. Le Dell garde la souris et le clavier branchés. En franchissant un bord extérieur choisi, le pointeur apparaît sur l’Acer et les touches suivent le pointeur. Le bord opposé rend la main au Dell. Les deux bureaux, leurs applications et leurs espaces de travail restent indépendants. Aucun transfert de fenêtre, son, image, fichier ou presse-papiers. Steam reste ouvert sur l’Acer. Aucun encodage vidéo ni ajustement de la taille des fenêtres n’est nécessaire.
-
-Sur cette installation, vérifier d’abord ce qu’affiche la dalle Acer. Si Remmina y affiche le Dell en plein écran, le minimiser ou passer à un bureau Acer où l’application locale est visible avant d’armer le partage. Une saisie renvoyée dans Remmina pourrait sinon repartir au Dell. Ne pas changer de bureau automatiquement. La fonction existante Bureaux peut aider à préparer la dalle.
-
-## Preuves et inconnues
-
-Le Dell exécute GNOME Shell et Mutter 51.2 avec xdg-desktop-portal 1.22.2, le portail GNOME 51.0 et libei 1.6.0. La lecture du bus de la session a confirmé InputCapture v2 (capacités 15), RemoteDesktop v2 (périphériques 7), ConnectToEIS sur les deux interfaces et les méthodes de gestion des bords. Ces masques incluent clavier et pointeur. Aucune demande de saisie n’a été ouverte. Les autorisations effectives, la position disponible côté récepteur et le comportement des raccourcis restent à éprouver. Aucun contrôle de l’Acer effectué. Le RPM lan-mouse est absent du Dell.
-
-Reproduire sur chaque poste dans sa session graphique, sans ouvrir de session de contrôle.
+1. Utilisez GNOME 51 Wayland et le même RPM complet 0.12.23 sur chaque poste compatible, puis rouvrez les sessions. Autre installation possible avec le RPM compagnon et le ZIP ensemble. Ne superposez pas les deux RPM.
+2. Vérifiez l’appairage de contrôle SSH habituel avec une identité d’hôte connue et une route LAN directe. Le profil sortant du Dell doit avoir au moins un droit. Sur l’Acer, `distributed-desktops input-peers` doit proposer l’identifiant du Dell. Une clé gérée par l’appairage Ordinateurs, restreinte à son adresse source et à la commande de contrôle, ainsi qu’un profil entrant avec droits sont requis. Une clé SSH générique ne suffit pas. Ne modifiez pas les droits pour donner un accès permanent à la saisie.
+3. Vérifiez la présence de Bubblewrap (`/usr/bin/bwrap`), des portails GNOME InputCapture et RemoteDesktop et de [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0). Le moteur est une dépendance externe facultative des paquets. Cette version de l’extension accepte uniquement la version du protocole testée. N’ouvrez pas le port UDP 4242. N’exécutez pas une autre instance de Lan Mouse en parallèle.
+4. Pour les machines Linux x86_64 dépourvues du moteur, le bloc suivant installe le binaire amont dans votre répertoire utilisateur. Il vérifie l’empreinte publiée avec cette version et refuse de remplacer un fichier existant. La recherche privilégie le PATH du compagnon puis ~/.local/bin. Ne lancez pas le démon vous-même.
 
 ```sh
-for interface in InputCapture RemoteDesktop
-do
-    busctl --user --auto-start=no introspect org.freedesktop.portal.Desktop \
-        /org/freedesktop/portal/desktop "org.freedesktop.portal.$interface"
-done
+(
+    set -eu
+    test "$(uname -m)" = x86_64
+    test ! -e "$HOME/.local/bin/lan-mouse"
+    test ! -L "$HOME/.local/bin/lan-mouse"
+    tmp=$(mktemp -d)
+    cd "$tmp"
+    curl -fL https://github.com/feschber/lan-mouse/releases/download/v0.12.0/lan-mouse-linux-x86_64 -o lan-mouse
+    echo '8dabc57f8e0de8776ba82145db4e13b244739c831c6822d46e429d16a78099ba  lan-mouse' | sha256sum -c -
+    install -Dm755 lan-mouse "$HOME/.local/bin/lan-mouse"
+    "$HOME/.local/bin/lan-mouse" -V
+)
 ```
 
-Vérifier surtout InputCapture sur le Dell et RemoteDesktop sur l’Acer. Le nom RemoteDesktop désigne ici une interface permettant la saisie seule. Exclure toute demande ScreenCast. L’essai échoue si un écran doit être transmis.
+## Démarrer
 
-## Choix du moteur
+1. Sur l’Acer, minimisez Remmina ou changez de bureau pour ne pas renvoyer la saisie vers le Dell. Fermez les autres clients de contrôle distant. Gardez un clavier physique de secours accessible.
+2. Sur l’Acer, choisissez **Ordinateurs → Recevoir clavier et souris → Autoriser une fois · identifiant du Dell**. Vérifiez cet identifiant. L’invitation dure 90 secondes et accepte une seule liaison.
+3. Sur le Dell, choisissez **Ordinateurs → Acer → Partager clavier et souris**, puis le côté physique de l’Acer, par exemple **Bord droit**. Les quatre directions sont proposées. Le choix porte sur le bord du bureau et non sur un numéro de moniteur. Les positions et dimensions sont demandées à GNOME par Lan Mouse.
+4. Acceptez les demandes GNOME sur les deux postes. Lan Mouse demande la capture aussi sur l’Acer pour gérer le bord de retour. Il peut inclure le tactile dans la demande de capture. Les périphériques demandés pour l’émulation sont le clavier et le pointeur. Aucune image n’est demandée. Annulez en cas de demande inattendue. Après 90 secondes de préparation inachevée, recommencez depuis l’Acer.
+5. Attendez **Partage prêt** sur les deux postes. Cette indication confirme l’activation du moteur. Vérifiez ensuite le franchissement dans deux éditeurs vides. Franchissez le bord inverse pour revenir. Le clavier dans la barre supérieure signale une session, y compris l’attente. Il ne garantit pas la position du curseur.
 
-| Solution | Intérêt | Condition de décision |
-| --- | --- | --- |
-| [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) | Premier essai conseillé sur les deux postes. Le [projet](https://github.com/feschber/lan-mouse) documente GNOME Wayland, libei et DTLS. | Vérifier l’identité des pairs dans les deux sens, le retour au bord, le comportement après perte de liaison et le pilotage depuis le compagnon. Ne pas supposer que la confiance SSH couvre ce canal indépendant. |
-| Compagnon existant et libei | Option si le prototype échoue sur l’intégration, la politique réseau ou les écrans mixtes. Réutiliser l’identité SSH et un canal persistant dédié. | Développement supplémentaire pour négocier les périphériques, traiter les événements, surveiller la liaison et libérer les touches. Mesurer le délai sur le réseau réel. |
-| Extension Shell seule | Adaptée au menu et aux indicateurs de destination. | Écarter le traitement des frappes et le réseau du processus Shell. Les barrières du jeu ne constituent pas une implémentation du contrôle distant. |
+## Reprendre le contrôle
 
-## Intégration proposée dans Ordinateurs
+Sur le Dell, pressez ensemble **Ctrl gauche + Alt gauche + Maj gauche + Super gauche** pour libérer la capture. Cela laisse le partage disponible si GNOME n’ouvre pas l’aperçu. Pour terminer la liaison, choisissez **Ordinateurs → Arrêter le partage** sur l’un des postes. En dernier recours, utilisez le clavier physique de l’Acer et verrouillez sa session.
 
-1. Dans le profil d’un pair, choisir un écran Dell et un côté extérieur, par exemple à droite si l’Acer est physiquement à droite. Détecter les sorties réellement présentes. Ne coder ni nom de machine, ni numéro d’écran, ni définition. Suspendre le profil si la sortie devient ambiguë.
-2. Ajouter une action **Partager souris et clavier** désactivée par défaut. Le compagnon vérifie le pair et sollicite une autorisation distincte sur l’Acer. Les droits actuels de lancement et de visionnage ne suffisent pas. Un seul destinataire actif. Afficher la destination sur les deux postes, sans journaliser les touches.
-3. Le Dell arme la bordure seulement après confirmation de l’Acer. En dehors du bord, la saisie reste locale. Au franchissement, une indication persistante signale que le clavier agit sur l’Acer. Conserver un arrêt accessible sur chaque machine.
-4. Empêcher une bascule pendant un glisser-déposer, une touche maintenue, l’aperçu, un jeu capturant la souris ou une session distante susceptible de réinjecter les frappes. Réserver les coins actifs de `extension/corner.js`. Suspendre le partage pendant la capture relative de `extension/gamePointer.js`. Ne pas promettre le pilotage de la caméra d’un jeu avec cette fonction.
+La perte de liaison, le verrouillage, l’aperçu Activités, la désactivation de l’extension, une modification de la disposition des écrans ou la prise de focus d’un client Remmina, KWin imbriqué ou jeu reconnu interrompent le partage. Il faut redonner son accord pour recommencer. Un jeu ou client tiers non reconnu peut retenir le pointeur. Évitez les traversées avec des touches ou boutons enfoncés. Cette fonction vise le bureau et ne remplace pas le mode de capture relative des jeux.
 
-## Si un moteur spécifique devient nécessaire
+## Architecture et limites vérifiées le 30 décembre 2026
 
-Sur le Dell, utiliser [InputCapture v2](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.InputCapture.html) avec les capacités clavier et souris, GetZones et SetPointerBarriers. Contrôler les barrières refusées. À ZonesChanged, invalider le trajet actif et recalculer les segments exposés en soustrayant les bords communs aux moniteurs. Sur l’Acer, demander les deux périphériques via [RemoteDesktop](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html) et vérifier les capacités réellement accordées. Utiliser les connexions EIS locales via [libei](https://libinput.pages.freedesktop.org/libei/api/group__libei-sender.html). Les descripteurs restent sur leur hôte. Transporter les événements sur un flux authentifié, sans appel SSH par mouvement.
+La revue du [client DTLS amont](https://github.com/feschber/lan-mouse/blob/v0.12.0/src/connect.rs) montre que l’émetteur ne vérifie pas le certificat du récepteur. Le [serveur](https://github.com/feschber/lan-mouse/blob/v0.12.0/src/listen.rs) vérifie l’empreinte entrante. Chaque instance est donc isolée du réseau physique par [Bubblewrap](https://github.com/containers/bubblewrap). Elle ne voit que sa boucle locale et utilise une configuration temporaire. Les datagrammes sont encapsulés dans le canal SSH à clé d’hôte vérifiée. Le compagnon surveille l’autorisation et les réponses aux sondes dans les deux sens. Aucun repli en UDP direct. Aucun journal de saisie. Le jeton de restauration éventuel reste dans le stockage temporaire du moteur. Le système peut conserver sa propre décision de permission.
 
-Pour une traversée horizontale, conserver la fraction de hauteur du segment franchi dans les coordonnées logiques. À mi-hauteur d’un écran paysage, viser la mi-hauteur du portrait, même avec des origines négatives et des échelles différentes. Inverser les axes pour un passage vertical. Utiliser une petite marge intérieure avant de réarmer le retour. Le point critique est la connaissance de la position réelle côté Acer. Un cumul de mouvements relatifs peut dériver avec l’accélération, les contraintes ou la souris physique. Vérifier la disponibilité de régions absolues ou d’un retour de position autorisé. Si le retour par bord manque de fiabilité, conserver la bascule manuelle et refuser le mode automatique.
+Le Dell a annoncé InputCapture et RemoteDesktop v2. Dans un bus privé avec portail simulé refusant la demande, le binaire officiel a demandé ces deux interfaces. Deux instances avec périphériques synthétiques ont confirmé l’entrée du pointeur. Le test de canal muet a arrêté les deux processus en environ 0,76 seconde. Le test des deux compagnons a réussi 16 fois de suite avec transport SSH simulé, clés temporaires et démons réels. Les tests ne mesurent ni la libération physique des touches ni la latence du réseau réel.
 
-Associer chaque bascule à une génération de liaison et à l’identifiant d’activation du portail. Ignorer les retards des anciennes sessions. À la sortie, relâcher les touches et boutons sur l’Acer, appeler Release sur le Dell pour cette activation et rétablir le pointeur légèrement dans le bureau local. Prévoir une surveillance indépendante sur chaque poste. En cas de coupure, de verrouillage, de veille, de révocation ou de fermeture de l’extension, chacun doit arrêter la session sans attendre l’autre. Désarmer avant reconnexion. Ne jamais rejouer les entrées en attente.
-
-## Recette avant adoption
-
-- Tester en présence des deux personnes ou avec accès physique aux deux claviers, dans deux éditeurs vides. Vérifier le refus de permission, le mauvais pair et une connexion non sollicitée. Aucun transfert avant accord. Vérifier un mécanisme local d’échappement même quand la capture intercepte les raccourcis usuels.
-- Effectuer 50 allers-retours avec une dalle portrait, des échelles différentes et deux sorties Dell. Aucun passage sur la jonction interne. Débrancher puis rebrancher une sortie. Vérifier coins, molette, clic droit, accents, AltGr et touches répétées. Le clavier doit agir sur un seul poste.
-- Couper le réseau avec Maj puis un bouton maintenu, quitter le moteur, verrouiller chaque poste et désactiver l’extension. Objectif proposé de récupération locale en moins d’une seconde après perte de liaison, sans touche bloquée, saisie différée ou reprise silencieuse.
-- Contrôler les conflits avec Remmina, le menu Activités et le plein écran isolé. Confirmer l’absence de flux vidéo, de reconnexion automatique et de contenu de saisie dans les journaux. Toute impossibilité de sortir de la capture bloque la diffusion.
-
-Ces critères sont proposés pour la recette physique. Aucun transfert de saisie entre les deux machines n’a été testé dans cet audit.
+Avant diffusion, vérifier sur les deux machines le dialogue GNOME réel, l’identité SSH, le passage dans les deux sens et la reprise après coupure avec Maj enfoncée. Essayer 50 allers-retours, les coins actifs, les jonctions internes, les échelles différentes, les écrans portrait, la molette, les accents, AltGr et le refus de l’invitation. Lan Mouse propose des barrières par sortie. GNOME peut en refuser certaines. Le maintien exact de la hauteur relative entre écrans n’est pas garanti. Vérifier qu’aucune touche ne reste enfoncée et que l’ordinateur ne se reconnecte pas seul.

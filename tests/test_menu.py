@@ -8,6 +8,64 @@ import unittest
 
 
 class MenuTests(unittest.TestCase):
+    def test_input_share_status_and_guard(self):
+        self.run_menu(SCENARIO + """
+const share = shell.inputShare;
+const listeners = {};
+const emitter = {connect(name, cb){listeners[name] = cb; return name;},
+    disconnect(name){delete listeners[name];}};
+Main.layoutManager = emitter;
+Main.sessionMode = {...emitter, currentMode:'user'};
+Main.overview = {...emitter, visible:false};
+let focus = null;
+const global = {display:{...emitter, get_focus_window:()=>focus}};
+let closed = 0, childArgs, line, onRead;
+Gio.SubprocessFlags = {STDIN_PIPE:1, STDOUT_PIPE:2, STDERR_SILENCE:4};
+Gio.Subprocess = {new(args, flags) {
+    check(flags === 7, 'lifetime pipe missing');
+    childArgs = args;
+    return {get_stdin_pipe:()=>({close(){closed++;}}), get_stdout_pipe:()=>({})};
+}};
+Gio.DataInputStream = class {
+    read_line_async(_priority, _token, cb){onRead = () => cb(this, {});}
+    read_line_finish_utf8(){return [line];}
+};
+share.start('dell', 'receive');
+check(childArgs.join() === 'distributed-desktops,input-share,dell,receive', 'wrong receiver');
+for (line of ['WAITING','PORTAL','ARMED']) onRead();
+check(share.icon.visible && share.stopRow.label.text.includes('dell'), 'armed indicator');
+focus = {get_title:()=>'', get_wm_class:()=>'org.remmina.Remmina', get_gtk_application_id:()=>null};
+listeners['notify::focus-window']();
+check(closed === 1 && !share.session && !share.icon.visible, 'remote loop');
+onRead();
+check(!share.session, 'stale callback');
+focus = null;
+share.start('acer', 'right');
+Main.sessionMode.currentMode = 'unlock-dialog';
+listeners.updated();
+check(closed === 2 && !share.session, 'locked');
+""")
+
+    def test_input_session_is_explicit_lan_only_and_released(self):
+        self.run_menu(SCENARIO + """
+const share = shell.inputShare;
+const calls = [];
+const saved = share.start;
+share.start = (id, side) => calls.push(id + '/' + side);
+const actions = menu.find('Partager clavier et souris').menu;
+for (const item of actions.items)
+    item.action?.();
+check(calls.join() === 'acer/left,acer/right,acer/top,acer/bottom', 'invalid menu');
+rights[rights.indexOf('route:lan')] = 'route:wan';
+shell.refresh();
+check(!shell.list.items[0].menu.find('Partager clavier et souris'), 'WAN allowed');
+let closed = 0, disconnected = 0;
+share.session = {signals:[[ {disconnect(){disconnected++;}}, 1]], pipe:{close(){closed++;}}};
+share.destroy();
+share.destroy();
+check(closed === 1 && disconnected === 1 && !share.session && !share.icon.visible, 'cleanup');
+""")
+
     def test_isolated_resize_cannot_authorize_pointer_or_game_action(self):
         self.run_menu(SCENARIO + """
 const probes = [], answers = [];
@@ -479,7 +537,9 @@ check(enabled && sent === 1, 'unexpected activation on startup');
             hybrid = (source.parent / "hybrid.js").read_text()
             tiling = "\n".join(line for line in (source.parent / "tiling.js").read_text().splitlines()
                                 if not line.startswith("import "))
-            module.write_text(STUBS + tiling + hybrid + (source.parent / "errors.js").read_text() + code + DRAIN + scenario)
+            share = "\n".join(line for line in (source.parent / "inputShare.js").read_text().splitlines()
+                              if not line.startswith("import "))
+            module.write_text(STUBS + share + tiling + hybrid + (source.parent / "errors.js").read_text() + code + DRAIN + scenario)
             result = subprocess.run(["gjs", "-m", module], capture_output=True,
                                     timeout=5, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)

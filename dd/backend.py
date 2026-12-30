@@ -201,6 +201,9 @@ def peer():
         try:
             if len(raw) > LIMIT or not raw.endswith(b'\n'):
                 return 2
+            if raw == b'{"v":1,"op":"input.session"}\n':
+                from . import input_share
+                return input_share.peer()
             q = json.loads(raw.decode('utf8'))
             sync = None
             if isinstance(q, dict) and q.get('op') == 'display.connect':

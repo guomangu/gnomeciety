@@ -1,5 +1,7 @@
 # Distribution privée
 
+La version 0.12.23 suggère Bubblewrap. Lan Mouse reste un binaire externe facultatif. Vérifier les deux modules Python du [partage sans vidéo](../docs/PARTAGE_ENTREES.md) dans le paquet.
+
 Pour la 0.12.22, le RPM suggère Remmina et les modules du portail et de la visionneuse. Ces dépendances facultatives sont à contrôler avant un partage. Le contrôle du RPM complet vérifie la présence de window_share.py.
 
 `make package` lit l’UUID dans les métadonnées, contrôle le ZIP puis construit deux RPM privés incompatibles entre eux. Choisir le RPM complet pour la recette habituelle ou la variante `distributed-desktops-companion` avec une extension installée séparément. La variante embarque son propre schéma dans libexec. Le contrôle extrait les deux RPM, vérifie leurs commandes et charge le schéma du compagnon sans accès au bureau. Le manifeste couvre les trois fichiers. `make install-rpm` reste réservé à la variante complète.

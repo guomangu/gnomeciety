@@ -6,13 +6,13 @@ Conflicts: distributed-desktops
 Name: distributed-desktops
 Conflicts: distributed-desktops-companion
 %endif
-Version: 0.12.22
+Version: 0.12.23
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
 Requires: python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
 
-Suggests: kwin, remmina, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
+Suggests: bubblewrap, kwin, remmina, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
 
 %description
 Compagnon de session pour GNOME 51 à usage privé.
@@ -29,6 +29,9 @@ rm -rf "%{buildroot}/usr/share/gnome-shell/extensions"
 %endif
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.23-1
+- Add opt-in input sharing through isolated Lan Mouse workers over SSH.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.22-1
 - Open the matching Remmina profile and relay an existing window via Waypipe.
 

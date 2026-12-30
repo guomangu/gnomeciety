@@ -61,6 +61,11 @@ pub fn plan(fields: &[String]) -> Result<Vec<String>, &'static str> {
     if !allowed_address(address, network) || !valid_interface(interface) {
         return Err("ROUTE_MISMATCH");
     }
+    // Consent is ephemeral on both desktops. This operation must never be a stored grant.
+    if operation == "input.session" && (mode != "control" || network != "lan" || grants.is_empty())
+    {
+        return Err("DENIED");
+    }
     if operation == "display.connect"
         && (mode != "control"
             || network != "lan"
@@ -79,12 +84,14 @@ pub fn plan(fields: &[String]) -> Result<Vec<String>, &'static str> {
     }
     if !valid_user(user)
         || !valid_key(control)
-        || (!matches!(operation.as_str(), "pair.request" | "display.connect")
-            && !operation_known(operation))
+        || (!matches!(
+            operation.as_str(),
+            "pair.request" | "display.connect" | "input.session"
+        ) && !operation_known(operation))
         || (!grants.is_empty() && !grants.split(',').all(operation_known))
         || (!matches!(
             operation.as_str(),
-            "hello" | "status" | "pair.request" | "display.connect"
+            "hello" | "status" | "pair.request" | "display.connect" | "input.session"
         ) && !grants.split(',').any(|entry| entry == operation))
     {
         return Err("DENIED");
@@ -140,6 +147,18 @@ mod tests {
         ]
         .map(String::from)
         .to_vec()
+    }
+
+    #[test]
+    fn input_session_is_local_control_only() {
+        let mut input = fields();
+        input[7] = "input.session".into();
+        assert!(plan(&input).is_ok());
+        for (index, value) in [(0, "waypipe"), (4, "wan"), (8, ""), (8, "input.session")] {
+            let mut denied = input.clone();
+            denied[index] = value.into();
+            assert!(plan(&denied).is_err());
+        }
     }
 
     #[test]

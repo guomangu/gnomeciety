@@ -1,5 +1,7 @@
 # Ordinateurs · GNOME Shell 51
 
+`inputShare.js` gère une invitation temporaire ou une émission par bord sur le LAN. Le menu conserve un tube de vie vers le compagnon. Seuls les identifiants de pairs et les états du partage remontent au menu. [Parcours de vérification](../docs/PARTAGE_ENTREES.md).
+
 `extension.js` présente les hôtes, leurs applications et leurs bureaux. Les appels passent par le bus de session. Les profils graphiques et la source choisie dans `prefs.js` s’appliquent à toutes les cibles et restent soumis à la politique du compagnon. En simulation, saisir `isolated`. Sur matériel, vérifier la source et sa correspondance avec `validated_source` avant utilisation. Voir · Remmina utilise le mode remmina-target. Une fiche ouverte ne réserve aucune vue. La connexion automatique requiert une source concordante et une seule fiche. Fermer la connexion dans Remmina. Avec les droits de diffusion et de lancement, le catalogue permet de demander une fenêtre déjà ouverte dans les deux modes. Le pont HasWindow renvoie un booléen pour un identifiant desktop exact, uniquement quand la session active autorise le partage de la liste des bureaux.
 
 `bridge.js` exporte sur org.gnome.Shell le pont Bridge1 pour la session utilisateur déverrouillée. Le partage et le changement de bureau nécessitent chacun un accord local. Les applications du même utilisateur sur le bus peuvent appeler ce pont. L’index ne sert qu’à nommer le bureau. La session, la révision et les identifiants changent pour empêcher une activation périmée.

@@ -227,7 +227,11 @@ def revoke(peer, waypipe_only=False):
 
 
 def control_source(peer):
-    """Read the unique pinned source of this peer's managed control key."""
+    return control_binding(peer)[0]
+
+
+def control_binding(peer):
+    """Identify the exact managed source and control key for a temporary invitation."""
     _identity(peer)
     sources = set()
 
@@ -240,7 +244,7 @@ def control_source(peer):
                 ip = _source(match[1].decode())
                 key = _public(match[2].decode())[0]
                 if any(row == _line(peer, ip, key, 'control', exe) for exe in _executables()):
-                    sources.add(ip)
+                    sources.add((ip, fingerprint(key)))
         return contents
 
     _edit(inspect, False)

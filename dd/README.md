@@ -1,5 +1,7 @@
 # Compagnon utilisateur
 
+`input_share.py` surveille une invitation locale à usage unique et la commande SSH de contrôle. `input_engine.py` adapte le protocole IPC de Lan Mouse 0.12.0 dans un espace réseau isolé. Les sessions actives attendent une réponse aux sondes sous 750 ms. Voir [le guide](../docs/PARTAGE_ENTREES.md).
+
 `window_share.py` obtient une fenêtre unique via le portail ScreenCast du poste source. Le client GTK affiché par Waypipe consomme la vidéo PipeWire de ce portail. Le choix est local à chaque partage, sans restauration automatique ni autorisation d’entrée. Une demande explicite `window_request=only` exige la capacité distante `window.share`. La préférence `prefer` autorise un lancement normal si aucune fenêtre n’est reconnue. Un ticket de partage ne passe pas par la commande de lancement Steam. La cible isolée utilise le type application pour ne jamais obtenir les droits de capture de souris d’un jeu.
 
 `display_link.view_command` choisit la fiche RDP du poste demandé. Le mode remmina-target du compagnon ouvre la fiche sans connexion si les déclarations de source divergent. Les modes CLI précédents et la commande de connexion inverse sont distincts.

@@ -30,6 +30,8 @@ def parser():
             p.add_argument(field)
         return p
 
+    command("input-peers")
+    command("input-share", "host", "side")
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
     command("extend-display", "host").add_argument("--sync-rdp", action="store_true")
     command("rdp-sync", "host").add_argument("action", choices=("allow", "deny"))
@@ -250,6 +252,16 @@ def main():
     a = parser().parse_args()
     from gi.repository import GLib
     try:
+        if a.cmd in ("input-peers", "input-share"):
+            from . import input_share
+            try:
+                if a.cmd == "input-peers":
+                    for peer, _ in input_share.incoming():
+                        print(peer)
+                    return 0
+                return input_share.run(a.host, a.side)
+            except (OSError, ValueError, TimeoutError):
+                return 1
         if a.cmd == "daemon":
             from .service import run as serve
             return serve()

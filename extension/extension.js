@@ -1,3 +1,4 @@
+import {InputShare} from './inputShare.js';
 import {IsolatedBounds} from './isolatedBounds.js';
 import {IsolatedScale} from './isolatedScale.js';
 import {IsolatedPointer} from './isolatedPointer.js';
@@ -245,6 +246,7 @@ export default class Computers extends Extension {
         const menu = this.button.menu;
         this.status = label(menu, _('Ordinateurs'));
         this.status.add_style_class_name('dd-heading');
+        this.inputShare = new InputShare(menu, panel, win => this.matchesGame(win));
         this.initImports(menu);
         this.shortcuts = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.shortcuts);
@@ -936,6 +938,8 @@ export default class Computers extends Extension {
                 sub.label.add_style_class_name('dd-machine');
                 this.list.addMenuItem(sub);
                 const menu = sub.menu;
+                if (route === 'lan')
+                    this.inputShare.addHost(menu, id);
                 const results = new ScrollSection(this.mode.state ? 0.30 : 0.46);
                 // PopupSubMenu estimates overflow before ListApps returns. Keep
                 // the outer controls reachable if several sections are expanded.
@@ -1228,6 +1232,8 @@ export default class Computers extends Extension {
     }
 
     disable() {
+        this.inputShare?.destroy();
+        this.inputShare = null;
         this.cancelGameRestore();
         this.isolatedScale?.destroy();
         this.isolatedScale = null;
