@@ -4,19 +4,22 @@ set -eu
 cd "$(dirname "$0")/.."
 vshell=vertical-workspaces@G-dH.github.com
 if [[ ${1-} != inside ]]; then
+    repair=0
     primary=false
     native=0
     isolate=0
     use_vs=0
     for arg in "$@"; do
         case "$arg" in
+            --repair) repair=1; use_vs=1 ;;
             --only-primary) primary=true ;;
             --native) native=1 ;;
             --isolate) isolate=1; use_vs=1 ;;
             --vshell) use_vs=1 ;;
-            *) echo 'Usage: tests/overview-lab.sh [--vshell] [--only-primary] [--native] [--isolate]' >&2; exit 2 ;;
+            *) echo 'Usage: tests/overview-lab.sh [--vshell] [--only-primary] [--native] [--isolate] [--repair]' >&2; exit 2 ;;
         esac
     done
+    if ((repair)); then primary=true; isolate=1; fi
     dir=$(mktemp -d /tmp/dd-overview.XXXXXXXX)
     trap 'rm -rf -- "$dir"' EXIT
     mkdir -m700 "$dir/run"
@@ -26,7 +29,7 @@ if [[ ${1-} != inside ]]; then
         [[ -d "$source_dir" ]] || { echo 'V-Shell unavailable' >&2; exit 77; }
         cp -r "$source_dir/." "$dir/.local/share/gnome-shell/extensions/$vshell"
     fi
-    env -i DD_OVERVIEW="$dir" DD_PRIMARY="$primary" DD_ISOLATE="$isolate" DD_NATIVE="$native" DD_VSHELL="$use_vs" HOME="$dir" \
+    env -i DD_REPAIR="$repair" DD_OVERVIEW="$dir" DD_PRIMARY="$primary" DD_ISOLATE="$isolate" DD_NATIVE="$native" DD_VSHELL="$use_vs" HOME="$dir" \
         XDG_RUNTIME_DIR="$dir/run" PATH=/usr/bin:/bin LANG=C.UTF-8 GIO_USE_VFS=local \
         GSETTINGS_BACKEND=keyfile LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1 GTK_A11Y=none GSK_RENDERER=cairo \
         timeout -k 5s 40s dbus-run-session -- bash tests/overview-lab.sh inside
@@ -37,8 +40,9 @@ fi
 ext="$HOME/.local/share/gnome-shell/extensions/overview-lab@example.org"
 mkdir "$ext"
 echo '{"uuid":"overview-lab@example.org","name":"Overview lab","description":"Test","shell-version":["51"]}' >"$ext/metadata.json"
+cp extension/*.js "$ext/"
+echo 'export {workspaceActions};' >>"$ext/screens.js"
 cp tests/overview-lab.js "$ext/extension.js"
-cp extension/corner.js "$ext/corner.js"
 gsettings set org.gnome.mutter dynamic-workspaces false
 gsettings set org.gnome.desktop.wm.preferences num-workspaces 2
 gsettings set org.gnome.mutter workspaces-only-on-primary "$DD_PRIMARY"

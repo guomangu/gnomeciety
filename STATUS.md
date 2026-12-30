@@ -1,4 +1,53 @@
-# État de la recette · 0.12.37
+# État de la recette · 0.12.38
+
+## Processeur et démarrage du 30 décembre 2026
+
+Dell, huit processeurs logiques. Ordinateurs 0.12.37 chargé dans Shell, Mutter Fedora 51.2-1.fc45. Après redémarrage le client EIS s’est déconnecté à 16 h 02 min 07 s. La sortie Meta-0 a été ajoutée deux secondes plus tard et retirée à 16 h 15 min 47 s. Cette chronologie est compatible avec la suspension de Lan Mouse pour le bureau étendu. Elle ne démontre ni un refus du portail ni l’état de l’Acer à la première tentative de passage. Trois assertions de position dans la pile des fenêtres à 16 h 12 min 43 s restent distinctes des assertions de zone de travail du précédent banc.
+
+Charge globale lue dans /proc/stat et répartie par différences de cpu.stat des groupes systemd, rapportées à la capacité des huit processeurs. Le premier échantillonnage compte 300 intervalles d’environ une seconde. Il inclut dans le total le temps d’attente des E/S. Le second le déduit. Les résultats sont arrondis.
+
+| Intervalle ou instant local | Total | Mesures associées |
+| --- | --- | --- |
+| 16 h 10 min 53 s à 16 h 15 min 53 s | 52,1 % en moyenne | Groupe ChatGPT, compilation et essais 32,1 %, Mission Center 7,11 %, Shell 2,43 %, bureau distant 0,99 %, compagnon 0,02 % |
+| 16 h 13 min 48 s | 88,1 % | Groupe ChatGPT et travaux 57,24 %, Mission Center 12,18 %, Shell 2,46 %, bureau distant 1,97 %, compagnon 0 % |
+| Retrait de Meta-0 | 53,3 % | Shell passe à 15,21 % pendant une seconde, puis redescend |
+| 16 h 17 min 41 s à 16 h 18 min 10 s | 9,27 % en moyenne | Après fin de compilation, sans banc graphique ni écran étendu |
+| 16 h 18 min 12 s | 80,9 % | Deux groupes Chrome Flatpak démarrés à 16 h 18 min 10 s consomment ensemble 52,8 %, Mission Center 8 %, Shell 4 % |
+| 16 h 18 min 41 s | 89,2 % | Paramètres GNOME 48,6 %, Mission Center 8,9 %, Shell 8,4 %, groupe ChatGPT 8,4 % |
+
+La liste des processus systemd confirme que ChatGPT, les outils Codex, cargo et rustc partageaient un groupe. Impossible de leur attribuer individuellement les 57,24 %. Les lancements d’applications, les bancs en rendu logiciel et la compilation contribuent aux fluctuations. Pas de charge soutenue à 99 % imputable à l’extension dans ces relevés. La saturation exacte décrite par l’utilisateur reste non mesurée. Derniers contrôles de livraison limités à un cœur par affinité et à basse priorité. Aucun processus de l’utilisateur arrêté ou bridé.
+
+## Passage des entrées et grille
+
+Le moteur [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/blob/v0.12.0/input-capture/src/libei.rs) proposait aussi les jonctions internes des écrans et ne vérifiait pas les identifiants refusés par [InputCapture](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.InputCapture.html). Le correctif calcule les segments extérieurs en pixels logiques, élimine les refus, exige un segment accepté par direction, écoute l’activation avant la requête et débloque les tâches en cas d’échec. Un pair autorisé peut être encore en attente du pointeur. La confirmation provient maintenant de DeviceEntered, avec compatibilité des anciens pairs. Les refus et arrêts volontaires ne sont pas rejoués. Voir [le parcours](docs/PARTAGE_ENTREES.md).
+
+Les deux processus utilisant le nouveau moteur ont signalé ENTERED, y compris après démarrage différé et réveil simulés. Arrêt sur liaison muette en 0,765 s. Portails physiques et véritable réseau Dell–Acer à vérifier. Les réglages d’autorisation ne remplacent pas un test du bord extérieur.
+
+La carte LAN restait superposée à la grille. Le conteneur se masque désormais pendant les transitions, la recherche et la grille. Sur deux sorties privées, V-Shell 125 et cartes activées, les clics sur les points 2, 1 puis 3 ont donné les positions horizontales 1 280, 0 et 2 560. Le témoin sans cartes a également réussi. Cela valide le parcours corrigé sans démontrer que les cartes bloquaient chaque clic sur le Dell.
+
+## ChatGPT et Codex sur le moniteur principal
+
+Le client 26.1218.102019 observé sur le Dell utilisait XWayland, sur le premier bureau du principal DP-6 à 100 %. Au retrait du virtuel, l’écran intégré est passé de 3 840 × 2 400 à 250 % à 1 440 × 900 à 100 %. La taille globale X11 a changé de facteur 3 à 1, sans déplacement nécessaire du client.
+
+Reproduction avec profil vide hors ligne, Shell privé GNOME 51, deux sorties puis une troisième via PipeWire, V-Shell 125, O-Tiling 32, Dash to Panel 74 et Blur my Shell 81. L’ajout seul conserve l’image. Deux essais XWayland reproduisent le contenu réduit en haut à gauche et les zones noires à 250 % sur le secondaire. Le cadre reste à 1 888 × 1 000. Dans la même zone normalisée du cadre, le nombre de pixels de contour passe de 2 757 à 843 et reste à 843 après retrait tant que l’échelle reste élevée. Modifier le cadre d’un pixel laisse le contenu miniature. Sans les extensions supplémentaires le premier essai ne reproduisait pas le défaut. La contribution de chaque extension et l’ombre débordant physiquement sur d’autres écrans restent à isoler.
+
+Avec le lanceur Wayland natif, après chargement, mêmes contours centrés et 2 757 pixels à chaque étape. Il faut quitter entièrement le processus précédent pour changer de moteur graphique. Voir [le lanceur](docs/ASSISTANT.md#codex-sur-un-bureau-à-échelles-différentes). La protection du cadre ne traite que les vraies variations de géométrie. Elle ne peut pas réparer une image incorrecte à l’intérieur d’un cadre stable.
+
+## Vue d’ensemble sur écran secondaire
+
+Références consultées le 30 décembre 2026, [réglages GNOME](https://help.gnome.org/gnome-help/multitasking-workspace-behavior.html) et [V-Shell](https://github.com/G-dH/vertical-workspaces). Contrôle du code installé de V-Shell 125 dans lib/windowManager.js, lib/workspacesView.js et lib/workspaceThumbnail.js. Le Dell utilise les bureaux dynamiques. Pour comparer les mêmes identités, le banc privé fixe deux bureaux et place une fenêtre GTK par couple écran et bureau. Le pointeur est sur le secondaire. Le coin GNOME était désactivé sur le Dell, le défaut se reproduit aussi en ouvrant directement la vue native.
+
+| Configuration | Résultat de la demande du bureau 2 |
+| --- | --- |
+| Principal uniquement et V-Shell isolé, comme sur le Dell | Les deux fenêtres secondaires sont communes, sans miniatures distinctes. Le bureau 1 reste actif. |
+| Tous les écrans et V-Shell isolé | Les deux fenêtres secondaires échangent leur bureau. Le bureau 1 reste actif. |
+| Tous les écrans et changement global | Le bureau 2 devient actif. Les vues et miniatures correspondent à Mutter et les quatre fenêtres conservent leurs affectations. |
+
+Le banc `bash tests/overview-lab.sh --repair` exerce les commandes du menu sur les réglages privés avant de créer les fenêtres. La désactivation du survol sans étiquette évite le chemin V-Shell 125 qui appelle ease sur une étiquette inexistante. Cette erreur est indépendante du mode de bascule. Le coin annule une ouverture différée lors d’une transition. Les cartes des pairs mis à jour excluent les fenêtres communes du décompte. Les anciennes versions peuvent encore les compter. Aucune réécriture automatique des préférences lors de la connexion d’un moniteur.
+
+## Contrôles de livraison
+
+530 tests Python, 10 tests Rust et 9 contrôles supplémentaires réussis. Extraction du RPM, commandes, session simulée, empreinte et simulation de mise à jour validées. RPM privé non signé, non installé. Reste à examiner le comportement sur la topologie physique après mise à jour, notamment les bureaux dynamiques et la reprise des entrées sur les deux postes.
 
 ## Fermeture du moniteur virtuel · 30 décembre 2026
 

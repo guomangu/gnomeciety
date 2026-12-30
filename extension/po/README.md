@@ -12,4 +12,6 @@ Le catalogue propose « Normal · Waypipe » et « Compatibilité accrue · plei
 
 Les indications de capture distinguent le mode isolé (clic et Windows/Super) du mode direct (Super + Maj + F11). Inclure aussi les alertes de capture et la commande de retour au moniteur principal. Le titre technique utilisé pour confirmer le verrou KWin ne fait pas partie du catalogue.
 
+Contrôler les actions de bascule globale et les mentions V-Shell ainsi que le compte des fenêtres propres à chaque bureau.
+
 Après une généralisation des libellés, retirer les traductions obsolètes avec `msgattrib --no-obsolete` sur le catalogue fusionné. Contrôler également les noms de postes et d’applications propres à la recette.

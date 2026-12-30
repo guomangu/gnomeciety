@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
+import {workspaceActions} from './screens.js';
 import {Corner} from './corner.js';
 
 const home = GLib.get_home_dir();
@@ -46,7 +47,12 @@ export default class OverviewLab extends Extension {
         await this.sleep(180);
         this.mouse.notify_absolute_motion(now(), x, y);
         await this.sleep(150);
-        const [px, py] = global.get_pointer();
+        let [px, py] = global.get_pointer();
+        if (Math.abs(px - x) > 2 || Math.abs(py - y) > 2) {
+            this.mouse.notify_absolute_motion(now(), x, y);
+            await this.sleep(350);
+            [px, py] = global.get_pointer();
+        }
         check(Math.abs(px - x) <= 2 && Math.abs(py - y) <= 2, 'pointer missed target');
         return global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, px, py);
     }
@@ -147,6 +153,20 @@ GLib.MainLoop().run()`;
             const vs = Main.extensionManager.lookup('vertical-workspaces@G-dH.github.com');
             check(vs?.state === ExtensionState.ACTIVE && vs.metadata.version === 125, 'V-Shell 125 required');
         }
+        if (GLib.getenv('DD_REPAIR') === '1') {
+            const mutter = new Gio.Settings({schema_id: 'org.gnome.mutter'});
+            const vs = Extension.lookupByUUID('vertical-workspaces@G-dH.github.com').getSettings();
+            const actions = [];
+            workspaceActions({addAction: (_, run) => actions.push(run), addMenuItem: item => item.destroy()}, mutter);
+            check(actions.length === 3 && vs.get_int('ws-switcher-mode') === 1, 'unexpected menu');
+            for (const action of actions) {
+                action();
+                await this.sleep(600);
+            }
+            check(!Meta.prefs_get_workspaces_only_on_primary() && vs.get_int('ws-switcher-mode') === 0 &&
+                !vs.get_boolean('show-wst-labels-on-hover'), 'settings not applied');
+            this.primaryOnly = false;
+        }
         this.secondary = Main.layoutManager.monitors.find(m => m.index !== Main.layoutManager.primaryIndex);
         const {index, x, y} = this.secondary;
         this.windows = [];
@@ -188,7 +208,7 @@ GLib.MainLoop().run()`;
         Main.wm.actionMoveWorkspace(manager.get_workspace_by_index(target));
         await this.sleep(1400);
         const after = this.snapshot('switched');
-        const isolated = GLib.getenv('DD_ISOLATE') === '1';
+        const isolated = GLib.getenv('DD_ISOLATE') === '1' && GLib.getenv('DD_REPAIR') !== '1';
         check(after.active === (isolated ? before.active : target), 'unexpected active workspace');
         for (const [i, w] of after.windows.entries()) {
             const original = before.windows[i];

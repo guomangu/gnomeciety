@@ -1,5 +1,7 @@
 # Validation hors ligne
 
+`bash tests/overview-lab.sh --repair` vérifie les actions du menu avec une copie de V-Shell 125, deux moniteurs et quatre fenêtres GTK dans un Shell privé GNOME 51. Comparer avec `--native --isolate --only-primary` puis `--native --isolate` pour reproduire le changement bloqué et la permutation des fenêtres. `--vshell` vérifie le mode global. Sans V-Shell, utiliser `--native` ou `--only-primary`. Un succès en mode isolé confirme la reproduction du comportement attendu dans ce mode.
+
 `test_codex_display.py` vérifie la stabilisation de la fenêtre et le nettoyage en GJS. `bash tests/grid-lab.sh --vshell` teste le clic sur les pages 2, 1 et 3 sur deux sorties privées. Ajouter --no-cards pour le témoin ou omettre --vshell pour le Shell standard. Le banc emploie des lanceurs inertes et une copie facultative de V-Shell. Sous charge, lancer un seul banc à la fois.
 
 Pour le correctif Lan Mouse appliqué sur les sources 0.12.0, compiler depuis leur racine `rustc --edition 2021 --test input-capture/src/outer_edges.rs -o target/test-edge`, puis exécuter `target/test-edge`. Les tests de barrières ne simulent pas l’autorisation interactive de GNOME.

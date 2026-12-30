@@ -52,6 +52,8 @@ Un espace de travail GNOME et un moniteur sont deux objets distincts. Dans une m
 
 La première version représente les bureaux distants par des cartes dans un menu dédié, accessibles aussi par la recherche. Option ultérieure : associer chaque carte à un espace local réservé. En entrant dans cet espace, activer la cible et y déplacer l’unique client distant identifié avec certitude. Aucune fausse miniature en direct. Préférer une icône et le nombre de fenêtres. Afficher la date de toute dernière image autorisée. Si des bureaux indépendants simultanés sont exigés, étudier des sessions séparées avec leurs propres applications. Ne pas les présenter comme la session existante.
 
+Depuis chaque écran, comparer les aperçus et miniatures aux fenêtres effectivement affectées par Mutter. Ouvrir la vue ne doit pas déplacer de fenêtre. Distinguer les fenêtres communes des fenêtres propres au bureau et rendre le basculement global accessible sans écraser les choix locaux au démarrage.
+
 ## 4. Briques à réutiliser
 
 | Besoin | Premier choix | Rôle, dépendance et repli |

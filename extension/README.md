@@ -122,6 +122,8 @@ et les applications détectées sans lancer de fenêtre. Une invitation
 Waypipe autorise un accès shell complet au compte de l’hôte. Ne l’accepter
 que si cet accès est voulu.
 
+`screens.js` propose les choix de bureaux de Mutter et les corrections V-Shell au clic, avec relecture de la valeur et contrôle des clés verrouillées. `corner.js` annule le délai en cas de transition native. `bridge.js` compte les fenêtres propres au bureau. Comparer aux affectations Meta avec `bash tests/overview-lab.sh --repair`.
+
 `activities.js` réserve les cartes LAN au sélecteur de fenêtres. La grille, la recherche et les transitions masquent le conteneur réactif. Tester les points de pagination via `bash tests/grid-lab.sh --vshell` depuis la racine. Vérifier le focus, le défilement et la fermeture avant confirmation. `displays.js` lit la disposition Mutter à l’ouverture de la page et à chaque changement de moniteur. GNOME conserve le placement et sa confirmation. `errors.js` partage les explications entre le panneau, les préférences et la recherche.
 
 `ScrollSection` borne la hauteur des listes chargées après ouverture et suit le focus des lignes. Tester la molette et les deux sens de pagination selon [la recette UX](../docs/AUDIT_UX.md). Dans `machines.js`, les profils occupent l’accueil. Identité et version disposent de leur page et les données de transport sont sous Diagnostic avancé.
