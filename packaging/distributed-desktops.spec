@@ -1,7 +1,7 @@
 # Keep the locally built stripped ELF byte-identical to its published SHA-256.
 %global __brp_strip_comment_note %{nil}
 Name: distributed-desktops
-Version: 0.12.32
+Version: 0.12.33
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
@@ -21,6 +21,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.33-1
+- Add private KWin pointer lock control and opt-in capture for isolated Steam.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.32-1
 - Reconnect input after remote suspension or reboot and require Remmina with RDP support.
 

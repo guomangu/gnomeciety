@@ -1,4 +1,12 @@
-# État de la recette · 0.12.32
+# État de la recette · 0.12.33
+
+Le 30 décembre 2026, 484 tests Python, 10 Rust, 9 contrôles d’emballage et make package check-session réussis sur main. Le [banc KWin](tests/kwin/README.md) obtient dix déplacements relatifs 5 × 3 dans SDL via Waypipe et Xwayland Satellite. Le banc pointer-lab.py vérifie le remplacement d’une sous-surface et deux libérations avec Super. Le Dell utilise encore 0.12.32. Acer joignable avec raccourci détecté. Rotation, vitesse et recapture à valider en partie. RPM privé non signé, empreinte, extraction et dépendances contrôlées sur copie RPM sans installation ni contrôle de place par RPM.
+
+## Incident EIS
+
+À 06 h 29 min 29, RDP ajoute Meta-0. À 06 h 29 min 30, Mutter signale une reprise avant DEVICE_READY puis libeis 1.6.0 interrompt GNOME Shell par assertion dans eis_seat_destroy. La pile du processus 27374 confirme meta_eis_source_dispatch. Aucun élément ne prouve quel client a déclenché cette séquence. L’arrêt antérieur de KWin concernait le banc sans GPU. Éviter les essais RDP sur la session de travail. La commande extend-display de 0.12.33 suspend les tentatives si le journal accessible du démarrage courant contient cette assertion. Un redémarrage réinitialise la protection sans garantir de correction.
+
+## Contrôles antérieurs
 
 La 0.12.32 rétablit le partage après une perte SSH ou un signal de veille distant. Deux moteurs Lan Mouse isolés ont retrouvé le pointeur avec le même émetteur après une rupture du transport, puis dans un scénario de veille suivi d’un verrouillage et d’un déverrouillage. L’arrêt volontaire du récepteur a terminé le partage. SSH, alimentation et périphériques simulés. Vérifier une vraie veille et un redémarrage sur [les deux postes](docs/PARTAGE_ENTREES.md).
 

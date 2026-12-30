@@ -31,6 +31,9 @@ check-session: build
 	python3 packaging/session.py
 
 package: check
+	python3 packaging/build_pointer.py
+	install -Dm755 build/kwin/kwin/plugins/ddpointer.so build/usr/libexec/distributed-desktops/private-qt/kwin/plugins/ddpointer.so
+	install -Dm644 -t build/usr/share/doc/distributed-desktops/pointer native/ddpointer.cpp native/ddpointer.json packaging/build_pointer.py build/kwin/wayland_backend.h
 	mkdir -p dist
 	python3 packaging/publication.py build/$(ZIP)
 	python3 packaging/lan_mouse.py "$(LAN_MOUSE_DIR)"

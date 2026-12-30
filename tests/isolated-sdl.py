@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dd import backend
 
 
-def probe():
+def probe(*, native=False):
     sdl = c.CDLL("libSDL2-2.0.so.0")
     sdl.SDL_GetError.restype = c.c_char_p
     sdl.SDL_CreateWindow.restype = sdl.SDL_GetWindowSurface.restype = c.c_void_p
@@ -30,7 +30,7 @@ def probe():
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             while sdl.SDL_PollEvent(event):
-                if event[0] == 0x400 and event[7:9] == [50, 30]:
+                if event[0] == 0x400 and event[7:9] == ([5, 3] if native else [50, 30]):
                     moves += 1
                 if event[0] == 0x401:
                     clicks += 1
@@ -43,7 +43,9 @@ def probe():
             sdl.SDL_UpdateWindowSurface(window)
             time.sleep(.015)
         print("SDL", sizes, clicks, moves, flush=True)
-        if (sizes == [(1280, 720), (768, 1024), (1280, 720)] and clicks >= 2 and moves >= 6):
+        if native and moves >= 4:
+            print("NATIVE PASS", moves, flush=True)
+        elif (sizes == [(1280, 720), (768, 1024), (1280, 720)] and clicks >= 2 and moves >= 6):
             print("LAB PASS", sizes, clicks, moves, flush=True)
     finally:
         sdl.SDL_Quit()
@@ -55,4 +57,4 @@ if __name__ == "__main__":
     with backend._game_geometry(os.environ.copy()) as initial:
         if initial != (1280, 720):
             raise RuntimeError(f"Unexpected initial mode {initial}")
-        probe()
+        probe(native=sys.argv[1:] == ["--native"])

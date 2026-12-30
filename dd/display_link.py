@@ -20,6 +20,18 @@ def address(raw):
     return str(ip)
 
 
+def eis_crashed():
+    """A previous fatal GNOME seat teardown makes a new virtual output unsafe."""
+    try:
+        result = subprocess.run(
+            ["/usr/bin/journalctl", "--user", "-b", "_COMM=gnome-shell", "--no-pager",
+             "-o", "cat", "-n", "1", "--grep=eis_seat_destroy.*device list not empty"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2)
+        return b"eis_seat_destroy" in result.stdout and b"device list not empty" in result.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def request(host, sync=False):
     from . import backend
     response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)), sync_rdp=sync)

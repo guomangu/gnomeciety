@@ -60,10 +60,13 @@ def extension(root):
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
     require(not (folder / "gameFullscreen.js").exists(), "Ancien découpage du jeu encore présent.")
-    for name in ("game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_power.py", "input_profiles.py", "input_layout.py"):
+    for name in ("native_pointer.py", "game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_power.py", "input_profiles.py", "input_layout.py"):
         helper = root / "usr/libexec" / NAME / "dd" / name
         require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
                 f"Module du compagnon absent ou invalide ({name}).")
+    plugin = root / "usr/libexec" / NAME / "private-qt/kwin/plugins/ddpointer.so"
+    require(plugin.is_file() and not plugin.is_symlink() and plugin.read_bytes()[:4] == b"\x7fELF",
+            "Module natif de capture absent du RPM.")
     bridge = (folder / "bridge.js").read_text(encoding="utf-8")
     require(f"const RUNTIME_VERSION = '{VERSION}';" in bridge.splitlines(),
             f"Le pont GNOME ne correspond pas à la version {VERSION}.")

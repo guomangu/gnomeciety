@@ -12,6 +12,22 @@ from dd import core, backend, display_link as link
 class Display(unittest.TestCase):
     q = dict(v=1, op="display.connect", id="one")
 
+    def test_eis_abort_is_distinct_from_normal_disconnect(self):
+        with patch("dd.display_link.subprocess.run") as run:
+            run.return_value.stdout = b"EIS: Client error: socket disconnected"
+            self.assertFalse(link.eis_crashed())
+            run.return_value.stdout = b"gnome-shell: eis_seat_destroy: device list not empty"
+            self.assertTrue(link.eis_crashed())
+            run.side_effect = subprocess.TimeoutExpired("journalctl", 2)
+            self.assertFalse(link.eis_crashed())
+
+    def test_crash_guard_precedes_connection_and_password_sync(self):
+        from dd import cli
+        args = cli.parser().parse_args(["extend-display", "pc", "--sync-rdp"])
+        with patch.object(link, "eis_crashed", return_value=True), patch.object(link, "request") as send:
+            self.assertEqual(cli.run(args), {"state": "EIS_CRASH"})
+            send.assert_not_called()
+
     def test_no_network_target_in_request(self):
         with self.assertRaises(ValueError):
             core.validate(dict(self.q, address="10.0.0.1"))

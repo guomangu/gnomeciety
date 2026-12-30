@@ -25,3 +25,5 @@ transaction unique. Après une interruption, contrôler les deux fichiers.
 Une révocation ne ferme pas les sessions existantes.
 
 Le droit de lancement s’applique au catalogue graphique du compte distant. Les fichiers desktop et programmes installés sur ce compte doivent être de confiance. Une session D-Bus dédiée ne confine pas les binaires. La demande d’écran n’accepte ni URI ni commande. L’Acer détermine la cible par la source SSH privée et conserve un accord révocable par alias et adresse. Révoquer cet accord avant de réattribuer un alias ou une adresse. N’utiliser que des profils Remmina locaux de confiance.
+
+La capture native est limitée au KWin privé démarré pour le jeu ou pour une application explicitement autorisée. Le Shell et le compagnon contrôlent la session avant la commande. Le socket local vérifie les identités dans les deux sens. Le module ne transmet aucune frappe ni coordonnée au compagnon. Les marqueurs de diagnostic issus de stderr ne servent jamais à autoriser une action. Voir [le contrôle KWin](native/README.md).

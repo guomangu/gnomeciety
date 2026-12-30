@@ -128,7 +128,9 @@ export class DisplayLink {
                 return;
             if (inOverview && state === 'START_REQUESTED' && Main.overview.visible)
                 Main.overview.hide();
-            if (state === 'BUSY')
+            if (state === 'EIS_CRASH')
+                this.notify(_('GNOME a planté lors de la fermeture d’un périphérique virtuel. Extension d’écran suspendue pour ce démarrage. Vérifiez les mises à jour de Mutter et libei.'));
+            else if (state === 'BUSY')
                 this.notify(_('Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes.'));
             else if (state === 'WAITING')
                 this.notify(_('Sur l’autre poste, ouvrez Ordinateurs et choisissez Autoriser et connecter.'));

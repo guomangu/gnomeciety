@@ -1415,3 +1415,6 @@ msgstr "KWin did not confirm native pointer capture. Click in the game again."
 
 msgid "État de capture KWin inconnu. Vérifiez la version du compagnon."
 msgstr "KWin pointer capture status unknown. Check the companion version."
+
+msgid "GNOME a planté lors de la fermeture d’un périphérique virtuel. Extension d’écran suspendue pour ce démarrage. Vérifiez les mises à jour de Mutter et libei."
+msgstr "GNOME crashed while closing a virtual device. Display extension is suspended for this boot. Check for Mutter and libei updates."

@@ -13,6 +13,9 @@
 #include <unistd.h>
 #include <chrono>
 #include <cstring>
+#include <cstdio>
+#include <linux/input-event-codes.h>
+#include <QPointer>
 
 using Backend = KWin::Wayland::WaylandBackend;
 using Surface = KWayland::Client::Surface;
@@ -42,7 +45,12 @@ public:
     explicit InputRegions(Backend *b) : backend(b)
     {
         connect(&timer, &QTimer::timeout, this, &InputRegions::refresh);
+    }
+
+    void activate()
+    {
         timer.start(250);
+        refresh();
     }
 
     void refresh()
@@ -93,6 +101,22 @@ class Pointer final : public KWin::Plugin
     bool locked = false;
     bool requested = false;
     QMetaObject::Connection motion;
+    QPointer<KWin::InputDevice> keyboard;
+
+    void watchShortcut()
+    {
+        auto seat = backend->seat();
+        if (!seat || !seat->keyboardDevice() || keyboard == seat->keyboardDevice())
+            return;
+        keyboard = seat->keyboardDevice();
+        // KWin emits keyChanged after handling its own manual shortcut.
+        // Only mirror that toggle, never store or forward keyboard data.
+        connect(keyboard, &KWin::InputDevice::keyChanged, this,
+                [this](quint32 key, KWin::KeyboardKeyState state) {
+            if (key == KEY_RIGHTCTRL && state == KWin::KeyboardKeyState::Pressed)
+                requested = !requested;
+        });
+    }
 
     const char *setCapture(bool capture)
     {
@@ -100,7 +124,9 @@ class Pointer final : public KWin::Plugin
         if (!seat || !seat->pointerDevice() || backend->outputs().size() != 1 ||
             !backend->supportsPointerLock())
             return "error";
-        regions.refresh();
+        watchShortcut();
+        if (capture)
+            regions.activate();
         if (capture && locked)
             return "locked";
         if (!capture && !locked && !requested)
@@ -150,19 +176,21 @@ class Pointer final : public KWin::Plugin
 public:
     Pointer(Backend *b, pid_t pid) : backend(b), regions(b), owner(pid)
     {
+        watchShortcut();
         connect(b, &Backend::pointerLockChanged, this, [this](bool active) {
             locked = active;
             disconnect(motion);
             if (active) {
+                watchShortcut();
                 requested = true;
                 if (auto device = backend->seat()->relativePointerDevice()) {
                     motion = connect(device, &KWin::InputDevice::pointerMotion, this, [this] {
                         disconnect(motion);
-                        qInfo("DD_POINTER_RELATIVE");
+                        fputs("DD_POINTER_RELATIVE\n", stderr);
                     });
                 }
             }
-            qInfo("%s", active ? "DD_POINTER_LOCKED" : "DD_POINTER_FREE");
+            fputs(active ? "DD_POINTER_LOCKED\n" : "DD_POINTER_FREE\n", stderr);
         });
         sockaddr_un address{};
         address.sun_family = AF_UNIX;
@@ -173,7 +201,7 @@ public:
             return;
         auto notifier = new QSocketNotifier(fd, QSocketNotifier::Read, this);
         connect(notifier, &QSocketNotifier::activated, this, &Pointer::acceptRequest);
-        qInfo("DD_POINTER_READY");
+        fputs("DD_POINTER_READY\n", stderr);
     }
 
     ~Pointer() override

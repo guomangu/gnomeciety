@@ -45,3 +45,9 @@ La version 0.9.0 doit être installée des deux côtés pour tester le catalogue
 La 0.12.8 inclut les schémas de disposition, de consentement RDP et de jeu et leur lecteur côté compagnon. Pour valider le chemin installé, ouvrir le répertoire build/usr/libexec/distributed-desktops et exécuter `GSETTINGS_BACKEND=memory python3 -c 'from dd.game import preferences; print(preferences())'`. Le réglage initial est (60, True).
 
 La vérification du RPM et de l’installation contrôle les modules de placement et la version du pont. Pour vérifier le code en mémoire après reconnexion, utiliser `distributed-desktops doctor --bridge`.
+
+## Module KWin du RPM privé
+
+Préparer gcc-c++, kwin-devel 6.8.4, kwayland-devel, qt6-qtbase-devel, qt6-qtdeclarative-devel, kf6-kconfig-devel, libepoxy-devel, libglvnd-devel, libxcb-devel et wayland-devel sur Fedora 45 x86_64. Lancer une fois `python3 packaging/build_pointer.py --fetch` pour obtenir et vérifier par SHA-256 l’en-tête privé KDE. Le répertoire généré build/kwin reste exclu de Git. DD_KWIN_SDK permet de choisir un préfixe de développement alternatif.
+
+`make package` recompile ensuite hors ligne le [module privé](../native/README.md). Le RPM embarque les sources et dépend des bibliothèques de KWin, KWayland et Qt. Le ZIP GNOME ne contient pas le module. L’installation utilisateur sans RPM emploie le repli clavier. Valider avec le [banc KWin](../tests/kwin/README.md).
