@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T16:31:48+01:00_
+_Dernière mise à jour : 2026-12-30T17:06:33+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -30,3 +30,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Banc supervisé validé, CPU mesuré, contenu ChatGPT réduit et noir reproduit en XWayland et stable en Wayland. Reprendre la vérification physique sans interruption des utilisateurs après installation des deux RPM Ordinateurs identiques et réouverture native de ChatGPT.
 - [-] **Fiabiliser la vue d’ensemble ouverte depuis les écrans secondaires** (`BLOCKED` — 2026-12-30T16:31:48+01:00)
   - Défaut reproduit avec V-Shell isolé et bureaux sur le principal. Commandes de synchronisation et survol testées en Shell privé, quatre fenêtres inchangées et miniatures exactes. Le RPM 0.12.38 reste non installé. Reprendre sur Dell et Acer en bureaux dynamiques après mise à jour et choix explicite du basculement global.
+- [ ] **Reconnexion après redémarrage du seul poste distant** (`IN_PROGRESS` — 2026-12-30T17:06:33+01:00)
+  - Maintenir le poste source ouvert et rétablir le partage des entrées ou l’écran étendu au retour du pair autorisé.
