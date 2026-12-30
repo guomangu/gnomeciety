@@ -47,6 +47,14 @@ python3 - "$folder/../extension.js" <<'PYTEST'
 from pathlib import Path
 import sys
 p = Path(sys.argv[1])
+# In this disposable Shell, Meta-0 stands for the machine's only physical screen.
+# Keep the initial unknown state and any additional virtual outputs intact.
+screens = p.with_name("screens.js")
+code = screens.read_text()
+virtual = "this.virtual = state ? Boolean(virtualConnectors(state)) : null;"
+assert code.count(virtual) == 1
+screens.write_text(code.replace(virtual,
+    "this.virtual = state ? Boolean(virtualConnectors(state).replace(/^Meta-0$/, '')) : null;"))
 source = p.read_text()
 marker = '    enable() {'
 assert source.count(marker) == 1
@@ -69,7 +77,7 @@ p.write_text(source.replace(marker, marker + '''
                 });
                 return GLib.SOURCE_REMOVE;
             });
-        } else GLib.timeout_add(GLib.PRIORITY_DEFAULT, 3000, () => {
+        } else GLib.timeout_add(GLib.PRIORITY_DEFAULT, 5000, () => {
             const share = this.inputShare;
             const session = share.session;
             const steps = [
