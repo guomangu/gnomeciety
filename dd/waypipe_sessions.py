@@ -1,5 +1,6 @@
 """Process-local registry. Only the launcher may attach a new Waypipe session."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 import os
 import signal
 import subprocess
@@ -17,6 +18,28 @@ _STEAM_IDS = _GAME_IDS | {"steam.desktop", "com.valvesoftware.steam.desktop"}
 _lock = threading.Lock()
 _slots = {}
 _GRACE = 0.4
+_observer = ContextVar("waypipe_observer", default=None)
+
+
+@contextmanager
+def observing(observer):
+    """Scope callbacks to a single launch, including its asyncio SSH exchange."""
+    token = _observer.set(observer)
+    try:
+        yield
+    finally:
+        _observer.reset(token)
+
+
+def restoring():
+    observer = _observer.get()
+    return observer is not None and observer.automatic
+
+
+def active_apps():
+    with _lock:
+        return {(slot.host, slot.app) for slot in _slots.values()}
+
 
 
 def _steam(app):
@@ -33,6 +56,7 @@ class _Slot:
         self.compositor = None
         self.deadline = None
         self.stop_requested = False
+        self.observer = _observer.get()
 
     def attach(self, child, *, isolated=False):
         with _lock:
@@ -143,6 +167,10 @@ def reserve(host, app, restart=False):
     slot.starting = True
     slot.restart = restart
     with _lock:
+        if any(s.host == host and s.app == app and
+               (restoring() or (s.starting and s.observer and s.observer.automatic))
+               for s in _slots.values()):
+            raise ValueError("BUSY")
         if _steam(app) and any(s.host == host and _steam(s.app) and (not restart or s.starting)
                                for s in _slots.values()):
             raise ValueError("APP_ALREADY_RUNNING")

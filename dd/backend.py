@@ -79,6 +79,18 @@ _BRIDGE_ERRORS = {
 }
 
 
+def session_ready():
+    """Require the currently running Shell extension. Never activate it."""
+    try:
+        ready, = _session_bus().call_sync(
+            'org.gnome.Shell', '/org/example/DistributedDesktops1/Bridge',
+            'org.example.DistributedDesktops1.Bridge1', 'SessionReady', None,
+            GLib.VariantType.new('(b)'), Gio.DBusCallFlags.NO_AUTO_START, 1000, None).unpack()
+        return ready is True
+    except (GLib.Error, ValueError, OSError):
+        return False
+
+
 def _bridge(q):
     activating = q['op'] == 'workspace.activate'
     bus = _session_bus()
@@ -152,6 +164,8 @@ def _dispatch(q, sync=None):
         if op == 'workspace.activate':
             return _bridge(q)
         if op == 'app.prepare':
+            if q.get('restore_session') is True and not session_ready():
+                raise ValueError('SESSION_LOCKED')
             if q.get('window_request'):
                 from . import window_share
                 app = q['app']
@@ -209,6 +223,7 @@ def peer():
             if isinstance(q, dict) and q.get('op') == 'display.connect':
                 sync = q.pop('rdp', None)  # Never include in the idempotency database.
             probe = isinstance(q, dict) and q.get('op') == 'hello' and q.pop('rdp_probe', False) is True
+            restore = isinstance(q, dict) and q.get('op') == 'hello' and q.pop('restore_probe', False) is True
             core.validate(q)
             rid = q['id']
             if probe:
@@ -216,6 +231,8 @@ def peer():
                 result = rdp_sync.prepare()
             else:
                 result = _dispatch(q, sync) if sync is not None else _dispatch(q)
+                if restore and 'app.prepare' in result.get('capabilities', ()):
+                    result['restore_ready'] = session_ready()
             out = _line(dict(v=1, id=rid, ok=True, **result))
         except (ValueError, TypeError, KeyError, RecursionError, OSError) as e:
             code = str(e) if re.fullmatch('[A-Z_]{2,48}', str(e)) else 'INVALID_MESSAGE'
@@ -318,6 +335,10 @@ async def _exchange(args, q, sync=None):
             hello = {'v': 1, 'id': secrets.token_hex(8), 'op': 'hello'}
             if sync:
                 hello['rdp_probe'] = True
+            if q['op'] == 'app.prepare':
+                from . import waypipe_sessions
+                if waypipe_sessions.restoring():
+                    hello['restore_probe'] = True
             for request in [hello, q]:
                 if sync and request is q:
                     from . import rdp_sync
@@ -331,6 +352,9 @@ async def _exchange(args, q, sync=None):
                 if len(raw) > LIMIT or not raw.endswith(b'\n'):
                     raise ValueError('INVALID_MESSAGE')
                 reply = json.loads(raw.decode('utf8'))
+                if (request.get('restore_probe') and isinstance(reply, dict)
+                        and reply.get('error') == 'INVALID_MESSAGE'):
+                    raise ValueError('PEER_UPGRADE_REQUIRED')
                 if not isinstance(reply, dict) or reply.get('id') != request['id'] or reply.get('v') != 1:
                     raise ValueError('INVALID_MESSAGE')
                 if reply.get('ok') is not True:
@@ -343,6 +367,11 @@ async def _exchange(args, q, sync=None):
                         raise ValueError('INVALID_MESSAGE')
                     if q['op'] == 'app.prepare' and 'app.prepare' not in caps:
                         raise ValueError('WAYPIPE_INVITATION_REQUIRED')
+                    if request.get('restore_probe'):
+                        if 'restore_ready' not in reply:
+                            raise ValueError('PEER_UPGRADE_REQUIRED')
+                        if reply['restore_ready'] is not True:
+                            raise ValueError('SESSION_LOCKED')
                     if q.get('window_request') == 'only' and 'window.share' not in caps:
                         raise ValueError('PEER_UPGRADE_REQUIRED')
                     if q['op'] == 'display.connect' and 'display.connect' not in caps:
@@ -387,15 +416,22 @@ def _start_waypipe(args, *, slot=None, isolated=False):
     wait = slot.wait if slot is not None else child.wait
     reason = None
     initial = 'WAYPIPE_START_FAILED'
+    observer = getattr(slot, 'observer', None)
+    connection_lost = False
 
     def drain():
-        nonlocal reason, initial
+        nonlocal reason, initial, connection_lost
         tail = b''
         with child.stderr as stream:
             while data := stream.read(8192 - len(tail)):
                 if not isinstance(data, bytes):
                     break
                 block = tail + data
+                # Nested KWin may return zero even when its SSH child was lost.
+                if any(marker in block for marker in (
+                        b'closed by remote host', b'Connection reset by peer',
+                        b'Broken pipe', b'Timeout, server ', b'Connection timed out')):
+                    connection_lost = True
                 if isolated:
                     for marker in (b'DD_POINTER_READY', b'DD_POINTER_LOCKED',
                                    b'DD_POINTER_FREE', b'DD_POINTER_RELATIVE'):
@@ -403,7 +439,7 @@ def _start_waypipe(args, *, slot=None, isolated=False):
                         if marker in block[max(0, len(tail) - len(marker) + 1):]:
                             print(marker.decode('ascii'), file=sys.stderr, flush=True)
                 tail = block[-64:]
-                for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
+                for error in ('SESSION_LOCKED', 'STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
                               'APP_ALREADY_RUNNING', 'GAME_ALREADY_RUNNING', 'GAME_CONFIG_INVALID', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
                               'SHARE_CANCELLED', 'SHARE_UNAVAILABLE', 'CAPTURE_LOOP',
                               'STEAM_MISSING', 'PROFILE_CHANGED'):
@@ -439,18 +475,35 @@ def _start_waypipe(args, *, slot=None, isolated=False):
             raise ValueError('WAYPIPE_START_FAILED') from None
 
     def watch_exit():
-        if wait() and getattr(slot, 'stop_requested', False) is not True:
-            reader.join(timeout=0.2)
+        status = wait()
+        reader.join(timeout=0.2)
+        stopped = getattr(slot, 'stop_requested', False) is True
+        if observer:
+            observer.exited(stopped, bool(status) or connection_lost)
+        if status and not stopped:
             print('Waypipe late failure:', reason or 'WAYPIPE_START_FAILED', file=sys.stderr, flush=True)
 
     try:
         result = wait(timeout=22 if getattr(slot, 'restart', False) else 3)
     except sp.TimeoutExpired:
+        if observer:
+            observer.started(child.pid)
         threading.Thread(target=watch_exit, daemon=True).start()
         return
-    if result:
+    if result or observer:
         reader.join(timeout=0.2)
-        raise ValueError(reason or initial)
+        if observer and observer.automatic:
+            if slot.stop_requested:
+                observer.exited(True, False)
+                return
+            if reason:
+                raise ValueError(reason)
+            if connection_lost:
+                raise ValueError('HOST_OFFLINE')
+            if not result:
+                observer.exited(False, False)
+        if result:
+            raise ValueError(reason or initial)
 
 
 def _start(args, *, slot=None):
@@ -544,11 +597,16 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
         if op == 'view.open':
             return {'ok': True, 'viewId': 'sim-' + request['id'], 'simulated': True}
         return core.simulate(host_id, request)
+    preparing_restore = False
     try:
         if op == 'view.open':
             return _view(h, request)
         if op == 'app.prepare':
+            from . import waypipe_sessions
+            preparing_restore = waypipe_sessions.restoring()
             request = game.prepare(request, application=application)
+            if preparing_restore:
+                request = dict(request, restore_session=True)
             if request.get('window_request'):
                 request['window_fullscreen'] = application
         if op == 'app.prepare' and request['app'] not in APPS:
@@ -560,7 +618,6 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
         ssh = _ssh(h, operation=op)
         reservation = nullcontext()
         if op == 'app.prepare':
-            from . import waypipe_sessions
             reservation = waypipe_sessions.reserve(host_id, request['app'], request.get('restart_steam', False))
         with reservation as slot:
             if sync_rdp and op == 'display.connect':
@@ -570,6 +627,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             if op != 'app.prepare':
                 return response
             mirror = response.get('window_share') is True
+            if mirror:
+                slot.observer = None
             if request.get('window_request') == 'only' and not mirror:
                 raise ValueError('PEER_UPGRADE_REQUIRED')
             if mirror and not request.get('window_request'):
@@ -595,6 +654,9 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             if isolated:
                 cmd.extend(game.isolation_env_args())
             cmd.extend(['distributed-desktops', 'redeem', ticket])
+            if slot.observer:
+                slot.observer.validate()
+            preparing_restore = False
             if isolated:
                 if not application and (not request.get('allow_xwls') or response.get('use_xwls') is not True):
                     raise ValueError('GAME_XWAYLAND_MISSING')
@@ -609,6 +671,9 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 kind, 'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
             return {'ok': True, 'state': 'WINDOW_REQUESTED' if mirror else 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
+        # Before ticket redemption no application could have started.
+        if preparing_restore:
+            raise ValueError('HOST_OFFLINE') from None
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
                          else 'HOST_OFFLINE') from None
     except OSError:
@@ -679,6 +744,8 @@ def redeem(ticket):
     if not re.fullmatch('[0-9a-f]{64}', ticket):
         raise ValueError('DENIED')
     q = core.consume(ticket)
+    if q.get('restore_session') is True and not session_ready():
+        raise ValueError('SESSION_LOCKED')
     app = q['app']
     if q.get('window_request') == 'only':
         from . import window_share

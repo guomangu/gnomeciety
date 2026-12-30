@@ -186,6 +186,9 @@ def validate(request):
              and _id(request.get("id")) and (request.get("op") in PERMISSIONS or request.get("op") in ("pair.request", "display.connect")))
     _require(len(json.dumps(request, ensure_ascii=False, allow_nan=False).encode()) <= MAX_MESSAGE)
     op = request["op"]
+    if "restore_session" in request:
+        _require(op == "app.prepare" and request["restore_session"] is True)
+        _require(not request.get("restart_steam") and "window_request" not in request, "DENIED")
     if "window_fullscreen" in request:
         _require("window_request" in request and type(request["window_fullscreen"]) is bool)
     if "window_request" in request:
