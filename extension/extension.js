@@ -246,7 +246,7 @@ export default class Computers extends Extension {
         const menu = this.button.menu;
         this.status = label(menu, _('Ordinateurs'));
         this.status.add_style_class_name('dd-heading');
-        this.inputShare = new InputShare(menu, panel, win => this.matchesGame(win));
+        this.inputShare = new InputShare(menu, panel);
         this.bridge.onInput = (peer, pin) => this.inputShare.receive(peer, pin);
         this.initImports(menu);
         this.hostRows = new Map();

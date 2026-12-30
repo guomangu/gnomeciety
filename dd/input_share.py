@@ -136,9 +136,16 @@ def engine(binary, side, simulate=False, profile=None):
     if not simulate:
         cmd += ['--ro-bind', str(runtime() / 'bus'), '/bus',
                 '--setenv', 'DBUS_SESSION_BUS_ADDRESS', 'unix:path=/bus']
-        if side == 'receive' and profile:
-            cmd += ['--bind', str(input_profiles.cache(profile)), '/cache',
-                    '--setenv', 'XDG_CACHE_HOME', '/cache']
+        cmd += ['--setenv', 'XDG_CURRENT_DESKTOP', 'GNOME']
+        if profile:
+            try:
+                cache = input_profiles.cache(profile)
+            except (OSError, ValueError):
+                # A private cache is optional. Never use an unsafe fallback.
+                print('NO_CACHE', flush=True)
+            else:
+                cmd += ['--bind', str(cache), '/cache', '--setenv', 'XDG_CACHE_HOME', '/cache',
+                        '--setenv', 'DD_PORTAL_RESTORE', '1']
     return cmd + ['/usr/bin/python3', '-I', '/adapter.py', side] + (['--simulate'] if simulate else [])
 
 
@@ -316,7 +323,12 @@ def _run(identity, side, resume, preset, paired):
             return 1
 
         def validate():
-            return before == core.config() and (not pin or pin == pair_keys.control_binding(identity, full=paired is not None))
+            current = core.config()
+            if pin:
+                return (before.get('peer_permissions', {}).get(identity) ==
+                        current.get('peer_permissions', {}).get(identity) and
+                        pin == pair_keys.control_binding(identity, full=paired is not None))
+            return before['hosts'].get(identity) == current['hosts'].get(identity)
 
         with connect(identity, side, validate, resume is not None) as (reader, writer, close):
             if not validate():
@@ -327,7 +339,7 @@ def _run(identity, side, resume, preset, paired):
                     return 1
                 print('PROFILE ' + binding, flush=True)
             print('PORTAL', flush=True)
-            cmd = engine(binary, side, profile=resume) if resume else engine(binary, side)
+            cmd = engine(binary, side, profile=binding)
             with worker(cmd, reader, writer, close) as proc:
                 pending = b''
                 check = time.monotonic()

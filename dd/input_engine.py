@@ -19,6 +19,7 @@ LOCAL = '127.0.0.1'
 SIDES = ('left', 'right', 'top', 'bottom')
 PULSE = .2
 TIMEOUT = .75
+SETUP_TIMEOUT = 4
 MAX_PACKET = 16384
 
 
@@ -149,11 +150,12 @@ class Session:
         pending = {}
         while True:
             now = time.monotonic()
-            if now - last > (TIMEOUT if self.confirmed else 4) or (not self.confirmed and now - start > 90):
+            limit = TIMEOUT if self.confirmed else SETUP_TIMEOUT
+            if now - last > limit or (not self.confirmed and now - start > 90):
                 raise TimeoutError
             if now >= tick:
                 token = os.urandom(8)
-                pending = {k: v for k, v in pending.items() if now - v < TIMEOUT}
+                pending = {k: v for k, v in pending.items() if now - v <= limit}
                 pending[token] = now
                 self.out.extend(frame(b'P', token))
                 tick = now + PULSE

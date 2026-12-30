@@ -15,7 +15,7 @@ cat > "$HOME/bin/distributed-desktops" <<'SCRIPT'
 #!/bin/bash
 if [[ $1 == input-share ]]; then
     echo "$1 $2 $3 $4" >> "$HOME/started"
-    echo STANDBY
+    echo ARMED
     cat >/dev/null
     echo stopped >> "$HOME/started"
 fi
@@ -31,6 +31,42 @@ pin=$(printf '%064d' 0)
 gsettings --schemadir "$folder" set "$schema" input-presets "[('lab', 'receive', '$pin')]"
 gsettings --schemadir "$folder" set "$schema" input-startup "$pin"
 gsettings set org.gnome.shell enabled-extensions "['$uuid']"
+# Drive only the disposable copy in the nested Shell. The companion has no devices.
+python3 - "$folder/../extension.js" <<'PYTEST'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+source = p.read_text()
+marker = '    enable() {'
+assert source.count(marker) == 1
+p.write_text(source.replace(marker, marker + '''
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 3000, () => {
+            const share = this.inputShare;
+            const session = share.session;
+            const steps = [
+                () => Main.overview.hide(),
+                () => Main.overview.showApps(),
+                () => Main.overview.hide(),
+                () => Main.overview.show(),
+                () => Main.overview.hide(),
+                () => Main.overview.showApps(),
+                () => Main.overview.hide(),
+            ];
+            let step = 0;
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
+                const same = session?.ready && share.session === session && share.icon.visible;
+                if (!same || (step && Main.overview.visible !== (step % 2 === 0)) || step === steps.length) {
+                    const ok = same && step === steps.length && !Main.overview.visible;
+                    GLib.file_set_contents(GLib.get_home_dir() + '/overview', ok ? 'ok' : 'failed ' + step);
+                    return GLib.SOURCE_REMOVE;
+                }
+                steps[step++]();
+                return GLib.SOURCE_CONTINUE;
+            });
+            return GLib.SOURCE_REMOVE;
+        });
+'''))
+PYTEST
 gnome-shell --headless --wayland --no-x11 --wayland-display=wayland-lab \
     --virtual-monitor=1280x720 >"$HOME/shell" 2>&1 &
 shell=$!
@@ -41,6 +77,13 @@ if ! grep -q '^input-share lab receive --resume$' "$HOME/started"; then
     tail -12 "$HOME/shell"
     exit 1
 fi
+for i in {1..100}; do [[ -f $HOME/overview ]] && break; sleep .15; done
+if ! grep -qx ok "$HOME/overview"; then
+    cat "$HOME/overview" "$HOME/started" || true
+    tail -15 "$HOME/shell"
+    exit 1
+fi
+echo 'Application grid and overview kept the original session'
 gnome-extensions disable "$uuid"
 for i in {1..20}; do grep -q '^stopped$' "$HOME/started" && break; sleep .1; done
 cat "$HOME/started"

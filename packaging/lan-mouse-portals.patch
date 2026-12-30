@@ -1,0 +1,85 @@
+--- a/input-capture/src/libei.rs
++++ b/input-capture/src/libei.rs
+@@ -187,6 +187,53 @@
+     );
+     let ashpd_window_identifier: Option<ashpd::WindowIdentifier> =
+         window_identifier.map(|i| i.into());
++    // Distributed Desktops, 2026-12-30. Only the authenticated profile's
++    // private cache is mounted. The portal, not the local file, grants access.
++    if input_capture.version() >= 2 && env::var_os("DD_PORTAL_RESTORE").is_some() {
++        use ashpd::desktop::{PersistMode, input_capture::StartOptions};
++        use std::{fs, os::unix::fs::OpenOptionsExt};
++
++        let cache = std::path::Path::new("/cache/lan-mouse");
++        let path = cache.join("input-capture.token");
++        let session = input_capture.create_session2(Default::default()).await?;
++        let token = fs::read_to_string(&path)
++            .ok()
++            .filter(|s| !s.is_empty() && s.len() <= 4096);
++        let options = StartOptions::default()
++            .set_capabilities(
++                Capabilities::Keyboard | Capabilities::Pointer | Capabilities::Touchscreen,
++            )
++            .set_persist_mode(PersistMode::ExplicitlyRevoked)
++            .set_restore_token(token);
++        let response = input_capture
++            .start(&session, ashpd_window_identifier.as_ref(), options)
++            .await?
++            .response()?;
++        // A successful Start consumes the old token, even when persistence
++        // was declined. Never retry a refusal via the legacy API.
++        if let Some(next) = response.restore_token().filter(|s| !s.is_empty()) {
++            let save = || -> io::Result<()> {
++                use std::io::Write;
++                fs::create_dir_all(cache)?;
++                let tmp = cache.join("input-capture.tmp");
++                let _ = fs::remove_file(&tmp);
++                let mut file = fs::OpenOptions::new()
++                    .write(true)
++                    .create_new(true)
++                    .mode(0o600)
++                    .open(&tmp)?;
++                file.write_all(next.as_bytes())?;
++                fs::rename(tmp, &path)
++            };
++            if save().is_err() {
++                let _ = fs::remove_file(&path);
++                log::warn!("Could not store input capture authorization");
++            }
++        } else {
++            let _ = fs::remove_file(&path);
++        }
++        return Ok((session, response.capabilities()));
++    }
+     input_capture
+         .create_session(ashpd_window_identifier.as_ref(), create_session_options)
+         .await
+--- a/input-emulation/src/libei.rs
++++ b/input-emulation/src/libei.rs
+@@ -95,7 +95,17 @@
+         fs::create_dir_all(parent)?;
+     }
+
+-    fs::write(&token_path, token)?;
++    // Distributed Desktops, 2026-12-30. Rotate without following a stale link.
++    use std::{io::Write, os::unix::fs::OpenOptionsExt};
++    let tmp = token_path.with_extension("tmp");
++    let _ = fs::remove_file(&tmp);
++    let mut file = fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .mode(0o600)
++        .open(&tmp)?;
++    file.write_all(token.as_bytes())?;
++    fs::rename(tmp, token_path)?;
+     Ok(())
+ }
+
+@@ -123,6 +133,7 @@
+         .response()?;
+
+     // The restore token is only valid once, we need to re-save it each time
++    let _ = fs::remove_file(get_token_file_path());
+     if let Some(token_str) = start_response.restore_token() {
+         if let Err(e) = write_token(token_str) {
+             log::warn!("failed to save RemoteDesktop token: {}", e);

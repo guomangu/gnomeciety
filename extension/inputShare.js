@@ -7,8 +7,7 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 
 // Shell owns the lifetime pipe. Only fixed status messages come back over it.
 export class InputShare {
-    constructor(menu, panel, matchesGame) {
-        this.matchesGame = matchesGame;
+    constructor(menu, panel) {
         this.icon = new St.Icon({icon_name: 'input-keyboard-symbolic',
             style_class: 'system-status-icon', visible: false});
         panel.add_child(this.icon);
@@ -28,7 +27,7 @@ export class InputShare {
                 this.session.pin === pin && !this.session.connected;
             return same ? 'STARTING' : 'BUSY';
         }
-        if (this.layout || this.blocked(true) || GLib.get_monotonic_time() < (this.cooldown ?? 0))
+        if (this.layout || this.blocked() || GLib.get_monotonic_time() < (this.cooldown ?? 0))
             return 'BUSY';
         this.start(id, 'receive', pin, false, true);
         if (!this.session)
@@ -60,8 +59,6 @@ export class InputShare {
                 if (this.selected()?.[2] !== selected[2] || this.session ||
                     Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked)
                     return GLib.SOURCE_REMOVE;
-                // GNOME can start directly in Activities. Leave it visible and
-                // permit this initial overview only, never the lock screen.
                 this.start(...selected, true);
                 return GLib.SOURCE_REMOVE;
             });
@@ -149,22 +146,33 @@ export class InputShare {
                     this.select('');
                 if (this.session?.pin === pin)
                     this.stop();
-                if (this.save(this.profiles().filter(row => row[2] !== pin)) && side === 'receive') {
-                    try {
-                        const child = Gio.Subprocess.new(['distributed-desktops', 'input-forget', pin],
-                            Gio.SubprocessFlags.STDERR_SILENCE);
-                        child.wait_check_async(null, (proc, result) => {
-                            try {
-                                proc.wait_check_finish(result);
-                            } catch {
-                                Main.notify(_('Clavier et souris'), _('Cache du portail non effacé'));
-                            }
-                        });
-                    } catch {
-                        Main.notify(_('Clavier et souris'), _('Cache du portail non effacé'));
-                    }
+                if (this.save(this.profiles().filter(row => row[2] !== pin)))
+                    this.clearCache(pin);
+            });
+        }
+        if (!state)
+            menu.addAction(_('Effacer les autorisations mémorisées'), () => {
+                if (!this.session)
+                    this.clearCache('all');
+            });
+    }
+
+    clearCache(pin) {
+        const failed = () => Main.notify(_('Clavier et souris'), _('Cache du portail non effacé'));
+        try {
+            const child = Gio.Subprocess.new(['distributed-desktops', 'input-forget', pin],
+                Gio.SubprocessFlags.STDERR_SILENCE);
+            child.wait_check_async(null, (proc, result) => {
+                try {
+                    proc.wait_check_finish(result);
+                    if (pin === 'all')
+                        Main.notify(_('Clavier et souris'), _('Autorisations locales effacées'));
+                } catch {
+                    failed();
                 }
             });
+        } catch {
+            failed();
         }
     }
 
@@ -214,12 +222,10 @@ export class InputShare {
         }
     }
 
-    blocked(initialOverview = false) {
-        const win = global.display.get_focus_window();
-        return Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked ||
-            (!initialOverview && Main.overview.visible) ||
-            (win && (this.matchesGame(win) || [win.get_wm_class(), win.get_gtk_application_id()]
-                .some(value => /remmina|kwin_wayland/i.test(value ?? ''))));
+    blocked() {
+        // App navigation does not end the GNOME user session. Lan Mouse
+        // maintains its own pointer barriers when the monitor zones change.
+        return Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked;
     }
 
     start(id, side, pin = null, automatic = false, paired = false) {
@@ -227,25 +233,14 @@ export class InputShare {
         const title = _('Clavier et souris');
         if (this.session)
             return Main.notify(title, _('Un partage est déjà en cours'));
-        let initialOverview = (automatic || paired) && Main.overview.visible;
-        if (this.blocked(initialOverview))
-            return Main.notify(title, _('Quitter le jeu ou le bureau distant avant le partage'));
-        const state = this.session = {signals: [], id, side, pin, automatic};
-        const listen = (obj, signal, cb) => state.signals.push([obj, obj.connect(signal, cb)]);
-        const guard = () => {
-            if (this.blocked(initialOverview))
-                this.stop(_('Partage interrompu'));
-        };
+        if (this.blocked())
+            return Main.notify(title, _('Déverrouillez la session locale.'));
+        const state = this.session = {id, side, pin, automatic};
         try {
-            listen(Main.sessionMode, 'updated', guard);
-            listen(global.display, 'notify::focus-window', guard);
-            listen(Main.layoutManager, 'monitors-changed', () => this.stop(_('Écrans modifiés')));
-            if (initialOverview)
-                listen(Main.overview, 'hidden', () => {
-                    initialOverview = false;
-                    guard();
-                });
-            listen(Main.overview, 'showing', () => this.stop(_('Partage interrompu')));
+            state.signal = Main.sessionMode.connect('updated', () => {
+                if (this.session === state && this.blocked())
+                    this.stop(_('Partage interrompu'));
+            });
             const flags = Gio.SubprocessFlags;
             const args = ['distributed-desktops', 'input-share', id, side];
             if (pin)
@@ -282,12 +277,16 @@ export class InputShare {
                     state.pin = line.slice(8);
                     return this.read(state);
                 }
+                if (line === 'NO_CACHE') {
+                    Main.notify(_('Clavier et souris'), _('Cache privé indisponible. Autorisations temporaires.'));
+                    return this.read(state);
+                }
                 if (line === 'PORTAL')
                     state.connected = true;
                 if (line === 'NOT_READY' || line === 'REMOTE_BRIDGE')
                     return this.stop(_('Vérifiez la version et l’activation de l’extension sur le poste distant.'));
                 if (line === 'REMOTE_BUSY')
-                    return this.stop(_('Poste distant occupé. Fermez le partage, le jeu ou Remmina et réessayez.'));
+                    return this.stop(_('Poste distant occupé. Vérifiez le partage en cours et réessayez.'));
                 if (line === 'SESSION_LOCKED')
                     return this.stop(_('Déverrouillez la session du poste distant.'));
                 if (line === 'DENIED')
@@ -333,8 +332,8 @@ export class InputShare {
         } catch {
             state.proc?.force_exit();
         }
-        for (const [obj, signal] of state.signals)
-            obj.disconnect(signal);
+        if (state.signal)
+            Main.sessionMode.disconnect(state.signal);
         this.icon.visible = this.stopRow.visible = false;
         if (reason && Main.sessionMode.currentMode === 'user')
             Main.notify(_('Clavier et souris'), reason);

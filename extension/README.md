@@ -2,7 +2,7 @@
 
 Le clic sur le partage ouvre une fenêtre de placement hors du menu. Les profils sont affichés dans une section des options. Ne pas imbriquer deux PopupSubMenuMenuItem, car le second peut fermer le premier sous GNOME 51.
 
-Les profils de `inputShare.js` sont enregistrés après confirmation du moteur. Le lancement automatique est explicite par profil, reporté au démarrage de la session et annulable. [Guide](../docs/PARTAGE_ENTREES.md#enregistrer-et-démarrer-automatiquement).
+La session de saisie reste active en ouvrant les applications, en changeant de fenêtre ou de bureau et pendant les changements de zones gérés par Lan Mouse. Le verrouillage et la désactivation la ferment. Les profils de `inputShare.js` sont enregistrés après confirmation du moteur. Le lancement automatique est explicite par profil, reporté au démarrage de la session et annulable. [Guide](../docs/PARTAGE_ENTREES.md#enregistrer-et-démarrer-automatiquement).
 
 `inputShare.js` gère la réception à la demande via RequestInput ou une émission par bord sur le LAN. Le menu conserve un tube de vie vers le compagnon. Seuls les identifiants de pairs et les états du partage remontent au menu. [Parcours de vérification](../docs/PARTAGE_ENTREES.md).
 

@@ -71,13 +71,29 @@ check(childArgs.join() === 'distributed-desktops,input-share,dell,receive,--pair
 for (line of ['WAITING','PORTAL','ARMED']) onRead();
 check(shell.bridge.onInput('dell', binding) === 'BUSY', 'second session');
 check(share.icon.visible && share.stopRow.label.text.includes('dell'), 'armed indicator');
-focus = {get_title:()=>'', get_wm_class:()=>'org.remmina.Remmina', get_gtk_application_id:()=>null};
-listeners['notify::focus-window']();
-check(closed === 1 && !share.session && !share.icon.visible, 'remote loop');
+function navigate() {
+    const session = share.session;
+    for (const app of ['Terminal', 'org.remmina.Remmina', 'kwin_wayland', 'steam_app_49520']) {
+        Main.overview.visible = true;
+        listeners.showing?.();
+        listeners.updated();
+        focus = {get_title:()=>'', get_wm_class:()=>app, get_gtk_application_id:()=>null};
+        listeners['notify::focus-window']?.();
+        listeners['monitors-changed']?.();
+        Main.overview.visible = false;
+        listeners.hidden?.();
+        check(share.session === session && share.icon.visible, 'navigation stopped ' + app);
+    }
+}
+navigate();
+share.stopRow.activate();
+check(closed === 1 && !share.session && !share.icon.visible, 'manual stop');
 onRead();
 check(!share.session, 'stale callback');
-focus = null;
+Main.overview.visible = true;
 share.start('acer', 'right');
+for (line of ['PORTAL','ARMED']) onRead();
+navigate();
 Main.sessionMode.currentMode = 'unlock-dialog';
 listeners.updated();
 check(closed === 2 && !share.session, 'locked');
@@ -105,7 +121,8 @@ rights[rights.indexOf('route:lan')] = 'route:wan';
 shell.refresh();
 check(!shell.list.items[0].menu.find('Partager clavier et souris'), 'WAN allowed');
 let closed = 0, disconnected = 0;
-share.session = {signals:[[ {disconnect(){disconnected++;}}, 1]], pipe:{close(){closed++;}}};
+Main.sessionMode = {disconnect(){disconnected++;}};
+share.session = {signal:1, pipe:{close(){closed++;}}};
 share.destroy();
 share.destroy();
 check(closed === 1 && disconnected === 1 && !share.session && !share.icon.visible, 'cleanup');

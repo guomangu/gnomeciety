@@ -8,6 +8,9 @@ import stat
 import subprocess
 
 
+TOKEN_FILES = ('remote-desktop.token', 'input-capture.token', 'remote-desktop.tmp', 'input-capture.tmp')
+
+
 def host_keys(address):
     path = Path.home() / '.ssh/known_hosts'
     result = subprocess.run(['/usr/bin/ssh-keygen', '-F', address, '-f', str(path)],
@@ -36,15 +39,13 @@ def binding(config, identity, side, incoming):
     return hashlib.sha256(value).hexdigest()
 
 
-def cache(profile):
-    """Private XDG cache for the receiving portal's optional restore token."""
-    if not re.fullmatch('[0-9a-f]{64}', profile):
-        raise ValueError('INVALID_PROFILE')
+def _directory(profile=None):
+    """Validate private per-profile storage before exposing it to the engine."""
     path = Path(os.getenv('XDG_CACHE_HOME') or Path.home() / '.cache')
     if not path.is_absolute():
         raise ValueError('INVALID_PROFILE')
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for component in ('distributed-desktops-input', profile):
+    for component in ['distributed-desktops-input'] + ([profile] if profile else []):
         path /= component
         path.mkdir(mode=0o700, exist_ok=True)
         info = path.lstat()
@@ -53,9 +54,24 @@ def cache(profile):
     return path
 
 
-def forget(profile):
-    folder = cache(profile)
+def cache(profile):
+    if not re.fullmatch('[0-9a-f]{64}', profile):
+        raise ValueError('INVALID_PROFILE')
+    folder = _directory(profile)
     engine = folder / 'lan-mouse'
-    if not engine.exists() or engine.is_symlink():
+    if engine.is_symlink() or (engine.exists() and not engine.is_dir()):
+        raise ValueError('DENIED')
+    if any((engine / name).is_symlink() for name in TOKEN_FILES):
+        raise ValueError('DENIED')
+    return folder
+
+
+def forget(profile):
+    if profile == 'all':
+        for path in _directory().iterdir():
+            if re.fullmatch('[0-9a-f]{64}', path.name) and not path.is_symlink() and path.is_dir():
+                forget(path.name)
         return
-    (engine / 'remote-desktop.token').unlink(missing_ok=True)
+    engine = cache(profile) / 'lan-mouse'
+    for name in TOKEN_FILES:
+        (engine / name).unlink(missing_ok=True)

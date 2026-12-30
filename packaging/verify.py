@@ -109,6 +109,9 @@ def archive(path):
         motor = lan_mouse.verified(lib / "lan-mouse", lan_mouse.BINARY)
         lan_mouse.verified(root / "usr/share/doc" / NAME / f"lan-mouse-{lan_mouse.VERSION}.tar.gz",
                            lan_mouse.SOURCE)
+        for name in ('lan-mouse-portals.patch', 'build_lan_mouse.py', 'lan_mouse.py'):
+            require((root / 'usr/share/doc' / NAME / name).read_bytes() == Path(__file__).with_name(name).read_bytes(),
+                    'Sources du moteur incomplètes.')
         require(output(motor, '-V').startswith('lan-mouse ' + lan_mouse.VERSION), "Moteur indisponible.")
         require(not (lib / "schemas").exists(), "Schéma privé dupliqué.")
         subprocess.run([sys.executable, "-c",

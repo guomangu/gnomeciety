@@ -35,7 +35,15 @@ def endpoint(role):
                     receiver.wait(3)
     resume = sys.argv[3] if len(sys.argv) > 3 else None
     engine = share.engine
-    share.engine = lambda binary, side, profile=None: engine(binary, side, simulate=True)
+    def simulated(binary, side, profile=None):
+        assert profile and len(profile) == 64
+        return engine(binary, side, simulate=True)
+    share.engine = simulated
+    if role == 'edit':
+        config = core.config()
+        config.setdefault('peer_permissions', {})['unrelated'] = ['catalog.list']
+        core.save_config(config)
+        return 0
     if role == 'auto':
         return share.run('sender', 'receive', paired=resume)
     if role == 'prepare':
@@ -105,7 +113,10 @@ def lab(binary):
                     expect(proc, 'PORTAL')
                     expect(proc, 'ARMED')
                 expect(receiver, 'ENTERED')
-                time.sleep(.3)
+                # Editing a different host must not tear down an active connection.
+                subprocess.run([sys.executable, __file__, '--lab', 'edit'],
+                               env=environment(tmp, 'send'), check=True)
+                time.sleep(6)
                 assert sender.poll() is None and receiver.poll() is None
                 sender.stdin.close()
                 assert sender.wait(2) == 0

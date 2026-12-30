@@ -1,4 +1,6 @@
-# État de la recette · 0.12.28
+# État de la recette · 0.12.29
+
+La 0.12.29 conserve la liaison dans Activités et la grille des applications. Régression reproduite en 0.12.28 dans GNOME isolé avec compagnon factice. Les demandes de restauration utilisent les portails du poste dès le premier partage. Vérifier encore sur les deux machines la délivrance effective des jetons, le retour du pointeur après un changement d’écran et le démarrage sans interaction après reconnexion.
 
 La 0.12.28 regroupe les commandes sous un seul menu par ordinateur. Les bureaux LAN autorisés sont lus automatiquement. Vérifier sur les deux postes **Acer → Bureaux**, le retour après confirmation et l’absence de doublons après reconnexion.
 

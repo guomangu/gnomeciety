@@ -4,14 +4,17 @@
 
 ## Préparer le moteur du RPM privé x86_64
 
-La version 0.12.28 inclut le binaire officiel de Lan Mouse, ses sources amont et sa licence. La commande de construction ne télécharge rien. Avant le premier `make package`, déposer les deux fichiers dans build/lan-mouse ou indiquer leur répertoire avec `make package LAN_MOUSE_DIR=/chemin`. Les empreintes sont vérifiées avant intégration et dans le RPM extrait. Renouveler les empreintes et les essais IPC avant toute mise à jour du moteur.
+Le moteur privé est construit à partir des sources Lan Mouse 0.12.0 vérifiées et de `lan-mouse-portals.patch`. Le correctif demande la persistance InputCapture v2 dans le cache du profil et renouvelle les deux jetons avec des fichiers privés. Les sources originales, la licence, le correctif et le script de compilation accompagnent le binaire. La préparation requiert Rust, Cargo, patch et les dépendances du Cargo.lock amont. Seule cette préparation peut télécharger les dépendances. Le paquet se construit ensuite hors ligne.
 
 ```sh
 mkdir -p build/lan-mouse
-curl -fL https://github.com/feschber/lan-mouse/releases/download/v0.12.0/lan-mouse-linux-x86_64 -o build/lan-mouse/lan-mouse
 curl -fL https://codeload.github.com/feschber/lan-mouse/tar.gz/refs/tags/v0.12.0 -o build/lan-mouse/lm.tar.gz
+python3 packaging/build_lan_mouse.py
+sha256sum build/lan-mouse/lan-mouse-dd
 make package
 ```
+
+La livraison vérifie l’empreinte du moteur testé avant et après intégration. Pour une nouvelle compilation locale, vérifier les écarts de chaîne de compilation et refaire les essais de portails et de liaison avant d’actualiser BINARY dans lan_mouse.py. Ne pas remplacer le moteur par le binaire amont sans adaptation.
 
 Le RPM exige Bubblewrap. L’exécutable privé se trouve sous /usr/libexec/distributed-desktops, ses sources sous /usr/share/doc/distributed-desktops et sa licence sous /usr/share/licenses/distributed-desktops. Pour les installations hors RPM, le compagnon recherche aussi le moteur dans le PATH et ~/.local/bin. Aucun moteur n’est ajouté au ZIP GNOME. Le paquet reste privé. Vérifier la distribution des sources et licences de toutes les dépendances avant toute diffusion publique.
 

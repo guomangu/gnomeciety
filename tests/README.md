@@ -4,7 +4,7 @@ Après préparation du moteur dans build/usr, lancer `bash tests/input_layout_la
 
 Après `make build`, exécuter `bash tests/input_startup.sh` avec GNOME 51 pour tester le démarrage du ZIP avec des réglages temporaires et un compagnon factice. Le laboratoire input_session_lab.py vérifie aussi le démarrage décalé, le refus d’un profil périmé et l’annulation pendant l’attente.
 
-Avec le binaire officiel 0.12.0 et Bubblewrap, lancer `python3 tests/input_lab.py /chemin/lan-mouse` puis `python3 tests/input_session_lab.py /chemin/lan-mouse`. Le premier laisse le canal muet, le second simule le transport SSH et utilise des profils temporaires. Les deux utilisent les périphériques synthétiques du moteur sans bus de session.
+Avec le moteur privé 0.12.0 adapté et Bubblewrap, lancer `python3 tests/input_lab.py /chemin/lan-mouse` puis `python3 tests/input_session_lab.py /chemin/lan-mouse`. Le premier laisse le canal muet, le second simule le transport SSH et utilise des profils temporaires. Les deux utilisent les périphériques synthétiques du moteur sans bus de session.
 
 `PYTHONPATH=tests python3 -m unittest test_remmina_view test_window_share test_menu test_bridge test_bus` vérifie les commandes Remmina sans connexion, les deux modes de partage, les refus du portail, le filtrage des sources, les tickets à usage unique et les contrôles du menu. Les réponses du portail y sont simulées. Refaire la [recette physique](../docs/ASSISTANT.md#fenêtre-déjà-ouverte-sur-le-poste-distant) avec une fenêtre de test sur une session source déverrouillée.
 
@@ -180,3 +180,5 @@ Dans le catalogue, `test_menu.py` vérifie les deux actions « Normal · Waypipe
 `test_menu.py` vérifie le chargement automatique des bureaux LAN, le menu unique par poste et les droits distincts après plusieurs actualisations. `test_display_link.py` contrôle le placement de la commande d’extension d’écran et les demandes entrantes.
 
 Le laboratoire `python3 tests/input_session_lab.py build/usr/libexec/distributed-desktops/lan-mouse` lance deux moteurs isolés à saisie simulée. Le transport SSH et le réveil du processus sont simulés. Il vérifie le refus du catalogue seul et le démarrage depuis le seul émetteur après appairage complet. Le pont RequestInput et le menu sont testés séparément par test_bridge et test_menu.
+
+`bash tests/input_startup.sh` ouvre deux fois la grille et une fois Activités dans GNOME isolé, avec un compagnon factice. Il vérifie la conservation du même processus puis son arrêt à la désactivation. `python3 tests/input_portal_lab.py build/usr/libexec/distributed-desktops/lan-mouse` lance le moteur livré dans Bubblewrap avec un bus privé et des portails factices. Aucun périphérique réel. Vérifier la première demande, le renouvellement des jetons et le refus sans nouvelle demande.

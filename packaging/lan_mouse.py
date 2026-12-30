@@ -1,4 +1,4 @@
-"""Stage the unmodified upstream release and its matching source in the private RPM."""
+"""Stage the GNOME build, upstream source and local portal changes in the private RPM."""
 import hashlib
 from pathlib import Path
 import platform
@@ -6,7 +6,7 @@ import shutil
 import tarfile
 
 VERSION = '0.12.0'
-BINARY = '8dabc57f8e0de8776ba82145db4e13b244739c831c6822d46e429d16a78099ba'
+BINARY = 'f566b326494ceb1a99500517cea7b3659e436d2eb67e65342b30204ee6b531ff'
 SOURCE = 'c18e9156ea01fd33de4ae442888d077961f968b591999c251ffe5192cdb76ddc'
 
 
@@ -24,11 +24,13 @@ def stage(root, vendor):
     licenses = root / 'share/licenses/distributed-desktops'
     docs.mkdir(parents=True, exist_ok=True)
     licenses.mkdir(parents=True, exist_ok=True)
-    binary = verified(vendor / 'lan-mouse', BINARY)
+    binary = verified(vendor / 'lan-mouse-dd', BINARY)
     source = verified(vendor / 'lm.tar.gz', SOURCE)
     shutil.copyfile(binary, target / 'lan-mouse')
     (target / 'lan-mouse').chmod(0o755)
     shutil.copyfile(source, docs / f'lan-mouse-{VERSION}.tar.gz')
+    for name in ('lan-mouse-portals.patch', 'build_lan_mouse.py', 'lan_mouse.py'):
+        shutil.copyfile(Path(__file__).with_name(name), docs / name)
     with tarfile.open(source, 'r:gz') as tar:
         text = tar.extractfile(f'lan-mouse-{VERSION}/LICENSE').read()
         (licenses / 'Lan-Mouse-COPYING').write_bytes(text)

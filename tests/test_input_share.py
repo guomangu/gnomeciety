@@ -115,6 +115,47 @@ class InputTests(unittest.TestCase):
                 patch.object(os, 'set_blocking'), self.assertRaises(TimeoutError):
             session.run()
 
+    def test_portal_cache_on_both_sides_and_safe_fallback(self):
+        os.environ['XDG_CACHE_HOME'] = str(self.tmp)
+        profile = 'd' * 64
+        for side in ('receive', 'left'):
+            cmd = share.engine('/engine', side, profile=profile)
+            self.assertIn(str(share.input_profiles.cache(profile)), cmd)
+            self.assertIn('DD_PORTAL_RESTORE', cmd)
+            self.assertIn('GNOME', cmd)
+            self.assertNotIn('/cache', share.engine('/engine', side, simulate=True, profile=profile))
+            self.assertNotIn('/cache', share.engine('/engine', side))
+        with patch.object(share.input_profiles, 'cache', side_effect=PermissionError), patch('builtins.print') as log:
+            self.assertNotIn('/cache', share.engine('/engine', 'left', profile=profile))
+            log.assert_called_once_with('NO_CACHE', flush=True)
+
+    def test_clear_tokens_without_following_symlinks(self):
+        os.environ['XDG_CACHE_HOME'] = str(self.tmp)
+        folder = share.input_profiles.cache('d' * 64)
+        outside = self.tmp / 'outside'
+        outside.mkdir()
+        other = outside / 'input-capture.token'
+        other.write_text('private')
+        (folder.parent / ('e' * 64)).symlink_to(outside)
+        engine_dir = folder / 'lan-mouse'
+        engine_dir.mkdir()
+        for name in share.input_profiles.TOKEN_FILES:
+            (engine_dir / name).write_text('test')
+        share.input_profiles.forget('all')
+        self.assertFalse(list(engine_dir.iterdir()))
+        self.assertEqual(other.read_text(), 'private')
+        (engine_dir / 'remote-desktop.token').symlink_to(other)
+        with self.assertRaises(ValueError):
+            share.input_profiles.cache('d' * 64)
+
+    def test_slow_ack_during_portal_start(self):
+        session = engine.Session('receive', Mock(), Mock())
+        with patch.object(engine.time, 'monotonic', side_effect=[0, 0, 1, 1.1]), \
+                patch.object(engine.select, 'select', side_effect=[([], [], []), ([0], [], []), ([0], [], [])]), \
+                patch.object(os, 'urandom', side_effect=[b'12345678', b'abcdefgh']), patch.object(os, 'set_blocking'), \
+                patch.object(os, 'read', side_effect=[engine.frame(b'A', b'12345678'), b'']):
+            session.run()
+
     def test_cache_is_per_profile(self):
         from dd import input_profiles as profiles
         os.environ['XDG_CACHE_HOME'] = str(self.tmp)

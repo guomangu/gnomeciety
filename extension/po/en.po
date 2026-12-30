@@ -1224,14 +1224,17 @@ msgstr "Bottom edge"
 msgid "Clavier et souris"
 msgstr "Keyboard and mouse"
 
-msgid "Quitter le jeu ou le bureau distant avant le partage"
-msgstr "Leave the game or remote desktop before sharing"
+msgid "Déverrouillez la session locale."
+msgstr "Unlock the local session."
 
 msgid "Partage interrompu"
 msgstr "Sharing interrupted"
 
-msgid "Écrans modifiés"
-msgstr "Displays changed"
+msgid "Effacer les autorisations mémorisées"
+msgstr "Clear saved permissions"
+
+msgid "Autorisations locales effacées"
+msgstr "Local permissions cleared"
 
 msgid "Préparation"
 msgstr "Preparing"
@@ -1356,8 +1359,8 @@ msgstr "Request from paired computer"
 msgid "Vérifiez la version et l’activation de l’extension sur le poste distant."
 msgstr "Check the extension version and make sure it is enabled on the remote computer."
 
-msgid "Poste distant occupé. Fermez le partage, le jeu ou Remmina et réessayez."
-msgstr "Remote computer busy. Close sharing, the game or Remmina and try again."
+msgid "Poste distant occupé. Vérifiez le partage en cours et réessayez."
+msgstr "Remote computer busy. Check the current sharing session and try again."
 
 msgid "Déverrouillez la session du poste distant."
 msgstr "Unlock the remote session."
@@ -1370,3 +1373,6 @@ msgstr "Check the GNOME portals and SSH connection"
 
 msgid "Le poste associé démarre la réception automatiquement. GNOME peut demander une autorisation."
 msgstr "The paired computer starts receiving automatically. GNOME may request permission."
+
+msgid "Cache privé indisponible. Autorisations temporaires."
+msgstr "Private cache unavailable. Permissions are temporary."
