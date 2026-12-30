@@ -16,9 +16,10 @@ function locked(win) {
 }
 
 export class IsolatedPointer {
-    constructor(settings, identify) {
+    constructor(settings, identify, setPointer = null) {
         this.settings = settings;
         this.identify = identify;
+        this.setPointer = setPointer;
         this.nextWarning = 0;
         this.signals = [];
         this.windowSignals = [];
@@ -49,6 +50,13 @@ export class IsolatedPointer {
             win.get_pid() === pid;
     }
 
+    candidate(win) {
+        // A native, idempotent request can work without an English lock hint.
+        // Only the companion can grant permission for this local KWin PID.
+        return locked(win) !== null || Boolean(this.setPointer &&
+            /^KDE Wayland Compositor WL-\d+(?: — |$)/.test(win.get_title() ?? ''));
+    }
+
     sync(focusChanged = false) {
         this.clear();
         const win = global.display.get_focus_window();
@@ -57,7 +65,7 @@ export class IsolatedPointer {
         const pid = win.get_pid();
         if (!(pid > 1) || !this.active(win, pid))
             return;
-        const state = {win, pid, named: locked(win) !== null, pending: null,
+        const state = {win, pid, named: this.candidate(win), pending: null,
             release: false, retry: false, armed: false};
         this.state = state;
         const listen = (name, fn) => this.windowSignals.push([win, win.connect(name, fn)]);
@@ -67,7 +75,9 @@ export class IsolatedPointer {
         listen('notify::title', () => {
             // Allow a late initial title. A grab/ungrab acknowledgement must
             // not rearm a button that the player is still holding down.
-            if (state.named !== (locked(win) !== null))
+            if (locked(win) !== null)
+                state.nativeLocked = null;
+            if (state.named !== this.candidate(win))
                 this.sync();
         });
         listen('size-changed', () => {
@@ -84,13 +94,13 @@ export class IsolatedPointer {
 
     checkOwner(state, focusTime, attempt = 0) {
         const {win, pid} = state;
-        const current = () => this.state === state && this.active(win, pid) && win.is_fullscreen() && locked(win) !== null;
+        const current = () => this.state === state && this.active(win, pid) && win.is_fullscreen() && this.candidate(win);
         this.identify(pid, owned => {
             if (!current())
                 return;
             if (owned !== true) {
                 // The KWin surface may take focus before its helper registers.
-                const delay = [250, 750, 1500][attempt];
+                const delay = [250, 750, 4000][attempt];
                 if (delay !== undefined) {
                     this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
                         this.timer = 0;
@@ -98,6 +108,10 @@ export class IsolatedPointer {
                             this.checkOwner(state, null, attempt + 1);
                         return GLib.SOURCE_REMOVE;
                     });
+                } else {
+                    // Ordinary application sessions intentionally refuse capture.
+                    // Report a diagnostic locally without a desktop notification.
+                    console.debug('Isolated pointer: session not authorized');
                 }
                 return;
             }
@@ -130,53 +144,80 @@ export class IsolatedPointer {
     // subsurface. Mutter 51 requires pointer focus on the exact lock target.
     // Keep the bottom surface interactive and change only input picking.
     routePointer(state) {
-        const win = state.win;
+        if (state.routing || this.state !== state || !state.owned)
+            return;
+        state.routing = true;
+        try {
+            this.updateLayers(state);
+        } finally {
+            state.routing = false;
+        }
+    }
+
+    updateLayers(state) {
+        const {win, pid} = state;
+        const watched = state.watched ??= new Map();
+        const changed = state.layers ??= new Set();
+        const destroyed = state.destroyed ??= new WeakSet();
         const actor = win.get_compositor_private?.();
-        const container = actor?.get_children().find(a =>
-            a.constructor.$gtype?.name === 'MetaSurfaceContainerActorWayland');
-        const layers = container?.get_children() ?? [];
+        const container = actor && !destroyed.has(actor) ? actor.get_children().find(a =>
+            !destroyed.has(a) && a.constructor.$gtype?.name === 'MetaSurfaceContainerActorWayland') : null;
+        const layers = container?.get_children().filter(a => !destroyed.has(a)) ?? [];
+        const current = new Set([actor, container, ...layers]);
+        for (const [obj, ids] of watched) {
+            if (!current.has(obj))
+                this.unwatch(watched, obj, ids);
+        }
+
+        // A new child can appear without a window resize, and a partial layer
+        // can become full-size on a subsequent commit. Watch both transitions.
+        for (const obj of current) {
+            if (!obj?.connect || watched.has(obj) || destroyed.has(obj))
+                continue;
+            const update = () => {
+                if (this.state === state && this.active(win, pid) && win.is_fullscreen())
+                    this.routePointer(state);
+            };
+            const signals = obj === actor || obj === container
+                ? ['child-added', 'child-removed'] : ['notify::allocation', 'notify::reactive'];
+            const ids = signals.map(signal => obj.connect(signal, update));
+            ids.push(obj.connect('destroy', () => {
+                destroyed.add(obj);
+                changed.delete(obj);
+                this.unwatch(watched, obj, ids);
+            }));
+            watched.set(obj, ids);
+        }
+
         const base = layers[0];
+        if (changed.has(base))
+            this.restoreLayer(changed, base);
         const valid = win.is_fullscreen() && layers.length > 1 &&
             base.reactive && base.width > 0 && base.height > 0 &&
             layers.every(a => a.constructor.$gtype?.name === 'MetaSurfaceActorWayland');
         const covers = layer => layer.x === base.x && layer.y === base.y &&
             layer.width === base.width && layer.height === base.height;
         const targets = new Set(valid ? layers.slice(1).filter(covers) : []);
-        const changed = state.layers ??= new Map();
-        // KWin may replace or resize subsurfaces without changing focus.
-        for (const [layer, ids] of changed) {
+        for (const layer of changed) {
             if (!targets.has(layer))
-                this.restoreLayer(changed, layer, ids);
+                this.restoreLayer(changed, layer);
         }
         for (const layer of targets) {
-            if (!layer.reactive)
-                continue;
-            if (!changed.has(layer)) {
-                // Mutter can restore reactivity on each new KWin buffer.
-                // Intervene synchronously before it repicks the subsurface
-                // and cancels the Wayland lock on the parent.
-                const update = () => {
-                    if (this.state === state && changed.has(layer) &&
-                        this.active(win, state.pid) && locked(win) !== null)
-                        this.routePointer(state);
-                };
-                changed.set(layer, [
-                    layer.connect('destroy', () => changed.delete(layer)),
-                    layer.connect('notify::reactive', () => {
-                        if (layer.reactive)
-                            update();
-                    }),
-                    layer.connect('notify::allocation', update),
-                ]);
+            if (layer.reactive) {
+                changed.add(layer);
+                layer.reactive = false;
             }
-            layer.reactive = false;
         }
     }
 
-    restoreLayer(changed, layer, ids) {
-        changed.delete(layer);
+    unwatch(watched, obj, ids) {
+        watched.delete(obj);
         for (const id of ids)
-            layer.disconnect(id);
+            obj.disconnect(id);
+    }
+
+    restoreLayer(changed, layer) {
+        changed.delete(layer);
         if (layer.width > 0 && layer.height > 0)
             layer.reactive = true;
     }
@@ -190,7 +231,7 @@ export class IsolatedPointer {
         const focus = global.stage.get_key_focus?.();
         if (global.stage.is_grabbed || (focus && focus !== global.stage)) {
             state.armed = state.retry = state.release = false;
-            state.pending = null;
+            state.pending = state.request = null;
             state.down = Boolean(mods & mask.BUTTON1_MASK);
             return;
         }
@@ -200,9 +241,7 @@ export class IsolatedPointer {
         if (pressed || released)
             this.routePointer(state);
         state.down = down;
-        const grabbed = locked(win);
-        if (grabbed === null)
-            return;
+        const grabbed = state.nativeLocked ?? locked(win);
         const now = GLib.get_monotonic_time();
         const superDown = Boolean(mods & (mask.SUPER_MASK | mask.MOD4_MASK));
         // Wait for the implicit button grab to end. The pointer must stay
@@ -213,19 +252,27 @@ export class IsolatedPointer {
             state.armed = this.inside(win, x, y);
         }
         if (superDown && !state.superDown) {
-            state.release = grabbed || state.pending === true;
+            state.release = grabbed !== false || state.pending === true;
             state.retry = false;
         }
         state.superDown = superDown;
-        if (state.pending === grabbed) {
-            state.pending = null;
+        if (state.pending !== null && state.pending === grabbed) {
+            state.pending = state.request = null;
             state.retry = false;
+        }
+        if (state.pending === true && state.release && state.native) {
+            // Unlike a keyboard toggle, a native release is safe even if the
+            // previous request has not yet produced its acknowledgement.
+            this.toggle(state, false, now);
+            return;
         }
         if (state.pending !== null) {
             if (now < state.until)
                 return;
             const failedCapture = state.pending && !state.release;
-            state.pending = null;
+            if (state.pending === false)
+                this.warn(now, _('KWin n’a pas confirmé la libération. Revenez au bureau avec Alt + Tab.'));
+            state.pending = state.request = null;
             // KWin may retain a stale one-shot request after an involuntary
             // unlock. Only retry the original capture once, never a release.
             if (failedCapture) {
@@ -239,7 +286,7 @@ export class IsolatedPointer {
                 return;
             }
         }
-        if (grabbed && state.release) {
+        if (grabbed !== false && state.release) {
             this.toggle(state, false, now);
         } else if (!grabbed) {
             state.release = false;
@@ -256,22 +303,79 @@ export class IsolatedPointer {
         return x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
     }
 
-    warn(now) {
+    warn(now, message = _('KWin n’a pas confirmé la capture de la souris. Cliquez à nouveau dans le jeu.')) {
         if (now < this.nextWarning)
             return;
         this.nextWarning = now + 10000000;
-        Main.notify(_('Jeu'), _('KWin n’a pas confirmé la capture de la souris. Cliquez à nouveau dans le jeu.'));
+        Main.notify(_('Jeu'), message);
+    }
+
+    eligible(state) {
+        const {win, pid} = state;
+        const focus = global.stage.get_key_focus?.();
+        return (!focus || focus === global.stage) && !global.stage.is_grabbed &&
+            this.state === state && state.owned && this.active(win, pid) &&
+            win.is_fullscreen() && this.candidate(win);
     }
 
     toggle(state, capture, now) {
-        const {win, pid} = state;
-        const focus = global.stage.get_key_focus?.();
-        if ((focus && focus !== global.stage) || global.stage.is_grabbed ||
-            this.state !== state || !this.active(win, pid) || !win.is_fullscreen() ||
-            locked(win) !== !capture)
+        if (!this.eligible(state))
             return;
         state.release = false;
         state.pending = capture;
+        state.native = Boolean(this.setPointer);
+        if (!this.setPointer) {
+            this.toggleKey(state, capture, now);
+            return;
+        }
+
+        const request = {};
+        state.request = request;
+        state.until = now + 1600000;
+        this.setPointer(state.pid, capture, status => {
+            if (state.request !== request || !this.eligible(state))
+                return;
+            state.request = null;
+            const time = GLib.get_monotonic_time();
+            if (status === 'unavailable') {
+                const [x, y, mods] = global.get_pointer();
+                const mask = Clutter.ModifierType;
+                if (capture && (!this.inside(state.win, x, y) || state.release ||
+                    (mods & (mask.BUTTON1_MASK | mask.SUPER_MASK | mask.MOD4_MASK)))) {
+                    state.pending = null;
+                    return;
+                }
+                this.toggleKey(state, capture, time);
+                return;
+            }
+            if (status === 'pending') {
+                state.until = time + 750000;
+                return;
+            }
+            state.pending = null;
+            state.retry = false;
+            if (status === 'locked' || status === 'free') {
+                state.nativeLocked = status === 'locked';
+                if (state.nativeLocked === capture)
+                    return;
+            }
+            this.warn(time, status === 'denied'
+                ? _('Capture refusée. Relancez le jeu en compatibilité accrue avec la capture autorisée.')
+                : capture ? _('KWin n’a pas confirmé la capture native. Cliquez à nouveau dans le jeu.')
+                    : _('KWin n’a pas confirmé la libération. Revenez au bureau avec Alt + Tab.'));
+        });
+    }
+
+    toggleKey(state, capture, now) {
+        // Only the explicit absence of native support allows this legacy path.
+        state.native = false;
+        const grabbed = locked(state.win);
+        if (grabbed !== !capture) {
+            state.pending = null;
+            if (grabbed === null)
+                this.warn(now, _('État de capture KWin inconnu. Vérifiez la version du compagnon.'));
+            return;
+        }
         state.until = now + 750000;
         try {
             const seat = global.stage.get_context().get_backend().get_default_seat();
@@ -287,10 +391,18 @@ export class IsolatedPointer {
     }
 
     clear() {
-        const layers = this.state?.layers;
+        const state = this.state;
+        const {layers, watched} = state ?? {};
         this.state = null;
-        for (const [layer, ids] of layers ?? [])
-            this.restoreLayer(layers, layer, ids);
+        // A release has a fixed destination. Never send a key on focus loss,
+        // and do not wait for a title change before cancelling a pending grab.
+        if (this.setPointer && state?.owned && state.pending !== false &&
+            (state.pending === true || state.nativeLocked || locked(state.win) === true))
+            this.setPointer(state.pid, false, () => {});
+        for (const [obj, ids] of watched ?? [])
+            this.unwatch(watched, obj, ids);
+        for (const layer of layers ?? [])
+            this.restoreLayer(layers, layer);
         if (this.timer)
             GLib.Source.remove(this.timer);
         this.timer = 0;
