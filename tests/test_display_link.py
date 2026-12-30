@@ -1,4 +1,5 @@
 """Authenticated reverse display request. No external peer or profile is opened."""
+import fcntl
 import os
 from pathlib import Path
 import subprocess
@@ -6,26 +7,62 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from dd import core, backend, display_link as link
+from dd import core, backend, display_link as link, input_share
 
 
 class Display(unittest.TestCase):
     q = dict(v=1, op="display.connect", id="one")
 
-    def test_eis_abort_is_distinct_from_normal_disconnect(self):
-        with patch("dd.display_link.subprocess.run") as run:
-            run.return_value.stdout = b"EIS: Client error: socket disconnected"
-            self.assertFalse(link.eis_crashed())
-            run.return_value.stdout = b"gnome-shell: eis_seat_destroy: device list not empty"
-            self.assertTrue(link.eis_crashed())
-            run.side_effect = subprocess.TimeoutExpired("journalctl", 2)
-            self.assertFalse(link.eis_crashed())
+    def setUp(self):
+        self.runtime = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.dict(os.environ, XDG_RUNTIME_DIR=str(self.runtime), DD_SIMULATE="0"))
+        self.enterContext(patch.object(core, "hosts", return_value={"pc": {"permissions": ["workspaces.list"]}}))
 
-    def test_crash_guard_precedes_connection_and_password_sync(self):
+    def test_input_lock_prevents_display_request_and_password_sync(self):
         from dd import cli
         args = cli.parser().parse_args(["extend-display", "pc", "--sync-rdp"])
-        with patch.object(link, "eis_crashed", return_value=True), patch.object(link, "request") as send:
-            self.assertEqual(cli.run(args), {"state": "EIS_CRASH"})
+        with ((self.runtime / "dd-input.lock").open("a") as lock,
+              patch.object(link, "virtual_active", return_value=False),
+              patch.object(backend, "call") as send):
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.assertEqual(cli.run(args), {"state": "BUSY"})
+            send.assert_not_called()
+
+    def test_display_holds_lock_until_request_returns_even_on_error(self):
+        def send(host, payload, *, sync_rdp):
+            self.assertEqual((host, payload["op"], sync_rdp), ("pc", "display.connect", True))
+            with patch.object(input_share, "check_engine") as engine, patch("builtins.print") as report:
+                self.assertEqual(input_share.run("pc", "left"), 1)
+                report.assert_called_once_with("BUSY", flush=True)
+                engine.assert_not_called()
+            raise ValueError("HOST_OFFLINE")
+
+        with patch.object(link, "virtual_active", return_value=False), patch.object(backend, "call", send):
+            with self.assertRaisesRegex(ValueError, "HOST_OFFLINE"):
+                link.request("pc", True)
+        with (self.runtime / "dd-input.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def test_active_virtual_extension_requires_matching_physical_and_virtual_outputs(self):
+        def output(connector):
+            return (0, 0, 1.0, 0, True, [(connector, "vendor", "model", "serial")], {})
+
+        with patch.object(backend, "_session_bus") as bus, patch.object(backend, "call") as send:
+            probe = bus.return_value.call_sync.return_value.unpack
+            for names in (["Meta-0"], ["DP-1"], ["DP-1", "Meta-invalid"]):
+                probe.return_value = (1, [], [output(name) for name in names], {})
+                self.assertFalse(link.virtual_active())
+            probe.return_value = (1, [], [output("DP-1"), output("Meta-12")], {})
+            self.assertEqual(link.request("pc"), {"state": "BUSY"})
+            send.assert_not_called()
+            with (patch.dict(os.environ, DBUS_SESSION_BUS_ADDRESS="unix:path=/fake"),
+                  patch.object(input_share, "check_engine") as engine, patch("builtins.print") as report):
+                self.assertEqual(input_share.run("pc", "receive"), 1)
+                report.assert_called_once_with("BUSY", flush=True)
+                engine.assert_not_called()
+            probe.return_value = ()
+            with self.assertRaisesRegex(ValueError, "BRIDGE_ERROR"):
+                link.request("pc")
             send.assert_not_called()
 
     def test_no_network_target_in_request(self):
@@ -37,7 +74,7 @@ class Display(unittest.TestCase):
         for host in (dict(permissions=["catalog.list"]),
                      dict(permissions=["workspaces.list"], wan_enabled=True),
                      dict(permissions=["workspaces.list"], simulated=True)):
-            with patch("dd.core.hosts", return_value={"pc": host}):
+            with patch("dd.core.hosts", return_value={"pc": host}), patch.object(link, "virtual_active", return_value=False):
                 with self.assertRaisesRegex(ValueError, "DENIED"):
                     link.request("pc")
 
@@ -70,6 +107,15 @@ class Display(unittest.TestCase):
             (root / "b.remmina").write_text(profile)
             with self.assertRaisesRegex(ValueError, "AMBIGUOUS_PROFILE"):
                 link.destination("10.0.0.1", root)
+
+    def test_input_handoff(self):
+        tests = Path(__file__).resolve().parent
+        modules = [tests.parent / "extension" / name for name in ("inputShare.js", "displayLink.js")]
+        code = "\n".join(line for path in modules for line in path.read_text().splitlines()
+                         if not line.startswith("import "))
+        script = self.runtime / "handoff.js"
+        script.write_text(code + "\n" + (tests / "input-handoff.js").read_text())
+        subprocess.run(["gjs", "-m", script], check=True, timeout=5)
 
     def test_consent(self):
         source = Path(__file__).resolve().parents[1] / "extension/displayLink.js"
