@@ -238,8 +238,8 @@ class IsolationTransport(unittest.TestCase):
     def test_one_output_and_no_ticket_in_launcher(self):
         cmd = game_isolation.command(self.args, self.env)
         self.assertEqual(cmd[:3], ["dbus-run-session", "--", "/usr/bin/kwin_wayland"])
-        for option, value in (("--output-count", "1"), ("--width", "1920"), ("--height", "1080"),
-                              ("--scale", "1"), ("--fullscreen", "true"),
+        self.assertFalse({"--width", "--height", "--scale"}.intersection(cmd))
+        for option, value in (("--output-count", "1"), ("--fullscreen", "true"),
                               ("--wayland-display", "wayland-test")):
             self.assertEqual(cmd[cmd.index(option) + 1], value)
         for flag in ("--no-global-shortcuts", "--no-kactivities", "--no-lockscreen"):

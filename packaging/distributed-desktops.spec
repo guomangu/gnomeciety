@@ -1,5 +1,12 @@
+%bcond companion 0
+%if %{with companion}
+Name: distributed-desktops-companion
+Conflicts: distributed-desktops
+%else
 Name: distributed-desktops
-Version: 0.12.20
+Conflicts: distributed-desktops-companion
+%endif
+Version: 0.12.21
 Release: 1%{?dist}
 Summary: Bureaux distribués pour GNOME 51
 License: LicenseRef-Private
@@ -8,13 +15,23 @@ Requires: python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, d
 Suggests: kwin
 
 %description
-Compagnon de session et extension expérimentale GNOME 51 pour usage privé.
+Compagnon de session pour GNOME 51 à usage privé.
+%if %{without companion}
+Cette variante inclut l’extension expérimentale.
+%endif
 
 %install
 mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
+%if %{with companion}
+mv "%{buildroot}/usr/share/gnome-shell/extensions/%{extension_uuid}/schemas" "%{buildroot}/usr/libexec/distributed-desktops/"
+rm -rf "%{buildroot}/usr/share/gnome-shell/extensions"
+%endif
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.21-1
+- Follow fullscreen output changes and refresh pointer routing in isolated games.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.20-1
 - Confine isolated windows during fullscreen transitions.
 
@@ -143,7 +160,9 @@ cp -a "%{stage}/." %{buildroot}/usr/
 /usr/bin/distributed-desktops-pair
 /usr/libexec/distributed-desktops
 /usr/lib/systemd/user/distributed-desktops.service
-/usr/share/gnome-shell/extensions/distributed-desktops@example.org
+%if %{without companion}
+/usr/share/gnome-shell/extensions/%{extension_uuid}
+%endif
 /usr/share/gnome-shell/search-providers/org.example.DistributedDesktops1.ini
 /usr/share/applications/org.example.DistributedDesktops1.desktop
 /usr/share/dbus-1/services/org.example.DistributedDesktops1.service

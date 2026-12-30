@@ -11,7 +11,7 @@ import time
 def valid_displays(display, wayland):
     return bool(isinstance(display, str) and isinstance(wayland, str)
                 and re.fullmatch(r":[0-9]{1,5}(?:\.0)?", display)
-                and re.fullmatch(r"wayland-[a-zA-Z0-9_-]{1,96}", wayland))
+                and re.fullmatch(r"(?:wayland|waypipe)-[a-zA-Z0-9_-]{1,96}", wayland))
 
 
 def game_process(pid, display, wayland, root=Path("/proc")):
@@ -69,7 +69,9 @@ class Guard:
             old = child[2:]
             for size in (output, frame[2:]):
                 if size != old:
-                    if (not all(a < b for a, b in zip(old, size))
+                    # A rotation can grow one axis while shrinking the other.
+                    # Only a proven old fullscreen child can grow at all.
+                    if (not any(a < b for a, b in zip(old, size))
                             or self.transition not in (None, size)):
                         self.matched = self.transition = None
                         break
@@ -344,6 +346,8 @@ def main():
     x11 = X11(display)
     guard = Guard()
     due = 0
+    previous = None
+    reported = False
     while True:
         # The launcher owns the sole writer. EOF terminates this helper.
         ready, _, _ = select.select([0, outputs.fd], [], [], max(0, due - time.monotonic()))
@@ -356,6 +360,20 @@ def main():
         now = time.monotonic()
         if now >= due:
             due = now + .3
+            if not reported:
+                size = outputs.size()
+                if not _size(size) or not x11.root_matches(size):
+                    previous = None
+                elif previous == size:
+                    # One small atomic write. A slow startup must not stop
+                    # later monitoring if the launcher has already timed out.
+                    try:
+                        os.write(1, f"{size[0]}x{size[1]}\n".encode("ascii"))
+                    except BrokenPipeError:
+                        pass
+                    reported = True
+                else:
+                    previous = size
             poll(guard, outputs, x11, display, wayland, now)
 
 

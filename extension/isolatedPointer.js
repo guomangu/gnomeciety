@@ -11,7 +11,7 @@ const KEY_RIGHTCTRL = 97;
 // The companion separately verifies the compositor process. A title alone
 // must never authorize sending a key, and an unknown state is not a toggle.
 function locked(win) {
-    const match = /^KDE Wayland Compositor WL-0 — Press right control (key to grab|to ungrab) pointer$/.exec(win.get_title() ?? '');
+    const match = /^KDE Wayland Compositor WL-\d+ — Press right control (key to grab|to ungrab) pointer$/.exec(win.get_title() ?? '');
     return match ? match[1] === 'to ungrab' : null;
 }
 
@@ -70,7 +70,13 @@ export class IsolatedPointer {
             if (state.named !== (locked(win) !== null))
                 this.sync();
         });
-        if (!state.named)
+        listen('size-changed', () => {
+            if (this.state === state && state.owned && this.active(win, pid)) {
+                state.armed = false;
+                this.routePointer(state);
+            }
+        });
+        if (!state.named || !win.is_fullscreen())
             return;
         const focusTime = focusChanged ? GLib.get_monotonic_time() : null;
         this.checkOwner(state, focusTime);
@@ -78,7 +84,7 @@ export class IsolatedPointer {
 
     checkOwner(state, focusTime, attempt = 0) {
         const {win, pid} = state;
-        const current = () => this.state === state && this.active(win, pid) && locked(win) !== null;
+        const current = () => this.state === state && this.active(win, pid) && win.is_fullscreen() && locked(win) !== null;
         this.identify(pid, owned => {
             if (!current())
                 return;
@@ -95,6 +101,7 @@ export class IsolatedPointer {
                 }
                 return;
             }
+            state.owned = true;
             this.routePointer(state);
             // Only an immediate reply on a real focus change may count a
             // still-pressed focus click. Never replay input after a retry.
@@ -108,7 +115,7 @@ export class IsolatedPointer {
             // Mutter dispatches native Wayland input before stage captured-event.
             // Sample only the primary button and Super, only during this focus.
             this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 16, () => {
-                if (this.state !== state || !this.active(win, pid)) {
+                if (!current()) {
                     if (this.state === state)
                         this.timer = 0;
                     return GLib.SOURCE_REMOVE;
@@ -125,34 +132,72 @@ export class IsolatedPointer {
     routePointer(state) {
         const win = state.win;
         const actor = win.get_compositor_private?.();
-        if (!actor || !win.is_fullscreen())
-            return;
-        const container = actor.get_children().find(a =>
+        const container = actor?.get_children().find(a =>
             a.constructor.$gtype?.name === 'MetaSurfaceContainerActorWayland');
         const layers = container?.get_children() ?? [];
         const base = layers[0];
-        if (layers.length < 2 || !base.reactive || base.width <= 0 || base.height <= 0 ||
-            !layers.every(a => a.constructor.$gtype?.name === 'MetaSurfaceActorWayland'))
-            return;
-        for (const layer of layers.slice(1)) {
-            if (!layer.reactive || layer.x !== base.x || layer.y !== base.y ||
-                layer.width !== base.width || layer.height !== base.height)
+        const valid = win.is_fullscreen() && layers.length > 1 &&
+            base.reactive && base.width > 0 && base.height > 0 &&
+            layers.every(a => a.constructor.$gtype?.name === 'MetaSurfaceActorWayland');
+        const covers = layer => layer.x === base.x && layer.y === base.y &&
+            layer.width === base.width && layer.height === base.height;
+        const targets = new Set(valid ? layers.slice(1).filter(covers) : []);
+        const changed = state.layers ??= new Map();
+        // KWin may replace or resize subsurfaces without changing focus.
+        for (const [layer, ids] of changed) {
+            if (!targets.has(layer))
+                this.restoreLayer(changed, layer, ids);
+        }
+        for (const layer of targets) {
+            if (!layer.reactive)
                 continue;
-            const changed = state.layers ??= new Map();
-            if (!changed.has(layer))
-                changed.set(layer, layer.connect('destroy', () => changed.delete(layer)));
+            if (!changed.has(layer)) {
+                // Mutter can restore reactivity on each new KWin buffer.
+                // Intervene synchronously before it repicks the subsurface
+                // and cancels the Wayland lock on the parent.
+                const update = () => {
+                    if (this.state === state && changed.has(layer) &&
+                        this.active(win, state.pid) && locked(win) !== null)
+                        this.routePointer(state);
+                };
+                changed.set(layer, [
+                    layer.connect('destroy', () => changed.delete(layer)),
+                    layer.connect('notify::reactive', () => {
+                        if (layer.reactive)
+                            update();
+                    }),
+                    layer.connect('notify::allocation', update),
+                ]);
+            }
             layer.reactive = false;
         }
+    }
+
+    restoreLayer(changed, layer, ids) {
+        changed.delete(layer);
+        for (const id of ids)
+            layer.disconnect(id);
+        if (layer.width > 0 && layer.height > 0)
+            layer.reactive = true;
     }
 
     sample(state) {
         const {win} = state;
         const [x, y, mods] = global.get_pointer();
         const mask = Clutter.ModifierType;
+        // GNOME can show a shortcuts permission dialog on first lock.
+        // Never retry the original click after a modal interaction.
+        const focus = global.stage.get_key_focus?.();
+        if (global.stage.is_grabbed || (focus && focus !== global.stage)) {
+            state.armed = state.retry = state.release = false;
+            state.pending = null;
+            state.down = Boolean(mods & mask.BUTTON1_MASK);
+            return;
+        }
         const down = Boolean(mods & mask.BUTTON1_MASK);
         const pressed = down && !state.down;
         const released = !down && state.down;
-        if (pressed)
+        if (pressed || released)
             this.routePointer(state);
         state.down = down;
         const grabbed = locked(win);
@@ -186,6 +231,7 @@ export class IsolatedPointer {
             if (failedCapture) {
                 if (state.retry && !down && this.inside(win, x, y)) {
                     state.retry = false;
+                    this.routePointer(state);
                     this.toggle(state, true, now);
                 } else {
                     this.warn(now);
@@ -221,7 +267,8 @@ export class IsolatedPointer {
         const {win, pid} = state;
         const focus = global.stage.get_key_focus?.();
         if ((focus && focus !== global.stage) || global.stage.is_grabbed ||
-            this.state !== state || !this.active(win, pid) || locked(win) !== !capture)
+            this.state !== state || !this.active(win, pid) || !win.is_fullscreen() ||
+            locked(win) !== !capture)
             return;
         state.release = false;
         state.pending = capture;
@@ -242,11 +289,8 @@ export class IsolatedPointer {
     clear() {
         const layers = this.state?.layers;
         this.state = null;
-        for (const [layer, id] of layers ?? []) {
-            layer.disconnect(id);
-            layer.reactive = true;
-        }
-        layers?.clear();
+        for (const [layer, ids] of layers ?? [])
+            this.restoreLayer(layers, layer, ids);
         if (this.timer)
             GLib.Source.remove(this.timer);
         this.timer = 0;

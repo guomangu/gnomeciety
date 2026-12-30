@@ -31,6 +31,38 @@ check(changes.join() === 'leave1,enter1,leave0,enter0', 'missed reverse transiti
 check(!timers.size, 'configure loop');
 """)
 
+    def test_native_resize_preserves_lock_but_stale_buffer_needs_refresh(self):
+        self.run_case("""
+const layout = Main.layoutManager;
+layout.monitors[2] = {x:-768,y:0,width:768,height:1366,geometry_scale:1};
+win.get_frame_rect = win.get_buffer_rect = () => ({...layout.monitors[monitor]});
+start();
+transfer(2);
+advance(1200);
+check(!changes.length && !timers.size, 'cycled after native fit');
+win.get_buffer_rect = () => ({...layout.monitors[2]});
+transfer(0);
+advance(1200);
+check(changes.join() === 'leave0,enter0', 'stale buffer missed');
+""")
+
+    def test_recreated_outputs_during_refresh_and_scale_fallback(self):
+        self.run_case("""
+const layout = Main.layoutManager;
+delete layout.monitors[1].geometry_scale;
+display.get_monitor_scale = i => i === 1 ? 1.25 : 1;
+win.move_to_monitor = i => transfer(i);
+start();
+transfer(1);
+advance(320);
+check(!fullscreen, 'scale fallback missed');
+transfer(0);
+layout.monitors = layout.monitors.map(m => ({...m}));
+layout.emit('monitors-changed');
+advance(1000);
+check(monitor === 1 && fullscreen && !timers.size, 'lost destination');
+""")
+
     def test_previous_windowed_coordinates_cannot_undo_new_monitor(self):
         self.run_case("""
 start();

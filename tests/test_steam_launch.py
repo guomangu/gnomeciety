@@ -104,6 +104,26 @@ class SteamShortcut(unittest.TestCase):
         q = dict(self.q, isolated_game=True, game_mode="game-1080p", without_mangohud=True)
         return backend._dispatch(q)["ticket"]
 
+    def test_geometry_pipe_accepts_only_one_valid_mode(self):
+        for record, expected in [(b"1080x1920\n", (1080, 1920)), (b"", None),
+                                 (b"65536x768\n", None), (b"012x34\n", None),
+                                 (b"1x0\n", None), (b"1x2\n3x4\n", None)]:
+            read, write = os.pipe()
+            with os.fdopen(read, 'rb') as stream:
+                with os.fdopen(write, 'wb') as sender:
+                    sender.write(record)
+                self.assertEqual(backend._initial_mode(stream), expected)
+        with patch("select.select", return_value=([], [], [])):
+            self.assertIsNone(backend._initial_mode(None))
+
+    def test_private_launch_follows_verified_output(self):
+        ticket = self.isolated_ticket()
+        with (patch.object(backend, "_waypipe_game_session", return_value=True),
+              patch.object(backend, "_initial_mode", return_value=(1600, 1200)),
+              patch("subprocess.Popen")):
+            backend.redeem(ticket)
+        self.assertEqual(self.run.call_args.args[0][-3:], ["-Fullscreen", "-ResX=1600", "-ResY=1200"])
+
     def test_isolated_ticket_owns_guard_only_until_game_launcher_returns(self):
         ticket = self.isolated_ticket()
         with (patch.object(backend, "_waypipe_game_session", return_value=True),

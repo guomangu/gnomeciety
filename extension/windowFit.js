@@ -29,7 +29,10 @@ export function fitFrame(frame, area, preferred = null) {
 // Proton can expose the Steam class as a Wayland app ID through Xwayland
 // Satellite. Some clients only expose the renderer in their title.
 export function managesOwnFrame(win) {
-    return [win.get_wm_class?.(), win.get_gtk_application_id?.()]
+    // The nested compositor can be windowed briefly during a fullscreen
+    // refresh. Never let title-bar recovery race that transition.
+    return win.get_title?.()?.startsWith('KDE Wayland Compositor ') ||
+        [win.get_wm_class?.(), win.get_gtk_application_id?.()]
         .some(value => /^steam_app_[1-9]\d*$/i.test(value ?? '')) ||
         / \((?:32|64)-bit, DX\d+\)$/i.test(win.get_title?.() ?? '');
 }

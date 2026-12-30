@@ -1,4 +1,6 @@
 # Guide des postes et dépannage
+
+[Audit de production 0.12.21 et protocole de validation](AUDIT_PRODUCTION.md)
 [Contrôle du ZIP et critères de diffusion GNOME](PUBLICATION.md)
 
 [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](ASSISTANT.md#bureau-isolé-par-application)

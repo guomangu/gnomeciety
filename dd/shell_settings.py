@@ -8,7 +8,7 @@ SCHEMA = "org.gnome.shell.extensions.distributed-desktops"
 
 def settings():
     root = Path(__file__).resolve().parents[1]
-    folders = [root / "extension/schemas",
+    folders = [root / "schemas", root / "extension/schemas",
                root.parent.parent / "share/gnome-shell/extensions/distributed-desktops@example.org/schemas"]
     for folder in folders:
         if (folder / "gschemas.compiled").is_file():

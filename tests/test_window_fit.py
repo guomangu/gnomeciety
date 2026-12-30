@@ -34,6 +34,13 @@ expect(fitFrame(small, larger, preferred), rect(0, 30, 1920, 1080));
 expect(fitFrame(rect(0, 30, 600, 1200), work), rect(0, 30, 350, 700));
 """)
 
+    def test_nested_compositor_owns_its_temporary_windowed_frame(self):
+        self.check_fit("""
+if (!managesOwnFrame({get_title: () => 'KDE Wayland Compositor WL-3'}) ||
+    managesOwnFrame({get_title: () => 'Text Editor'}))
+    throw Error('wrong resize policy');
+""")
+
     def test_invalid_geometry(self):
         self.check_fit("""
 const valid = rect(0, 0, 1200, 800);

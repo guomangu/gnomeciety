@@ -1,6 +1,10 @@
 .PHONY: check-rpm install-rpm check-ui native build check check-session package install-user uninstall-user dry-run
 VERSION := $(shell python3 -c 'from dd import __version__; print(__version__)')
 RPMFILE = distributed-desktops-$(VERSION)-1$(shell rpm --eval '%{?dist}').$(shell uname -m).rpm
+COMPANION = $(subst desktops-,desktops-companion-,$(RPMFILE))
+UUID := $(shell python3 -c 'import json; print(json.load(open("extension/metadata.json"))["uuid"])')
+ZIP = $(UUID).shell-extension.zip
+BUILD_RPM = rpmbuild -bb --define "_tmppath $(CURDIR)/build" --define "_topdir $(CURDIR)/build/rpm" --define "stage $(CURDIR)/build/usr" --define "extension_uuid $(UUID)"
 export CARGO_TARGET_DIR := $(CURDIR)/target
 native:
 	cargo build --release --frozen --bin dd-preflight
@@ -28,11 +32,15 @@ check-session: build
 
 package: check
 	mkdir -p dist
-	cp build/distributed-desktops@example.org.shell-extension.zip dist/
-	rpmbuild -bb --define "_tmppath $(CURDIR)/build" --define "_topdir $(CURDIR)/build/rpm" --define "stage $(CURDIR)/build/usr" packaging/distributed-desktops.spec
+	cp build/$(ZIP) dist/
+	python3 packaging/publication.py dist/$(ZIP)
+	$(BUILD_RPM) packaging/distributed-desktops.spec
+	$(BUILD_RPM) --with companion packaging/distributed-desktops.spec
+	cp build/rpm/RPMS/$$(uname -m)/$(COMPANION) dist/
+	python3 packaging/verify.py companion dist/$(COMPANION)
 	cp build/rpm/RPMS/$$(uname -m)/$(RPMFILE) dist/
 	python3 packaging/verify.py archive dist/$(RPMFILE)
-	cd dist && sha256sum $(RPMFILE) distributed-desktops@example.org.shell-extension.zip > SHA256SUMS
+	cd dist && sha256sum $(RPMFILE) $(COMPANION) $(ZIP) > SHA256SUMS
 
 check-rpm:
 	python3 packaging/verify.py installed

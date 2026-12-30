@@ -5,7 +5,8 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 
 const root = GLib.get_current_dir() + '/build/usr';
-const uuid = 'distributed-desktops@example.org';
+const [, sourceMetadata] = Gio.File.new_for_path('extension/metadata.json').load_contents(null);
+const {uuid} = JSON.parse(new TextDecoder().decode(sourceMetadata));
 const path = root + '/share/gnome-shell/extensions/' + uuid;
 const dir = Gio.File.new_for_path(path);
 const temp = GLib.dir_make_tmp('dd-prefs-XXXXXX');

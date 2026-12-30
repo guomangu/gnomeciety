@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T01:00:59+01:00_
+_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.21_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -9,10 +9,10 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
 - [-] **Intégration avancée et supervision** (`BLOCKED` — 2026-12-30T00:03:17+01:00)
   - Réception avant mise à jour, moyenne 612 Mbit/s et pic 976 sur 1000. Reprendre après installation 0.12.16 sur le Dell et nouveau lancement en compatibilité accrue pour mesurer H.264, comparer la même scène et les cadences.
 - [-] **Interface GNOME et premier contrôle Dell Acer** (`BLOCKED` — 2026-12-30T01:00:59+01:00)
-  - 0.12.19 sur Dell, débordement même à l’arrêt. Après installation 0.12.20 et reconnexion, valider le placement initial puis les transferts physiques avec le jeu et les trois sorties. Vérifier si X11 rejoint le mode Wayland.
+  - Aller-retour virtuel validé. Reprendre sur les trois sorties physiques avec échelle fractionnaire, après déploiement autorisé.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-29T23:39:54+01:00)
-  - Contrôle ZIP sans marqueurs de recette réussi. Reprendre avec licence compatible, UUID et identité D-Bus contrôlés, URL de support et distribution autonome du compagnon. Voir docs/PUBLICATION.md.
+  - ZIP et RPM du compagnon séparés. En attente de licence compatible, identité maîtrisée, dépôt d’assistance et revue humaine du code. Voir docs/AUDIT_PRODUCTION.md.
 - [-] **Capture au clic, libération Super et réglages du jeu** (`BLOCKED` — 2026-12-30T01:00:59+01:00)
-  - Rotation confirmée dans la partie 0.12.19 mais beaucoup trop rapide. Sensibilité 0,6 appliquée après fermeture. Reprendre au prochain lancement pour vérifier la vitesse, le confinement, Super puis la recapture.
+  - SDL reçoit les mouvements relatifs via Waypipe local. Reprendre en jeu distant avec la capture au clic, Super, Alt + Tab et recapture après changement de sortie.
 - [-] **Adapter le jeu distant à la taille logique de la sortie isolée** (`BLOCKED` — 2026-12-30T00:44:15+01:00)
-  - 0.12.19 suspend le redimensionnement si X11 et Wayland divergent. Jeu fermé et vidéo 1920 × 1080 rétablie avec sauvegarde. Reprendre après validation souris et accord pour déployer sur l’Acer. Vérifier la resynchronisation de la racine et le format du jeu.
+  - Le profil 0.12.21 suit la sortie vérifiée au lancement. Vérifier sur les deux postes la convergence de la racine X11 à 250 % et la définition réellement retenue par Proton.

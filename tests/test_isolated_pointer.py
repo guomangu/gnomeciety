@@ -27,9 +27,21 @@ check(child.reactive, 'unverified window changed');
 finish();
 start();
 check(base.reactive && !child.reactive && decoration.reactive && !off.reactive, 'wrong input layer');
+child.reactive = true;
+child.emit('notify::reactive');
+check(!child.reactive, 'new buffer stole pointer lock');
+child.width = 400;
+win.emit('size-changed');
+check(child.reactive, 'partial layer remains inert');
+base.width = 400;
+win.emit('size-changed');
+check(!child.reactive, 'new matching layer missed');
+base.width = child.width = 800;
 win.is_fullscreen = () => false;
 win.emit('notify::fullscreen');
 check(child.reactive, 'exit fullscreen failed to restore');
+click();
+checkToggles(0);
 win.is_fullscreen = () => true;
 win.emit('notify::fullscreen');
 check(!child.reactive, 'return to fullscreen failed to rearm');
@@ -44,6 +56,26 @@ click();
 check(!late.reactive, 'late layer missed');
 finish();
 check(child.reactive && late.reactive && !off.reactive, 'disable failed to restore');
+""")
+
+    def test_dynamic_output_and_unknown_capture_scope(self):
+        self.run_policy("""
+title = freeTitle.replace('WL-0', 'WL-12');
+start();
+click();
+checkToggles(1);
+setTitle(lockedTitle.replace('WL-0', 'WL-12'));
+step(0, 100);
+checkToggles(1);
+step(M.SUPER_MASK);
+checkToggles(2);
+finish();
+for (const t of [freeTitle.replace('pointer','input'), freeTitle + ' extra',
+                 freeTitle.replace('WL-0','WL-x')]) {
+    title = t;
+    start(); click(); finish();
+}
+checkToggles(2);
 """)
 
     def test_click_capture_windows_release_and_next_click(self):
@@ -292,6 +324,20 @@ step(M.MOD4_MASK, 160);
 checkToggles(1);
 step(0, 20);
 checkToggles(1);
+finish();
+""")
+
+    def test_shortcuts_dialog_discards_pending_capture(self):
+        self.run_policy("""
+start();
+click();
+stage.is_grabbed = true;
+step(0, 2);
+stage.is_grabbed = false;
+step(0, 100);
+checkToggles(1);
+click();
+checkToggles(2);
 finish();
 """)
 

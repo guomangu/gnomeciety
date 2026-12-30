@@ -1,4 +1,8 @@
-# Recette du 30 décembre 2026 · 0.12.20
+# État de la recette · 0.12.21
+
+**Mise à jour 0.12.21 expérimentale** · [Audit, résultats et limites](docs/AUDIT_PRODUCTION.md). Les résultats ci-dessous concernent la version précédente.
+
+## Recette antérieure 0.12.20
 
 **Prototype expérimental.** Connexion réelle, catalogue et lecture des bureaux confirmés en 0.4.0 par les essais utilisateur. Base locale Ultramarine 45, GNOME Shell 51.2, GJS 1.90.2, Python 3.15.3, PyGObject 3.58.1, Waypipe 0.11.2, OpenSSH 10.6p1, Xwayland-Satellite 0.8.3, Remmina 1.4.44, Moonlight Flatpak 6.2.0. Sunshine absent du PATH local. Acer sous GNOME Shell 51.2 avec compagnon 0.12.8 détecté.
 

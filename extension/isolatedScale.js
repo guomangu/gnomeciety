@@ -10,11 +10,27 @@ function candidate(win) {
 
 // Snapshot logical geometry, not the monitor object that Shell may mutate.
 // Mutter and KWin negotiate physical pixels when fullscreen is requested.
-function geometry(monitor) {
+function geometry(monitor, index) {
     if (!monitor)
         return null;
-    const values = [monitor.width, monitor.height, monitor.geometry_scale];
+    const scale = monitor.geometry_scale ?? global.display.get_monitor_scale(index);
+    const values = [monitor.width, monitor.height, scale];
     return values.every(n => Number.isFinite(n) && n > 0) ? values.join('/') : null;
+}
+
+// Mutter can complete a move without intervention. Avoid breaking an
+// existing pointer lock when both frame and buffer already match. A change
+// in scale still needs renegotiation even for equal logical rectangles.
+function settled(win, monitor, from, target) {
+    if (from.split('/')[2] !== target.split('/')[2])
+        return false;
+    const matches = rect => rect && ['x', 'y', 'width', 'height'].every(key =>
+        Number.isFinite(monitor[key]) && rect[key] === monitor[key]);
+    return matches(win.get_frame_rect?.()) && matches(win.get_buffer_rect?.());
+}
+
+function destination(monitor) {
+    return monitor && [monitor.x, monitor.y, monitor.width, monitor.height].join('/');
 }
 
 // Only an output transition or configuration change can arm a refresh.
@@ -164,11 +180,11 @@ export class IsolatedScale {
             if (this.blocked())
                 return GLib.SOURCE_REMOVE;
             const index = win.get_monitor();
-            const target = geometry(Main.layoutManager.monitors[index]);
+            const target = geometry(Main.layoutManager.monitors[index], index);
             const sameWindow = () => candidate(win) && win.get_pid() === state.pid;
             const valid = () => sameWindow() && !this.manualBusy() && !win.minimized &&
                 win.get_monitor() === index && win.is_fullscreen() &&
-                target === geometry(Main.layoutManager.monitors[index]);
+                target === geometry(Main.layoutManager.monitors[index], index);
             if (state.restore) {
                 // Even a monitor removal or minimization during the cycle must
                 // not strand the authenticated compositor in windowed mode.
@@ -183,8 +199,13 @@ export class IsolatedScale {
                         this.clear(win);
                         return;
                     }
+                    const monitor = Main.layoutManager.monitors[index];
+                    if (settled(win, monitor, state.from, target)) {
+                        this.clear(win);
+                        return;
+                    }
                     state.restore = true;
-                    state.target = Main.layoutManager.monitors[index];
+                    state.target = destination(monitor);
                     state.index = index;
                     try {
                         this.bounds?.begin(win);
@@ -207,10 +228,16 @@ export class IsolatedScale {
         try {
             if (!state.restore || !candidate(win) || win.get_pid() !== state.pid)
                 return;
-            if (state.target && state.target === Main.layoutManager.monitors[state.index] &&
-                win.get_monitor() !== state.index)
-                win.move_to_monitor(state.index);
-            win.make_fullscreen();
+            const monitors = Main.layoutManager.monitors;
+            const index = state.target === destination(monitors[state.index])
+                ? state.index : monitors.findIndex(m => destination(m) === state.target);
+            try {
+                if (state.target && index >= 0 && win.get_monitor() !== index)
+                    win.move_to_monitor(index);
+            } finally {
+                if (this.pending.get(win) === state && !win.is_fullscreen())
+                    win.make_fullscreen();
+            }
         } finally {
             this.clear(win);
         }

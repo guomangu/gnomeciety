@@ -1,9 +1,9 @@
-# Ordinateurs pour GNOME 51 · 0.12.20 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.21 expérimentale
 [Préparation de la publication GNOME Extensions](docs/PUBLICATION.md)
 
-Un nouveau jeu isolé reconnu rejoint l’écran principal de GNOME. Après un déplacement, le bureau isolé redemande le plein écran sur la sortie choisie. Le jeu peut conserver sa propre définition. [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
+Un nouveau jeu isolé reconnu rejoint l’écran principal de GNOME. Après un déplacement, GNOME conserve le plein écran déjà adapté et relance la négociation si le cadre, le tampon ou l’échelle le nécessitent. Le jeu peut conserver sa propre définition. [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
 
-Pour la [correction des débordements X11 du jeu isolé](docs/ASSISTANT.md#débordement-du-jeu-dans-le-bureau-isolé), installer la version 0.12.20 sur les deux postes.
+Pour la [correction des débordements X11 du jeu isolé](docs/ASSISTANT.md#débordement-du-jeu-dans-le-bureau-isolé), installer la version 0.12.21 sur les deux postes.
 
 Les deux modes demandent H.264 pour les tampons compatibles. [Mesurer le débit réel](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet).
 
@@ -14,7 +14,7 @@ Les deux modes demandent H.264 pour les tampons compatibles. [Mesurer le débit 
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.20](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.21](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 

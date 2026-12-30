@@ -6,6 +6,35 @@ import unittest
 from unittest.mock import patch
 
 import verify
+import publication
+from zipfile import ZipFile
+import json
+
+
+class PublicationTests(unittest.TestCase):
+    def audit(self, source="export default class Example {}", **overrides):
+        with TemporaryDirectory() as folder:
+            archive = Path(folder) / "test.zip"
+            meta = {"uuid": "demo@project.test", "name": "Demo", "shell-version": ["51"],
+                    "description": "Test", "settings-schema": "org.test.demo",
+                    "gettext-domain": "demo", "url": "https://project.test/issues", **overrides}
+            with ZipFile(archive, "w") as package:
+                package.writestr("metadata.json", json.dumps(meta))
+                package.writestr("extension.js", source)
+                package.writestr("schemas/org.test.demo.gschema.xml", "<schemalist/>")
+                package.writestr("LICENSE", "Test")
+            return publication.audit(archive, public=True)
+
+    def test_reject_missing_modules_and_schema(self):
+        self.assertEqual(self.audit(), [])
+        self.assertTrue(self.audit("import {X} from './missing.js';"))
+        self.assertTrue(self.audit(**{"settings-schema": "missing"}))
+
+    def test_reject_invalid_metadata_and_fixtures(self):
+        for key, value in [("url", "https://"), ("uuid", "test@example.org"),
+                           ("name", " "), ("shell-version", [])]:
+            self.assertTrue(self.audit(**{key: value}))
+        self.assertTrue(self.audit("const ip = '192.168.1.4';"))
 
 
 class VerificationTests(unittest.TestCase):

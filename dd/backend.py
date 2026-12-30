@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import select
 import stat
 import shutil
 import subprocess as sp
@@ -574,18 +575,34 @@ def _waypipe_game_session():
     return index < len(opts) and opts[index] == os.environb.get(b'WAYLAND_DISPLAY')
 
 
+def _initial_mode(stream):
+    """Read only the geometry helper's fixed record, with a bounded wait."""
+    try:
+        if select.select([stream], [], [], 1)[0]:
+            match = re.fullmatch(rb'([1-9][0-9]{0,4})x([1-9][0-9]{0,4})\n', os.read(stream.fileno(), 16))
+            if match:
+                size = tuple(map(int, match.groups()))
+                if max(size) <= 65535:
+                    return size
+    except (OSError, ValueError, TypeError):
+        pass
+    return None
+
+
 @contextmanager
 def _game_geometry(env):
     """Keep Xlib separate from the launcher. EOF also covers parent death."""
     script = Path(__file__).resolve().with_name('game_geometry.py')
     try:
         child = sp.Popen([sys.executable, '-I', str(script)], env=env, stdin=sp.PIPE,
-                         stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+                         stdout=sp.PIPE, stderr=sp.DEVNULL)
     except OSError:
-        yield
+        yield None
         return
     try:
-        yield
+        size = _initial_mode(child.stdout)
+        child.stdout.close()
+        yield size
     finally:
         child.stdin.close()
         try:
@@ -639,5 +656,9 @@ def redeem(ticket):
     watch = (shortcut and q.get('isolated_game') is True and q.get('use_xwls') is True
              and q.get('game_mode') == 'game-1080p' and q.get('without_mangohud') is True
              and _waypipe_game_session())
-    with _game_geometry(env) if watch else nullcontext():
+    with _game_geometry(env) if watch else nullcontext() as size:
+        if size:
+            # Only the authenticated, overlay-free fullscreen profile can
+            # reach this path. Keep direct launches and stored profiles intact.
+            cmd = steam_launch.command(q['game_mode'], output=size)
         return sp.call(cmd, env=env, cwd=cwd)

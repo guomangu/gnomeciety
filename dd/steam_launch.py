@@ -26,12 +26,13 @@ def borderlands(argv):
             (os.path.basename(program) == "steam" and argv[1:] == ["-applaunch", APP_ID]))
 
 
-def command(mode=None):
+def command(mode=None, *, output=None):
     if not shutil.which("steam"):
         raise ValueError("STEAM_MISSING")
     base = ["steam", "-applaunch", APP_ID, "-NoLauncher"]
     if mode == "game-1080p":
-        return base + ["-Fullscreen", "-ResX=1920", "-ResY=1080"]
+        width, height = output or (1920, 1080)
+        return base + ["-Fullscreen", f"-ResX={width}", f"-ResY={height}"]
     if mode in (None, "game-720p"):
         return base + ["-Windowed", "-ResX=1280", "-ResY=720"]
     raise ValueError("INVALID_REQUEST")

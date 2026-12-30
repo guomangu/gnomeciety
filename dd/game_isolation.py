@@ -54,12 +54,9 @@ def command(args, env, *, application=False):
     env.pop("DISPLAY", None)
     env.pop("SESSION_MANAGER", None)
     helper = shlex.join([sys.executable, "-I", str(Path(__file__).resolve())])
-    # Fullscreen KWin tracks the actual host output. Only the game preset
-    # requests a specific initial render size and scale.
-    geometry = [] if application else ["--width", "1920", "--height", "1080", "--scale", "1"]
+    # Let the parent compositor negotiate the fullscreen size and scale.
     return ["dbus-run-session", "--", "/usr/bin/kwin_wayland",
             "--wayland-display", env["WAYLAND_DISPLAY"], "--socket", name,
-            *geometry,
             "--output-count", "1", "--fullscreen", "true",
             "--no-global-shortcuts", "--no-kactivities", "--no-lockscreen",
             "--exit-with-session", helper]

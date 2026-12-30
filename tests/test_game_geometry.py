@@ -102,7 +102,8 @@ class GameIdentity(unittest.TestCase):
 
     def test_local_displays_only(self):
         for display in (":2", ":2.0"):
-            self.assertTrue(game_geometry.valid_displays(display, "wayland-abcdef"))
+            for socket in ("wayland-abcdef", "waypipe-demo"):
+                self.assertTrue(game_geometry.valid_displays(display, socket))
         for pair in [("host:2", "wayland-0"), (":2", ""), (":2", "../wayland-0"),
                      ("", "wayland-0"), (":2", "/tmp/wayland-0")]:
             with self.subTest(pair=pair):
@@ -230,14 +231,25 @@ class RenderingChild(unittest.TestCase):
         _, xid, width, height = self.x.lib.XResizeWindow.call_args.args
         self.assertEqual((xid.value, width, height), (73, *self.old))
 
+    def test_change_aspect_or_rotate_requires_proven_previous_child(self):
+        for target in [(1920, 768), (1366, 1000), (768, 1366)]:
+            with self.subTest(target=target):
+                self.x.lib.XResizeWindow.reset_mock()
+                self.baseline(count=2)
+                self.observe_mode(target, 1)
+                self.x.lib.XResizeWindow.assert_not_called()
+                self.baseline()
+                self.observe_mode(target, 1, 12)
+                self.x.lib.XResizeWindow.assert_called_once()
+                _, xid, width, height = self.x.lib.XResizeWindow.call_args.args
+                self.assertEqual((xid.value, width, height), (73, *target))
+
     def test_never_enlarge_by_guessing_previous_mode(self):
         for count in (0, 1, 2):
             self.baseline(count)
             self.observe_mode(self.output, 1)
         self.baseline()
         self.observe_mode(self.output, 8)
-        self.baseline()
-        self.observe_mode((1920, 768), 1)
         self.baseline()
         self.observe_mode(self.output, 1, frame=(42, 123, *self.old))
         self.baseline()

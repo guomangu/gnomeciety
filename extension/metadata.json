@@ -1,7 +1,7 @@
 {
   "uuid": "distributed-desktops@example.org",
   "name": "Ordinateurs",
-  "description": "Applications et bureaux distants sur des machines personnelles. Nécessite le compagnon distributed-desktops. Utilise le presse-papiers pour l’appairage. Sur accord, transmet le mot de passe du partage de bureau par SSH au profil Remmina autorisé.",
+  "description": "Applications et bureaux distants sur des machines personnelles. Nécessite le compagnon distributed-desktops. Utilise le presse-papiers pour l’appairage. Sur activation, la capture en jeu surveille le clic gauche et Super dans le jeu isolé et envoie Ctrl droit à KWin. Sur accord, transmet le mot de passe du partage de bureau par SSH au profil Remmina autorisé.",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.distributed-desktops",
   "gettext-domain": "distributed-desktops"

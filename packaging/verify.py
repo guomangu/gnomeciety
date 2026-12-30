@@ -1,5 +1,6 @@
 """Verify the actual RPM payload and the command selected by PATH independently."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -39,7 +40,8 @@ def cli(binary):
 
 
 def extension(root):
-    folder = root / "usr/share/gnome-shell/extensions/distributed-desktops@example.org"
+    uuid = json.loads((ROOT / "extension/metadata.json").read_text())["uuid"]
+    folder = root / "usr/share/gnome-shell/extensions" / uuid
     for name in ("tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
         file = folder / name
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
@@ -67,17 +69,17 @@ def installed():
     print("Version du RPM et commandes système vérifiées.")
 
 
-def validate(path):
+def validate(path, name=NAME):
     require(path.is_file() and not path.is_symlink(), "RPM local absent. Utiliser make package.")
     meta = output(RPM, "-qp", "--qf", "%{NAME} %{VERSION} %{ARCH}", path)
-    require(meta == f"{NAME} {VERSION} {os.uname().machine}", "Nom, version ou architecture incorrects.")
+    require(meta == f"{name} {VERSION} {os.uname().machine}", "Nom, version ou architecture incorrects.")
     with (ROOT / "Cargo.toml").open("rb") as src:
         require(tomllib.load(src)["package"]["version"] == VERSION, "Versions Cargo et CLI différentes.")
 
 
-def archive(path):
+def archive(path, *, companion=False):
     # Only called for the RPM just built in this checkout.
-    validate(path)
+    validate(path, NAME + "-companion" if companion else NAME)
     with tempfile.TemporaryDirectory() as home:
         root = Path(home)
         payload = subprocess.check_output(["rpm2cpio", path], timeout=20)
@@ -85,7 +87,17 @@ def archive(path):
                        cwd=root, timeout=20, check=True)
         binary = root / "usr/bin" / NAME
         require(binary.resolve().is_relative_to(root), "Lien du paquet hors du dossier extrait.")
-        extension(root)
+        if companion:
+            require(not (root / "usr/share/gnome-shell/extensions").exists(),
+                    "Le compagnon ne doit pas installer l’extension.")
+            lib = root / "usr/libexec" / NAME
+            require((lib / "schemas/gschemas.compiled").is_file(), "Schéma du compagnon absent.")
+            subprocess.run([sys.executable, "-c",
+                            "from dd.shell_settings import settings; assert settings() is not None"],
+                           cwd=lib, env=dict(PATH="/usr/bin:/bin", GSETTINGS_BACKEND="memory"),
+                           timeout=10, check=True)
+        else:
+            extension(root)
         cli(binary)
         require((root / "usr/libexec" / NAME / "dd/switch.py").is_file(), "Module switch absent.")
     print("Archive RPM extraite et commandes testées.")
@@ -108,9 +120,12 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["installed"]:
             installed()
-        elif len(sys.argv) == 3 and sys.argv[1] in ("archive", "install"):
+        elif len(sys.argv) == 3 and sys.argv[1] in ("archive", "companion", "install"):
             path = Path(sys.argv[2]).absolute()
-            (archive if sys.argv[1] == "archive" else install)(path)
+            if sys.argv[1] == "install":
+                install(path)
+            else:
+                archive(path, companion=sys.argv[1] == "companion")
         else:
             raise SystemExit("Utiliser make package, make check-rpm ou make install-rpm.")
     except (OSError, subprocess.SubprocessError) as error:
