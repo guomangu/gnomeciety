@@ -36,6 +36,26 @@ def virtual_active():
     return any(outputs) and not all(outputs)
 
 
+def transition_pending():
+    """Read the Shell handoff while holding the same lock as display.connect."""
+    from . import backend
+    try:
+        pending, = backend._session_bus().call_sync(
+            "org.gnome.Shell", "/org/example/DistributedDesktops1/Bridge",
+            "org.example.DistributedDesktops1.Bridge1", "DisplayTransition",
+            None, GLib.VariantType.new("(b)"), Gio.DBusCallFlags.NO_AUTO_START,
+            1500, None).unpack()
+        return pending
+    except GLib.Error as exc:
+        # Older or disabled extensions have no transition coordinator.
+        if Gio.DBusError.get_remote_error(exc) in (
+                "org.freedesktop.DBus.Error.UnknownMethod",
+                "org.freedesktop.DBus.Error.UnknownObject",
+                "org.freedesktop.DBus.Error.UnknownInterface"):
+            return False
+        raise ValueError("BRIDGE_ERROR") from exc
+
+
 def request(host, sync=False):
     from . import backend, input_share
     # Reject unauthorized hosts before probing local session state. backend.call

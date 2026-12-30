@@ -3,9 +3,12 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const RUNTIME_VERSION = '0.12.33';
+const RUNTIME_VERSION = '0.12.34';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="DisplayTransition">
+    <arg direction="out" type="b"/>
+  </method>
   <method name="RequestInput">
     <arg direction="in" type="s"/><arg direction="in" type="s"/>
     <arg direction="out" type="s"/>
@@ -87,6 +90,11 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    DisplayTransitionAsync(_args, invocation) {
+        // A local CLI starting after the SSH reply may race the first monitor.
+        invocation.return_value(new GLib.Variant('(b)', [Boolean(this.displayTransition?.())]));
     }
 
     RequestInputAsync([peer, pin], invocation) {
@@ -212,6 +220,7 @@ export class WorkspaceBridge {
         for (const signal of this.signals.splice(0))
             this.manager.disconnect(signal);
         this.exported?.unexport();
+        this.displayTransition = null;
         this.onInput = null;
         this.hasWindow = null;
         this.windowStatus = null;

@@ -258,3 +258,5 @@ Par défaut, la commande du jeu 49520 demande une fenêtre 1280 × 720 sans écr
 `game_display.py` synchronise uniquement les quatre champs vidéo de SystemSettings sur demande locale persistante du poste qui exécute le jeu et pour les deux profils explicites. Préfixe Proton standard 49520 uniquement, sauvegarde initiale dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Sans fichier compatible, le profil peut être ignoré (absent) ou refusé (malformé). Le lancement générique ne synchronise rien.
 
 Le transport local de [capture native](../native/README.md) est dans native_pointer.py. Tester la transition vers RDP sans ouvrir de connexion réelle avec `test_display_link.py` et `test_input_share.py`.
+
+Avant de démarrer le moteur, le compagnon interroge aussi DisplayTransition sur le pont local pour couvrir le délai entre la réponse SSH du menu et l’apparition de l’écran. Une ancienne extension sans cette méthode conserve la vérification des sorties et du verrou. Une erreur de transport interrompt la tentative.

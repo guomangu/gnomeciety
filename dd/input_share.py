@@ -366,7 +366,7 @@ def _run(identity, side, resume, preset, paired):
         # The production engine binds the runtime bus into its sandbox even
         # when a CLI caller has dropped DBUS_SESSION_BUS_ADDRESS.
         has_bus = (runtime() / 'bus').is_socket() or os.getenv('DBUS_SESSION_BUS_ADDRESS')
-        if not acquired or (has_bus and display_link.virtual_active()):
+        if not acquired or (has_bus and (display_link.virtual_active() or display_link.transition_pending())):
             print('BUSY', flush=True)
             return 1
         try:

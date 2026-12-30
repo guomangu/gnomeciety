@@ -65,6 +65,18 @@ class Display(unittest.TestCase):
                 link.request("pc")
             send.assert_not_called()
 
+    def test_cli_after_ssh_reply_before_virtual_monitor(self):
+        with (patch.dict(os.environ, DBUS_SESSION_BUS_ADDRESS="unix:path=/fake"),
+              patch.object(link, "virtual_active", return_value=False),
+              patch.object(backend, "_session_bus") as bus,
+              patch.object(input_share, "check_engine") as engine,
+              patch("builtins.print") as report):
+            bus.return_value.call_sync.return_value.unpack.return_value = (True,)
+            self.assertEqual(input_share.run("pc", "left"), 1)
+            self.assertEqual(bus.return_value.call_sync.call_args.args[3], "DisplayTransition")
+            report.assert_called_once_with("BUSY", flush=True)
+            engine.assert_not_called()
+
     def test_no_network_target_in_request(self):
         with self.assertRaises(ValueError):
             core.validate(dict(self.q, address="10.0.0.1"))

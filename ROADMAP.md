@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T06:41:31+01:00_
+_Dernière mise à jour : 2026-12-30T06:43:24+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -20,5 +20,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Réaliser la [recette physique](docs/PARTAGE_ENTREES.md) avec Lan Mouse 0.12.0 sur les deux postes, l’acceptation des portails et un clavier de secours. Vérifier la réception sans action dans le menu distant, le plan graphique, la sélection de la tuile, le retour par le bord opposé, la coupure avec une touche enfoncée et la récupération du profil après mise à jour, le passage dans la grille des applications et les dialogues de reprise après redémarrage des deux ordinateurs dans les deux ordres.
 - [-] **Fenêtres existantes et RDP** (`BLOCKED` — 2026-12-30T05:47:49+01:00)
   - Reprendre avec les deux postes mis à jour, un utilisateur devant le portail de sélection et une cible RDP de test sans retour vidéo. Vérifier Steam actif, refus, partage, fermeture de la source et absence de deuxième instance. Les essais locaux utilisent une mire et une fiche fictive.
-- [ ] **Arrêt GNOME pendant l’extension d’écran RDP** (`IN_PROGRESS` — 2026-12-30T06:41:31+01:00)
-  - Transition exclusive intégrée, quatre scénarios de démarrage et trois cycles EIS et PipeWire réussis. Finaliser protection CLI et RPM.
+- [-] **Arrêt GNOME pendant l’extension d’écran RDP** (`BLOCKED` — 2026-12-30T06:43:24+01:00)
+  - Correction 0.12.34 intégrée, trois cycles avec sièges EIS et écran PipeWire réussis. Installation système indisponible ici. Reprendre après mise à jour et réouverture de session, travail sauvegardé, pour valider la connexion Remmina Dell vers Acer depuis le menu et la reprise après déconnexion.

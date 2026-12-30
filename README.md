@@ -1,4 +1,4 @@
-# Ordinateurs pour GNOME 51 · 0.12.33 expérimentale
+# Ordinateurs pour GNOME 51 · 0.12.34 expérimentale
 
 [Capture native KWin](native/README.md) · [Caméra et diagnostic](docs/ASSISTANT.md#caméra-en-plein-écran-isolé) · [Validation et incident RDP](STATUS.md)
 
@@ -17,7 +17,7 @@ Chaque ordinateur a un seul menu. Le mode hybride est actif dès l’ouverture d
 
 Un nouveau jeu isolé reconnu rejoint l’écran principal de GNOME. Après un déplacement, GNOME conserve le plein écran déjà adapté et relance la négociation si le cadre, le tampon ou l’échelle le nécessitent. Le jeu peut conserver sa propre définition. [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
 
-Pour la [correction des débordements X11 du jeu isolé](docs/ASSISTANT.md#débordement-du-jeu-dans-le-bureau-isolé), installer la version 0.12.33 sur les deux postes.
+Pour la [correction des débordements X11 du jeu isolé](docs/ASSISTANT.md#débordement-du-jeu-dans-le-bureau-isolé), installer la version 0.12.34 sur les deux postes.
 
 Les deux modes demandent H.264 pour les tampons compatibles. [Mesurer le débit réel](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet).
 
@@ -28,13 +28,15 @@ Les deux modes demandent H.264 pour les tampons compatibles. [Mesurer le débit 
 
 [Essai guidé Dell vers Acer](recette/README.md) ·
 [Aperçu, changement de bureau et retour](docs/BASCULE.md) ·
-[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.33](README.fr.md)
+[Configurer les deux compagnons et tester le câble](docs/CONNEXION.md) · [Installer la version 0.12.34](README.fr.md)
 
 [Version active, coin supérieur gauche et lancement de Borderlands 2](docs/ASSISTANT.md#vérifier-le-shell-et-lancer-borderlands-2)
 
 [Fenêtres Waypipe sur plusieurs écrans et priorité à O-Tiling](docs/ASSISTANT.md#fenêtres-waypipe-sur-plusieurs-écrans) · [Audit des parcours et recette visuelle](docs/AUDIT_UX.md)
 
 **Accès rapide** — Installer le compagnon sur les deux ordinateurs et ouvrir le menu **Ordinateurs → nom du poste → Étendre l’écran**. Sur le poste écran, accepter le premier accès. Le menu **Écrans** permet de [synchroniser le mot de passe du partage](docs/ASSISTANT.md#reconnexion-automatique), de retenir la disposition et de révoquer l’accès.
+
+Depuis la 0.12.34, étendre le bureau met temporairement en pause le partage clavier et souris du poste à étendre. [Reprise du profil et premier essai](docs/ASSISTANT.md#transition-entre-le-partage-des-entrées-et-rdp).
 
 Pour le jeu, régler **Options → Jeu** et consulter [la mesure du débit Ethernet](docs/ASSISTANT.md#jouer-sur-le-câble-ethernet). Adapter le débit au réseau et à la fréquence de l’écran.
 

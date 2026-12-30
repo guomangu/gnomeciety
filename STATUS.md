@@ -1,10 +1,16 @@
-# État de la recette · 0.12.33
+# État de la recette · 0.12.34
+
+## Incident EIS et correction du 30 décembre 2026
+
+Le Dell en 0.12.32 a ajouté Meta-0 à 06:29:29,563. À 06:29:30,157, le portail GNOME a refusé la barrière 4 qui recoupait une zone de moniteur. Deux échecs d’ajout de périphériques et une reprise avant DEVICE_READY ont précédé l’assertion dans eis_seat_destroy à 06:29:30,160. Le rapport de GNOME Shell 27374 montre SIGABRT dans libeis 1.6.0 via meta_eis_source_dispatch de Mutter 51.2. Le démarrage automatique était configuré. Les traces ne nomment pas le client de capture fautif.
+
+[Mutter 51.2](https://github.com/GNOME/mutter/blob/51.2/src/backends/meta-input-capture-session.c) désactive la capture quand les moniteurs changent. Le [portail InputCapture](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.InputCapture.html) impose des barrières sur les bords extérieurs. [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/blob/v0.12.0/input-capture/src/libei.rs) reconstruit la session après changement de zones et propose une barrière par zone pour la direction choisie. Une jonction entre deux écrans ne convient plus à cette barrière. La concomitance explique la stratégie retenue sans établir à elle seule la cause interne du défaut libeis.
+
+La 0.12.34 retire le filtrage des journaux et sépare les sessions d’entrée avant la demande RDP. Le [banc GNOME](tests/rdp/README.md) a réalisé trois cycles sur le même Shell avec attente de fin du processus, contrôle D-Bus, ajout et retrait de Meta-1 en 1366 × 768 puis reprise. 487 tests Python et 10 tests Rust réussis. La liaison SSH, le vrai client Remmina et la disposition physique restent à vérifier. La modification concerne les demandes initiées depuis le menu. Les clients externes et les séquences entièrement lancées hors du Shell ne bénéficient pas de la même coordination.
+
+## Capture de jeu en 0.12.33
 
 Le 30 décembre 2026, 484 tests Python, 10 Rust, 9 contrôles d’emballage et make package check-session réussis sur main. Le [banc KWin](tests/kwin/README.md) obtient dix déplacements relatifs 5 × 3 dans SDL via Waypipe et Xwayland Satellite. Le banc pointer-lab.py vérifie le remplacement d’une sous-surface et deux libérations avec Super. Le Dell utilise encore 0.12.32. Acer joignable avec raccourci détecté. Rotation, vitesse et recapture à valider en partie. RPM privé non signé, empreinte, extraction et dépendances contrôlées sur copie RPM sans installation ni contrôle de place par RPM.
-
-## Incident EIS
-
-À 06 h 29 min 29, RDP ajoute Meta-0. À 06 h 29 min 30, Mutter signale une reprise avant DEVICE_READY puis libeis 1.6.0 interrompt GNOME Shell par assertion dans eis_seat_destroy. La pile du processus 27374 confirme meta_eis_source_dispatch. Aucun élément ne prouve quel client a déclenché cette séquence. L’arrêt antérieur de KWin concernait le banc sans GPU. Éviter les essais RDP sur la session de travail. La commande extend-display de 0.12.33 suspend les tentatives si le journal accessible du démarrage courant contient cette assertion. Un redémarrage réinitialise la protection sans garantir de correction.
 
 ## Contrôles antérieurs
 

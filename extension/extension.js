@@ -247,6 +247,7 @@ export default class Computers extends Extension {
         this.status = label(menu, _('Ordinateurs'));
         this.status.add_style_class_name('dd-heading');
         this.inputShare = new InputShare(menu, panel);
+        this.bridge.displayTransition = () => this.inputShare?.displayBlocked();
         this.bridge.onInput = (peer, pin) => this.inputShare.receive(peer, pin);
         this.initImports(menu);
         this.hostRows = new Map();
