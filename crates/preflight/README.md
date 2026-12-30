@@ -1,6 +1,6 @@
 # dd-preflight
 
-`input.session` est une opération LAN réservée au mode contrôle avec profil existant et droits non vides. Le compagnon impose en plus une invitation temporaire. Le planificateur rejette ce nom comme droit permanent.
+`input.session` est une opération LAN réservée au mode contrôle avec profil existant et droits non vides. Le compagnon vérifie le profil de réception en attente ou exige un appairage complet pour demander la réception. Le planificateur rejette ce nom comme droit permanent.
 
 Depuis la racine, `cargo run --locked --offline --quiet --bin dd-preflight` imprime un objet JSON de schéma 1. Chaque état vaut `available`, `blocked`, `absent` ou `unknown`.
 

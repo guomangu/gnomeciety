@@ -37,6 +37,8 @@ class InputTests(unittest.TestCase):
                 engine.main('left')
 
     def test_requires_live_managed_peer_and_exact_ip(self):
+        self.enterContext(patch.object(os, 'write'))
+        self.enterContext(patch.object(share.core, 'config', return_value={'peer_permissions': {'alice': ['catalog.list']}}))
         with patch.object(share, 'incoming', return_value=[('alice', '192.168.1.2')]):
             with self.assertRaises(ValueError):
                 share.endpoint('bob')
@@ -46,7 +48,14 @@ class InputTests(unittest.TestCase):
             os.environ['SSH_CONNECTION'] = '192.168.1.2 111 192.168.1.4 22'
             with patch.object(os, 'write') as write:
                 self.assertEqual(share.peer(), 1)
-                write.assert_called_once_with(1, b'WAIT\n')
+                write.assert_called_once_with(1, b'DENIED\n')
+
+    def test_resume_retries_missing_bridge_but_never_a_refusal(self):
+        with patch.object(share, 'link', side_effect=[ValueError('REMOTE_BRIDGE'), ValueError('DENIED')]), \
+                patch.object(share.select, 'select', return_value=([], [], [])) as wait, patch('builtins.print'):
+            with self.assertRaisesRegex(ValueError, 'DENIED'), share.connect('pc', 'left', lambda: True, True):
+                self.fail()
+            wait.assert_called_once_with([0], [], [], 2)
 
     def test_invitation_expires(self):
         with patch.object(share, 'incoming', return_value=[('alice', '192.168.1.2')]), \

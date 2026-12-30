@@ -1,7 +1,7 @@
 # Keep the upstream stripped ELF byte-identical to its published SHA-256.
 %global __brp_strip_comment_note %{nil}
 Name: distributed-desktops
-Version: 0.12.26
+Version: 0.12.27
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
@@ -20,6 +20,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.27-1
+- Start input reception on demand for fully paired LAN peers.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.26-1
 - Open the input layout window directly and include the isolated Lan Mouse engine.
 

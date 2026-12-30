@@ -3,9 +3,13 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const RUNTIME_VERSION = '0.12.26';
+const RUNTIME_VERSION = '0.12.27';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="RequestInput">
+    <arg direction="in" type="s"/><arg direction="in" type="s"/>
+    <arg direction="out" type="s"/>
+  </method>
   <method name="HasWindow">
     <arg direction="in" type="s"/><arg direction="out" type="b"/>
   </method>
@@ -60,13 +64,17 @@ export class WorkspaceBridge {
         }
     }
 
-    _check(control = false) {
+    _activeSession() {
         // GNOME 51 keeps the current logind proxy on ScreenShield.
         const shield = Main.screenShield;
         if (shield?.locked !== false || shield.active ||
             shield._loginSession?.Active !== true ||
             Main.sessionMode.currentMode !== 'user')
             throw new Error('SESSION_LOCKED');
+    }
+
+    _check(control = false) {
+        this._activeSession();
         if (!this.settings.get_boolean('share') ||
             (control && !this.settings.get_boolean('activate')))
             throw new Error('DENIED');
@@ -79,6 +87,17 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    RequestInputAsync([peer, pin], invocation) {
+        try {
+            this._activeSession();
+            if (!this.onInput || !/^[A-Za-z0-9_-]{1,48}$/.test(peer) || !/^[a-f0-9]{64}$/.test(pin))
+                throw new Error('DENIED');
+            invocation.return_value(new GLib.Variant('(s)', [this.onInput(peer, pin)]));
+        } catch (error) {
+            reject(invocation, error.message);
+        }
     }
 
     HasWindowAsync([app], invocation) {
@@ -193,6 +212,7 @@ export class WorkspaceBridge {
         for (const signal of this.signals.splice(0))
             this.manager.disconnect(signal);
         this.exported?.unexport();
+        this.onInput = null;
         this.hasWindow = null;
         this.windowStatus = null;
         this.exported = null;

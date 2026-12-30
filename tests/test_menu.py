@@ -64,9 +64,12 @@ Gio.DataInputStream = class {
     read_line_async(_priority, _token, cb){onRead = () => cb(this, {});}
     read_line_finish_utf8(){return [line];}
 };
-share.start('dell', 'receive');
-check(childArgs.join() === 'distributed-desktops,input-share,dell,receive', 'wrong receiver');
+check(!shell.button.menu.find('Recevoir clavier et souris'), 'obsolete receiver');
+const binding = 'f'.repeat(64);
+check(shell.bridge.onInput('dell', binding) === 'STARTING', 'paired request');
+check(childArgs.join() === 'distributed-desktops,input-share,dell,receive,--paired,' + binding, 'wrong receiver');
 for (line of ['WAITING','PORTAL','ARMED']) onRead();
+check(shell.bridge.onInput('dell', binding) === 'BUSY', 'second session');
 check(share.icon.visible && share.stopRow.label.text.includes('dell'), 'armed indicator');
 focus = {get_title:()=>'', get_wm_class:()=>'org.remmina.Remmina', get_gtk_application_id:()=>null};
 listeners['notify::focus-window']();

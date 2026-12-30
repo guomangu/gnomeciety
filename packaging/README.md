@@ -4,7 +4,7 @@
 
 ## Préparer le moteur du RPM privé x86_64
 
-La version 0.12.26 inclut le binaire officiel de Lan Mouse, ses sources amont et sa licence. La commande de construction ne télécharge rien. Avant le premier `make package`, déposer les deux fichiers dans build/lan-mouse ou indiquer leur répertoire avec `make package LAN_MOUSE_DIR=/chemin`. Les empreintes sont vérifiées avant intégration et dans le RPM extrait. Renouveler les empreintes et les essais IPC avant toute mise à jour du moteur.
+La version 0.12.27 inclut le binaire officiel de Lan Mouse, ses sources amont et sa licence. La commande de construction ne télécharge rien. Avant le premier `make package`, déposer les deux fichiers dans build/lan-mouse ou indiquer leur répertoire avec `make package LAN_MOUSE_DIR=/chemin`. Les empreintes sont vérifiées avant intégration et dans le RPM extrait. Renouveler les empreintes et les essais IPC avant toute mise à jour du moteur.
 
 ```sh
 mkdir -p build/lan-mouse

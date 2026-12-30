@@ -144,6 +144,7 @@ const bridge = new WorkspaceBridge({get_boolean: key =>
 if (ARGV[0] !== 'starting')
     bridge.windowStatus = () => ARGV[0] === 'private';
 bridge.hasWindow = app => app === 'demo.desktop';
+bridge.onInput = (peer, pin) => peer === 'pc' && pin === 'f'.repeat(64) ? 'STARTING' : 'INVALID';
 bridge.onDisplay = (peer, address) => peer === 'pc' && address === '10.2.3.4' ? 'WAITING' : 'INVALID';
 bus.start_message_processing();
 new GLib.MainLoop(null, false).run();
@@ -202,6 +203,13 @@ new GLib.MainLoop(null, false).run();
     def test_display_consent_bridge(self):
         self.start_bridge("control")
         self.assertEqual(self.display_call(), {"state": "WAITING"})
+
+    def test_paired_input_requires_active_session(self):
+        from dd.input_share import request_receiver
+        for mode in ('locked', 'inactive', 'control'):
+            self.start_bridge(mode)
+            self.assertEqual(request_receiver('pc', 'f' * 64), 'STARTING' if mode == 'control' else 'SESSION_LOCKED')
+        self.assertEqual(request_receiver('pc', 'invalid'), 'DENIED')
 
     def test_display_locked(self):
         self.start_bridge("locked")

@@ -16,10 +16,33 @@ def endpoint(role):
     # All three child processes inherit a unique scratch home. No real SSH.
     if role == 'peer':
         os.environ.update(DD_PEER_ID='sender', SSH_CONNECTION='192.168.99.1 1024 192.168.99.2 22')
-        return share.backend.peer()
+        if not (tmp / 'full').exists():
+            return share.backend.peer()
+        with (tmp / 'received').open('wb') as log:
+            def wake(peer, pin):
+                assert peer == 'sender'
+                nonlocal receiver
+                receiver = subprocess.Popen([sys.executable, __file__, '--lab', 'auto', pin],
+                                 env=environment(tmp, 'receive'), stdin=subprocess.PIPE, stdout=log)
+                return 'STARTING'
+            receiver = None
+            share.request_receiver = wake
+            try:
+                return share.backend.peer()
+            finally:
+                if receiver:
+                    receiver.stdin.close()
+                    receiver.wait(3)
     resume = sys.argv[3] if len(sys.argv) > 3 else None
     engine = share.engine
     share.engine = lambda binary, side, profile=None: engine(binary, side, simulate=True)
+    if role == 'auto':
+        return share.run('sender', 'receive', paired=resume)
+    if role == 'prepare':
+        control, shell = [pair_keys.ensure('sender', kind)[1] for kind in ('control', 'waypipe')]
+        pair_keys.authorize('sender', '192.168.99.1', control, shell)
+        core.save_config(dict(schema=1, hosts={}, peer_permissions={'sender': ['catalog.list', 'app.prepare']}))
+        return 0
     if role == 'receive':
         _, key = pair_keys.ensure('sender', 'control')
         pair_keys.authorize('sender', '192.168.99.1', key)
@@ -30,7 +53,11 @@ def endpoint(role):
         control_key='/unused', permissions=['catalog.list'])}))
     _, key = pair_keys.ensure('target', 'control')
     (Path.home() / '.ssh/known_hosts').write_text('192.168.99.2 ' + key + '\n')
-    share.backend._ssh = lambda host, operation: []
+    def route(host, operation):
+        if resume and not (tmp / 'receive' / 'dd-input-sender').exists():
+            raise ValueError('ROUTE_MISMATCH')
+        return []
+    share.backend._ssh = route
     original = share.child
 
     def local(cmd, **kwargs):
@@ -104,6 +131,21 @@ def lab(binary):
             sender.stdin.close()
             assert sender.wait(2) == 0
         print('Delayed peer, stale profile and cancelled retry verified')
+        with start('send') as sender:
+            expect(sender, 'DENIED')
+        subprocess.run([sys.executable, __file__, '--lab', 'prepare'],
+                       env=environment(tmp, 'receive'), check=True)
+        (tmp / 'full').touch()
+        with start('send') as sender:
+            expect(sender, 'PORTAL')
+            expect(sender, 'ARMED')
+            deadline = time.monotonic() + 5
+            while 'ENTERED' not in (tmp / 'received').read_text().splitlines():
+                assert time.monotonic() < deadline
+                time.sleep(.05)
+            sender.stdin.close()
+            assert sender.wait(3) == 0
+        print('Paired receiver started on demand')
 
 
 if __name__ == '__main__':

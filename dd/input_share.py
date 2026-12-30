@@ -1,4 +1,4 @@
-"""Manual and explicitly scheduled input sharing between explicitly consenting GNOME sessions."""
+"""On-demand and scheduled input sharing between paired GNOME sessions."""
 import fcntl
 import os
 from pathlib import Path
@@ -16,6 +16,9 @@ from .input_engine import SIDES
 
 REQUEST = b'{"v":1,"op":"input.session"}\n'
 ACCEPT = b'DD-INPUT-1\n'
+REPLIES = {b'WAIT\n': 'NOT_READY', b'LOCKED\n': 'SESSION_LOCKED',
+           b'BUSY\n': 'REMOTE_BUSY', b'DENIED\n': 'DENIED',
+           b'UPGRADE\n': 'REMOTE_BRIDGE'}
 
 
 def runtime():
@@ -41,18 +44,69 @@ def endpoint(peer):
     return str(runtime() / ('dd-input-' + peer))
 
 
+def request_receiver(identity, pin):
+    """Wake the visible GNOME controller, never start a session from SSH."""
+    from gi.repository import Gio, GLib
+    try:
+        result = backend._session_bus().call_sync(
+            'org.gnome.Shell', '/org/example/DistributedDesktops1/Bridge',
+            'org.example.DistributedDesktops1.Bridge1', 'RequestInput',
+            GLib.Variant('(ss)', (identity, pin)), GLib.VariantType.new('(s)'),
+            Gio.DBusCallFlags.NO_AUTO_START, 2500, None)
+        return result.unpack()[0]
+    except GLib.Error as exc:
+        error = backend._BRIDGE_ERRORS.get(Gio.DBusError.get_remote_error(exc))
+        return error if error in ('DENIED', 'SESSION_LOCKED') else 'REMOTE_BRIDGE'
+    except ValueError:
+        return 'REMOTE_BRIDGE'
+
+
+def wake(identity, source):
+    """Only an already paired full-account peer can request a fresh portal."""
+    try:
+        config = core.config()
+        if 'app.prepare' not in config.get('peer_permissions', {}).get(identity, []):
+            return 'DENIED', None
+        pin = pair_keys.control_binding(identity, full=True)
+        if pin[0] != source:
+            return 'DENIED', None
+        binding = input_profiles.binding(config, identity, 'receive', pin)
+        return request_receiver(identity, binding), pin
+    except (OSError, ValueError):
+        return 'DENIED', None
+
+
 def peer():
-    """Only a managed forced command can redeem the live local invitation."""
     identity = os.environ.get('DD_PEER_ID')
     source = os.environ.get('SSH_CONNECTION', '').split()
     if len(source) != 4 or dict(incoming()).get(identity) != source[0]:
+        os.write(1, b'DENIED\n')
         return 1
+    path = endpoint(identity)
     with socket.socket(socket.AF_UNIX) as channel:
         try:
-            channel.connect(endpoint(identity))
+            channel.connect(path)
         except (FileNotFoundError, ConnectionRefusedError):
-            os.write(1, b'WAIT\n')
-            return 1
+            result, pin = wake(identity, source[0])
+            if result != 'STARTING':
+                os.write(1, {'SESSION_LOCKED': b'LOCKED\n', 'BUSY': b'BUSY\n',
+                             'REMOTE_BRIDGE': b'UPGRADE\n'}.get(result, b'DENIED\n'))
+                return 1
+            deadline = time.monotonic() + 4
+            while True:
+                try:
+                    channel.connect(path)
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    if time.monotonic() >= deadline:
+                        os.write(1, b'BUSY\n')
+                        return 1
+                    if select.select([0], [], [], .05)[0]:
+                        return 1
+            if ('app.prepare' not in core.peer_permissions() or
+                    pin != pair_keys.control_binding(identity, full=True)):
+                os.write(1, b'DENIED\n')
+                return 1
         os.write(1, ACCEPT)
         channel.settimeout(.5)
         while True:
@@ -159,8 +213,8 @@ def link(identity, side, validate=lambda: True, resume=False):
                 if not data:
                     break
                 answer.extend(data)
-                if answer == b'WAIT\n':
-                    raise ValueError('NOT_READY')
+                if bytes(answer) in REPLIES:
+                    raise ValueError(REPLIES[bytes(answer)])
             if not answer:
                 if select.select([ssh.stderr], [], [], .3)[0]:
                     error = ssh.stderr.read(8192)
@@ -196,7 +250,7 @@ def connect(identity, side, validate, resume):
                 channel = stack.enter_context(link(identity, side, validate, resume))
             except (ValueError, TimeoutError) as exc:
                 if not resume or side == 'receive' or (
-                        not isinstance(exc, TimeoutError) and str(exc) not in ('NOT_READY', 'ROUTE_MISMATCH')):
+                        not isinstance(exc, TimeoutError) and str(exc) not in ('NOT_READY', 'ROUTE_MISMATCH', 'REMOTE_BRIDGE')):
                     raise
                 print('RETRY', flush=True)
                 if select.select([0], [], [], delay)[0]:
@@ -223,19 +277,19 @@ def check_engine():
     return binary
 
 
-def run(identity, side, resume=None, preset=None):
+def run(identity, side, resume=None, preset=None, paired=None):
     try:
-        return _run(identity, side, resume, preset)
+        return _run(identity, side, resume, preset, paired)
     except InterruptedError:
         return 0
     except ValueError as exc:
-        if str(exc) not in ('NOT_READY', 'ROUTE_MISMATCH', 'REFUSED', 'DENIED', 'REVOKED'):
+        if str(exc) not in (*REPLIES.values(), 'ROUTE_MISMATCH', 'REFUSED', 'REVOKED'):
             raise
         print(str(exc), flush=True)
         return 1
 
 
-def _run(identity, side, resume, preset):
+def _run(identity, side, resume, preset, paired):
     if os.getenv('DD_SIMULATE') == '1' or side not in (*SIDES, 'receive'):
         raise ValueError
     with (runtime() / 'dd-input.lock').open('a') as lock:
@@ -246,7 +300,11 @@ def _run(identity, side, resume, preset):
             print(str(exc), flush=True)
             return 1
         before = core.config()
-        pin = pair_keys.control_binding(identity) if side == 'receive' else None
+        if paired is not None:
+            if side != 'receive' or 'app.prepare' not in before.get('peer_permissions', {}).get(identity, []):
+                raise ValueError('DENIED')
+            preset = paired
+        pin = pair_keys.control_binding(identity, full=paired is not None) if side == 'receive' else None
 
         try:
             binding = input_profiles.binding(before, identity, side, pin)
@@ -258,7 +316,7 @@ def _run(identity, side, resume, preset):
             return 1
 
         def validate():
-            return before == core.config() and (not pin or pin == pair_keys.control_binding(identity))
+            return before == core.config() and (not pin or pin == pair_keys.control_binding(identity, full=paired is not None))
 
         with connect(identity, side, validate, resume is not None) as (reader, writer, close):
             if not validate():

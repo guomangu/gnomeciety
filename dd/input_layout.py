@@ -151,7 +151,7 @@ def choose(identity, initial):
         gesture.connect('drag-update', move)
         area.add_controller(gesture)
         area.set_cursor_from_name('grab')
-        note = label(_('Sur le poste distant, ouvrez Ordinateurs → Recevoir clavier et souris et autorisez cet ordinateur.'))
+        note = label(_('Le poste associé démarre la réception automatiquement. GNOME peut demander une autorisation.'))
         label(_('Retour · Ctrl + Alt + Maj + Super gauches'), 'dim-label')
         actions = Gtk.Box(spacing=10, halign=Gtk.Align.END)
         box.append(actions)

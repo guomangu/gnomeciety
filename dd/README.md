@@ -4,7 +4,7 @@
 
 `input_profiles.py` lie les profils de reprise à la cible SSH. `input_share.py` applique une attente progressive annulable avant acceptation du canal. Une reprise en réception peut utiliser un cache de portail privé associé à cette seule configuration.
 
-`input_share.py` surveille une invitation locale à usage unique et la commande SSH de contrôle. `input_engine.py` adapte le protocole IPC de Lan Mouse 0.12.0 dans un espace réseau isolé. Les sessions actives attendent une réponse aux sondes sous 750 ms. Voir [le guide](../docs/PARTAGE_ENTREES.md).
+`input_share.py` contrôle les droits et les deux clés gérées avant de réveiller la réception par RequestInput. Un profil de réception déjà en attente reste prioritaire. `input_engine.py` adapte le protocole IPC de Lan Mouse 0.12.0 dans un espace réseau isolé. Les sessions actives attendent une réponse aux sondes sous 750 ms. Voir [le guide](../docs/PARTAGE_ENTREES.md).
 
 `window_share.py` obtient une fenêtre unique via le portail ScreenCast du poste source. Le client GTK affiché par Waypipe consomme la vidéo PipeWire de ce portail. Le choix est local à chaque partage, sans restauration automatique ni autorisation d’entrée. Une demande explicite `window_request=only` exige la capacité distante `window.share`. La préférence `prefer` autorise un lancement normal si aucune fenêtre n’est reconnue. Un ticket de partage ne passe pas par la commande de lancement Steam. La cible isolée utilise le type application pour ne jamais obtenir les droits de capture de souris d’un jeu.
 

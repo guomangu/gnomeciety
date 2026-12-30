@@ -230,13 +230,21 @@ def control_source(peer):
     return control_binding(peer)[0]
 
 
-def control_binding(peer):
+def control_binding(peer, *, full=False):
     """Identify the exact managed source and control key for a temporary invitation."""
     _identity(peer)
     sources = set()
+    shell_keys = []
 
     def inspect(contents):
         for row in contents.splitlines():
+            if full and row.endswith((MARK + 'waypipe-' + peer).encode()):
+                match = re.fullmatch(rb'from="([0-9.]+)",restrict,port-forwarding (ssh-ed25519 [a-zA-Z0-9+/]{68}) .+', row)
+                _require(match, 'SOURCE_UNAVAILABLE')
+                ip = _source(match[1].decode())
+                key = _public(match[2].decode())[0]
+                _require(row == _line(peer, ip, key, 'waypipe'), 'SOURCE_UNAVAILABLE')
+                shell_keys.append((ip, fingerprint(key)))
             if not row.endswith((MARK + 'control-' + peer).encode()):
                 continue
             match = re.fullmatch(rb'from="([0-9.]+)",restrict,command="[^"]+" (ssh-ed25519 [a-zA-Z0-9+/]{68}) .+', row)
@@ -249,4 +257,8 @@ def control_binding(peer):
 
     _edit(inspect, False)
     _require(len(sources) == 1, "SOURCE_UNAVAILABLE")
-    return sources.pop()
+    binding = sources.pop()
+    if full:
+        _require(len(shell_keys) == 1 and shell_keys[0][0] == binding[0]
+                 and shell_keys[0][1] != binding[1], 'SOURCE_UNAVAILABLE')
+    return binding

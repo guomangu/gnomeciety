@@ -1,4 +1,6 @@
-# État de la recette · 0.12.26
+# État de la recette · 0.12.27
+
+La 0.12.27 retire le menu de réception vide. Un poste déjà associé avec accès complet peut demander la réception depuis son menu de partage. Pont GJS testé sur bus privé, moteurs Lan Mouse réels avec périphériques simulés et transport SSH simulé. Le dialogue des portails et le franchissement physique restent à vérifier.
 
 Version privée 0.12.26 · La commande de partage ouvre directement le plan GTK. Test sous GNOME 51 isolé avec deux moniteurs virtuels et changement de côté. Le compagnon utilise en priorité la copie privée de Lan Mouse livrée dans le RPM. La liaison physique reste à valider.
 

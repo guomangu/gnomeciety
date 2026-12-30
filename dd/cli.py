@@ -35,6 +35,7 @@ def parser():
     group = command("input-share", "host", "side").add_mutually_exclusive_group()
     group.add_argument("--resume")
     group.add_argument("--preset")
+    group.add_argument("--paired")
     command("input-forget", "profile")
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
     command("extend-display", "host").add_argument("--sync-rdp", action="store_true")
@@ -269,7 +270,7 @@ def main():
                     for peer, _ in input_share.incoming():
                         print(peer)
                     return 0
-                return input_share.run(a.host, a.side, a.resume, a.preset)
+                return input_share.run(a.host, a.side, a.resume, a.preset, a.paired)
             except (OSError, ValueError, subprocess.TimeoutExpired):
                 return 1
         if a.cmd == "daemon":

@@ -1212,26 +1212,14 @@ msgstr "If a window is detected, choose it on the remote computer. View only, wi
 msgid "Arrêter le partage"
 msgstr "Stop sharing"
 
-msgid "Recevoir clavier et souris"
-msgstr "Receive keyboard and mouse"
-
 msgid "Un partage est déjà en cours"
 msgstr "A sharing session is already in progress"
 
 msgid "Vérifier le compagnon et les clés de contrôle"
 msgstr "Check the companion and control keys"
 
-msgid "Contrôle de toute la session · invitation de 90 s"
-msgstr "Full session control · 90 s invitation"
-
-msgid "Autoriser une fois"
-msgstr "Allow once"
-
 msgid "Partager clavier et souris"
 msgstr "Share keyboard and mouse"
-
-msgid "Autoriser d’abord sur le poste distant"
-msgstr "Allow access on the remote computer first"
 
 msgid "Retour · Ctrl + Alt + Maj + Super gauches"
 msgstr "Return · Left Ctrl + Alt + Shift + Super"
@@ -1268,9 +1256,6 @@ msgstr "Lan Mouse 0.12.0 and Bubblewrap required"
 
 msgid "Liaison interrompue"
 msgstr "Connection interrupted"
-
-msgid "Vérifier l’invitation, les portails GNOME et la liaison SSH"
-msgstr "Check the invitation, GNOME portals and SSH connection"
 
 msgid "En attente · 90 s"
 msgstr "Waiting · 90 s"
@@ -1362,9 +1347,6 @@ msgstr "↑ Top"
 msgid "↓ Bas"
 msgstr "↓ Bottom"
 
-msgid "Sur le poste distant, ouvrez Ordinateurs → Recevoir clavier et souris et autorisez cet ordinateur."
-msgstr "On the remote computer, open Computers → Receive keyboard and mouse and allow this computer."
-
 msgid "Démarrer le partage"
 msgstr "Start sharing"
 
@@ -1377,11 +1359,29 @@ msgstr "The layout window is already open"
 msgid "Placement indisponible. Vérifiez la version du compagnon local."
 msgstr "Layout unavailable. Check the version of the local companion."
 
-msgid "Sur le poste distant, ouvrez Recevoir clavier et souris et autorisez cet ordinateur."
-msgstr "On the remote computer, open Receive keyboard and mouse and allow this computer."
-
 msgid "Vérifiez le câble et l’interface réseau du profil."
 msgstr "Check the cable and the network interface in the profile."
 
 msgid "Vérifiez l’appairage et les autorisations du poste distant."
 msgstr "Check pairing and permissions on the remote computer."
+
+msgid "Demande du poste associé"
+msgstr "Request from paired computer"
+
+msgid "Vérifiez la version et l’activation de l’extension sur le poste distant."
+msgstr "Check the extension version and make sure it is enabled on the remote computer."
+
+msgid "Poste distant occupé. Fermez le partage, le jeu ou Remmina et réessayez."
+msgstr "Remote computer busy. Close sharing, the game or Remmina and try again."
+
+msgid "Déverrouillez la session du poste distant."
+msgstr "Unlock the remote session."
+
+msgid "Appairage complet requis. Vérifiez les clés de contrôle et Waypipe sur le poste distant."
+msgstr "Full pairing required. Check the control and Waypipe keys on the remote computer."
+
+msgid "Vérifier les portails GNOME et la liaison SSH"
+msgstr "Check the GNOME portals and SSH connection"
+
+msgid "Le poste associé démarre la réception automatiquement. GNOME peut demander une autorisation."
+msgstr "The paired computer starts receiving automatically. GNOME may request permission."

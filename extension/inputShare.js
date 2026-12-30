@@ -14,15 +14,27 @@ export class InputShare {
         panel.add_child(this.icon);
         this.stopRow = new PopupMenu.PopupMenuItem(_('Arrêter le partage'));
         this.stopRow.visible = false;
-        this.stopRow.connect('activate', () => this.stop());
-        menu.addMenuItem(this.stopRow);
-        const receive = new PopupMenu.PopupSubMenuMenuItem(_('Recevoir clavier et souris'), true);
-        receive.icon.icon_name = 'input-keyboard-symbolic';
-        menu.addMenuItem(receive);
-        receive.menu.connect('open-state-changed', (_menu, open) => {
-            if (open)
-                this.load(receive.menu);
+        this.stopRow.connect('activate', () => {
+            if (this.session?.side === 'receive')
+                this.cooldown = GLib.get_monotonic_time() + 30000000;
+            this.stop();
         });
+        menu.addMenuItem(this.stopRow);
+    }
+
+    receive(id, pin) {
+        if (this.session) {
+            const same = this.session.side === 'receive' && this.session.id === id &&
+                this.session.pin === pin && !this.session.connected;
+            return same ? 'STARTING' : 'BUSY';
+        }
+        if (this.layout || this.blocked(true) || GLib.get_monotonic_time() < (this.cooldown ?? 0))
+            return 'BUSY';
+        this.start(id, 'receive', pin, false, true);
+        if (!this.session)
+            return 'BUSY';
+        Main.notify(_('Clavier et souris'), _('Demande du poste associé') + ' · ' + id);
+        return 'STARTING';
     }
 
     options(options, settings, resume, NavigationItem) {
@@ -160,37 +172,6 @@ export class InputShare {
         menu.addMenuItem(new PopupMenu.PopupMenuItem(text, {reactive: false, can_focus: false}));
     }
 
-    load(menu) {
-        this.query?.cancel();
-        const token = this.query = new Gio.Cancellable();
-        menu.removeAll();
-        if (this.session)
-            return this.note(menu, _('Un partage est déjà en cours'));
-        const failure = () => this.note(menu, _('Vérifier le compagnon et les clés de contrôle'));
-        try {
-            const flags = Gio.SubprocessFlags;
-            const proc = Gio.Subprocess.new(['distributed-desktops', 'input-peers'],
-                flags.STDOUT_PIPE | flags.STDERR_SILENCE);
-            proc.communicate_utf8_async(null, token, (child, result) => {
-                if (token.is_cancelled())
-                    return;
-                try {
-                    const [, out] = child.communicate_utf8_finish(result);
-                    const peers = out.split('\n').filter(id => /^[a-zA-Z0-9_-]{1,48}$/.test(id));
-                    if (!child.get_successful() || !peers.length)
-                        return failure();
-                    this.note(menu, _('Contrôle de toute la session · invitation de 90 s'));
-                    for (const id of peers)
-                        menu.addAction(_('Autoriser une fois') + ' · ' + id, () => this.start(id, 'receive'));
-                } catch {
-                    failure();
-                }
-            });
-        } catch {
-            failure();
-        }
-    }
-
     addHost(menu, id) {
         menu.addAction(_('Partager clavier et souris'), () => this.openLayout(id), 'input-keyboard-symbolic');
     }
@@ -241,12 +222,12 @@ export class InputShare {
                 .some(value => /remmina|kwin_wayland/i.test(value ?? ''))));
     }
 
-    start(id, side, pin = null, automatic = false) {
+    start(id, side, pin = null, automatic = false, paired = false) {
         this.cancelStartup();
         const title = _('Clavier et souris');
         if (this.session)
             return Main.notify(title, _('Un partage est déjà en cours'));
-        let initialOverview = automatic && Main.overview.visible;
+        let initialOverview = (automatic || paired) && Main.overview.visible;
         if (this.blocked(initialOverview))
             return Main.notify(title, _('Quitter le jeu ou le bureau distant avant le partage'));
         const state = this.session = {signals: [], id, side, pin, automatic};
@@ -268,7 +249,7 @@ export class InputShare {
             const flags = Gio.SubprocessFlags;
             const args = ['distributed-desktops', 'input-share', id, side];
             if (pin)
-                args.push(automatic ? '--resume' : '--preset', pin);
+                args.push(paired ? '--paired' : automatic ? '--resume' : '--preset', pin);
             state.proc = Gio.Subprocess.new(args,
                 flags.STDIN_PIPE | flags.STDOUT_PIPE | flags.STDERR_SILENCE);
             state.pipe = state.proc.get_stdin_pipe();
@@ -301,11 +282,19 @@ export class InputShare {
                     state.pin = line.slice(8);
                     return this.read(state);
                 }
-                if (line === 'NOT_READY')
-                    return this.stop(_('Sur le poste distant, ouvrez Recevoir clavier et souris et autorisez cet ordinateur.'));
+                if (line === 'PORTAL')
+                    state.connected = true;
+                if (line === 'NOT_READY' || line === 'REMOTE_BRIDGE')
+                    return this.stop(_('Vérifiez la version et l’activation de l’extension sur le poste distant.'));
+                if (line === 'REMOTE_BUSY')
+                    return this.stop(_('Poste distant occupé. Fermez le partage, le jeu ou Remmina et réessayez.'));
+                if (line === 'SESSION_LOCKED')
+                    return this.stop(_('Déverrouillez la session du poste distant.'));
+                if (line === 'DENIED')
+                    return this.stop(_('Appairage complet requis. Vérifiez les clés de contrôle et Waypipe sur le poste distant.'));
                 if (line === 'ROUTE_MISMATCH')
                     return this.stop(_('Vérifiez le câble et l’interface réseau du profil.'));
-                if (['REFUSED', 'DENIED', 'REVOKED'].includes(line))
+                if (['REFUSED', 'REVOKED'].includes(line))
                     return this.stop(_('Vérifiez l’appairage et les autorisations du poste distant.'));
                 if (line === 'STALE')
                     return this.stop(_('Identité du poste modifiée'));
@@ -313,7 +302,7 @@ export class InputShare {
                     return this.stop(_('Lan Mouse 0.12.0 et Bubblewrap requis'));
                 if (line === null)
                     return this.stop(state.ready ? _('Liaison interrompue') :
-                        _('Vérifier l’invitation, les portails GNOME et la liaison SSH'));
+                        _('Vérifier les portails GNOME et la liaison SSH'));
                 const text = {STANDBY: _('En attente du poste'), RETRY: _('Nouvel essai réseau'),
                     WAITING: _('En attente · 90 s'), PORTAL: _('Autorisation GNOME'),
                     ARMED: _('Partage prêt'), ENTERED: _('Partage prêt')}[line];
@@ -355,7 +344,6 @@ export class InputShare {
         this.layout?.force_exit();
         this.layout = null;
         this.cancelStartup();
-        this.query?.cancel();
         this.stop();
     }
 }

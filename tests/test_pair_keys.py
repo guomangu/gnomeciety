@@ -22,6 +22,20 @@ class PairKeys(unittest.TestCase):
         self.auth = self.ssh / "authorized_keys"
         self.source = "192.168.250.1"
 
+    def test_full_pairing_requires_both_managed_keys_at_same_address(self):
+        control = keys.ensure('pc', 'control')[1]
+        shell = keys.ensure('pc', 'waypipe')[1]
+        keys.authorize('pc', self.source, control, shell)
+        self.assertEqual(keys.control_binding('pc', full=True), keys.control_binding('pc'))
+        saved = self.auth.read_bytes()
+        self.auth.write_bytes(saved.replace(self.source.encode(), b'192.168.250.2', 1))
+        with self.assertRaises(ValueError):
+            keys.control_binding('pc', full=True)
+        self.auth.write_bytes(saved)
+        keys.revoke('pc', waypipe_only=True)
+        with self.assertRaises(ValueError):
+            keys.control_binding('pc', full=True)
+
     def test_creation_reuse_and_fingerprint(self):
         path, public = keys.ensure("pc", "control")
         self.assertEqual(Path(path).parent, self.ssh)
