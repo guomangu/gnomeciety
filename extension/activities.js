@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {ControlsState} from 'resource:///org/gnome/shell/ui/overviewControls.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export class Activities {
@@ -13,13 +14,43 @@ export class Activities {
         this.list = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL});
         this.scroll.set_child(this.list);
         Main.layoutManager.overviewGroup.add_child(this.scroll);
-        this.show = Main.overview.connect('showing', () => {
+        // overviewGroup also contains the app grid. A ScrollView above it can
+        // consume page scrolls even if all its cards are read-only.
+        const controls = Main.overview._overview?.controls ?? Main.overview.controls;
+        this.adjustment = controls?._stateAdjustment;
+        this.apps = controls?.dash?.showAppsButton;
+        this.search = controls?.searchController ?? controls?._searchController;
+        this.grid = controls?.appDisplay;
+        this.signals = [];
+        const listen = (obj, signal, callback) => {
+            if (obj?.connect)
+                this.signals.push([obj, obj.connect(signal, callback)]);
+        };
+        const sync = () => {
+            if (!this.inPicker())
+                this.scroll.hide();
+            else if (!this.scroll.visible)
+                this.draw();
+        };
+        listen(this.adjustment, 'notify::value', sync);
+        listen(this.adjustment, 'notify::gesture-in-progress', sync);
+        listen(this.apps, 'notify::checked', sync);
+        listen(this.search, 'notify::search-active', sync);
+        listen(this.grid, 'notify::visible', sync);
+        listen(this.grid, 'notify::opacity', sync);
+        listen(Main.overview, 'shown', sync);
+        listen(Main.overview, 'hiding', () => {
+            this.closing = true;
+            this.scroll.hide();
+        });
+        listen(Main.overview, 'showing', () => {
+            this.closing = false;
             this.draw();
             shell.refresh(true);
             shell.pollImports();
         });
-        this.resize = Main.layoutManager.connect('monitors-changed', () => this.draw());
-        this.hide = Main.overview.connect('hidden', () => {
+        listen(Main.layoutManager, 'monitors-changed', () => this.draw());
+        listen(Main.overview, 'hidden', () => {
             this.scroll.hide();
             if (!shell.button.menu.isOpen)
                 shell.endPoll();
@@ -39,12 +70,24 @@ export class Activities {
         });
     }
 
+    inPicker() {
+        if (!Main.overview.visible || Main.overview.animationInProgress || this.closing ||
+            this.apps?.checked || this.search?.searchActive || this.adjustment?.gestureInProgress ||
+            this.adjustment?.value !== ControlsState.WINDOW_PICKER)
+            return false;
+        // V-Shell may switch the dash toggle only at the end of an animation.
+        const transition = this.adjustment.getStateTransitionParams?.();
+        if (transition && transition.finalState !== ControlsState.WINDOW_PICKER)
+            return false;
+        return !this.grid?.visible || this.grid.opacity === 0;
+    }
+
     draw() {
         const monitor = Main.layoutManager.primaryMonitor;
         const {auto} = this.shell;
         this.list.destroy_all_children();
         this.scroll.hide();
-        if (!monitor || !Main.overview.visible)
+        if (!monitor || !this.inPicker())
             return;
         let rows = 0;
         for (const entry of auto.entries.values()) {
@@ -71,6 +114,8 @@ export class Activities {
                     style_class: active ? 'dd-card dd-active' : 'dd-card'});
                 if (enabled) {
                     card.connect('clicked', () => {
+                        if (!this.inPicker())
+                            return;
                         this.pending = [entry.id, session, key];
                         Main.overview.hide();
                     });
@@ -98,9 +143,8 @@ export class Activities {
     destroy() {
         if (this.idle)
             GLib.Source.remove(this.idle);
-        Main.overview.disconnect(this.show);
-        Main.overview.disconnect(this.hide);
-        Main.layoutManager.disconnect(this.resize);
+        for (const [obj, signal] of this.signals.splice(0))
+            obj.disconnect(signal);
         this.scroll.destroy();
     }
 }
