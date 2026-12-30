@@ -1,12 +1,14 @@
 """Test actual Gio marshalling over anonymous pipes, without the user's bus."""
 import os
 import tempfile
+import threading
 import time
 import unittest
 from unittest.mock import Mock, patch
 
 from gi.repository import Gio, GioUnix, GLib
 
+from dd import waypipe_sessions
 from dd.service import MANAGER, PATH, SEARCH, XML, Manager
 
 
@@ -67,6 +69,144 @@ class SessionTest(unittest.TestCase):
             if result[0] != "PENDING":
                 return result
         self.fail("operation timed out")
+
+    def test_restore_only_shell_and_exact_forget(self):
+        store = self.manager._restore = Mock()
+        row = ("pc", "app.desktop", "PAUSED")
+        store.rows.return_value = [row]
+        store.due.return_value = []
+        store.forget.return_value = True
+        with self.assertRaisesRegex(GLib.Error, "DENIED"):
+            self.call("RestoreWaypipe", "(b)", True)
+        with self.assertRaisesRegex(GLib.Error, "DENIED"):
+            self.call("ForgetWaypipe", "(ss)", *row[:2])
+        store.due.assert_not_called()
+        store.forget.assert_not_called()
+        with patch("dd.service.shell_sender", return_value=True):
+            self.assertEqual(self.call("RestoreWaypipe", "(b)", False), ([row],))
+            store.due.assert_called_once_with(False, set())
+            self.assertEqual(self.call("ForgetWaypipe", "(ss)", *row[:2]), (True,))
+            store.forget.assert_called_once_with(*row[:2])
+
+    def test_restore_profiles_and_no_destructive_actions(self):
+        store = self.manager._restore = Mock()
+        store.rows.return_value = []
+        store.valid.return_value = True
+        observed = []
+
+        def simulate(host, request, isolated=False):
+            with waypipe_sessions.reserve(host, request["app"]) as slot:
+                slot.observer.validate()
+                slot.observer.started(12345)
+                observed.append((request, isolated))
+            slot.observer.exited(False, True)
+            return {"state": "START_REQUESTED"}
+
+        with (patch("dd.service.shell_sender", return_value=True),
+              patch("dd.backend.session_ready", return_value=True),
+              patch("dd.backend.call", side_effect=simulate)):
+            for target, mode in (("current", False), ("app-isolated", "app"),
+                                 ("app-isolated-pointer", "app-pointer"), ("game-isolated", True)):
+                app = "Borderlands 2.desktop" if mode is True else "editor.desktop"
+                fields = ("pc", app, "auto", target)
+                store.due.return_value = [fields]
+                self.call("RestoreWaypipe", "(b)", True)
+                self.drain_manager()
+                self.assertEqual(len(observed), 1)
+                req, actual = observed.pop()
+                self.assertEqual(actual, mode)
+                self.assertEqual((req["app"], req["profile"]), fields[1:3])
+                self.assertNotIn("window_request", req)
+                self.assertNotIn("restart_steam", req)
+                self.assertEqual(req.get("game_mode"), "game-1080p" if mode is True else None)
+                store.finish.assert_called_with(*fields[:2], pid=12345)
+                store.disconnected.assert_called_with(*fields[:2])
+            for target in ("restart-steam", "restart-steam-plain", "window-direct",
+                           "window-isolated", "prefer-direct", "prefer-isolated"):
+                store.due.return_value = [("pc", "steam.desktop", "auto", target)]
+                self.call("RestoreWaypipe", "(b)", True)
+                self.drain_manager()
+                store.finish.assert_called_with("pc", "steam.desktop", "DENIED")
+            self.assertFalse(observed)
+            store.forget.assert_not_called()
+
+    def test_restore_cancelled_during_ssh(self):
+        fields = ("pc", "app.desktop", "auto", "current")
+        store = self.manager._restore = Mock()
+        store.rows.return_value = []
+        store.valid.return_value = True
+        store.due.side_effect = lambda enabled, active: [fields] if enabled and fields[:2] not in active else []
+        entered, resume = threading.Event(), threading.Event()
+
+        def simulate(host, request):
+            with waypipe_sessions.reserve(host, request["app"]) as slot:
+                entered.set()
+                resume.wait(3)
+                slot.observer.validate()
+                slot.observer.started(12345)
+            return {"state": "START_REQUESTED"}
+
+        for forget in (False, True):
+            entered.clear()
+            resume.clear()
+            with (patch("dd.service.shell_sender", return_value=True),
+                  patch("dd.backend.session_ready", return_value=True),
+                  patch("dd.backend.call", side_effect=simulate) as remote):
+                try:
+                    self.call("RestoreWaypipe", "(b)", True)
+                    self.assertTrue(entered.wait(2))
+                    self.call("RestoreWaypipe", "(b)", True)
+                    if forget:
+                        store.forget.return_value = True
+                        self.call("ForgetWaypipe", "(ss)", *fields[:2])
+                    else:
+                        self.call("RestoreWaypipe", "(b)", False)
+                finally:
+                    resume.set()
+                    self.drain_manager()
+                remote.assert_called_once()
+                store.finish.assert_called_with(*fields[:2], "PAUSED")
+                self.assertFalse(self.manager.launches)
+
+    def test_manual_launch_only_live_shell_child_and_exit_policy(self):
+        store = self.manager._restore = Mock()
+        store.remember.return_value = True
+        traces = []
+
+        def simulate(host, request, isolated=False):
+            with waypipe_sessions.reserve(host, request["app"]) as slot:
+                traces.append(slot.observer)
+                if slot.observer:
+                    slot.observer.started(12345)
+            return {"state": "START_REQUESTED"}
+
+        def launch(target):
+            operation, = self.call("Launch", "(sssss)", "pc", "editor.desktop",
+                                   "auto", target, str(len(self.manager.operations)))
+            self.assertEqual(self.status(operation), ("DONE", "START_REQUESTED"))
+            return traces.pop()
+
+        with patch("dd.backend.call", side_effect=simulate):
+            self.assertIsNone(launch("current"))
+            with patch("dd.service.shell_sender", return_value=True):
+                for target in ("window-direct", "window-isolated", "restart-steam", "restart-steam-plain"):
+                    self.assertIsNone(launch(target))
+                store.remember.assert_not_called()
+                for stopped, interrupted, active, keep in (
+                        (True, True, False, False), (False, False, True, False),
+                        (False, False, False, True), (False, True, True, True)):
+                    store.reset_mock()
+                    observer = launch("prefer-isolated")
+                    key = ("pc", "editor.desktop")
+                    store.remember.assert_called_once_with(*key, "auto", "app-isolated", pid=12345)
+                    with patch("dd.backend.session_ready", return_value=active):
+                        observer.exited(stopped, interrupted)
+                    if keep:
+                        store.disconnected.assert_called_once_with(*key)
+                        store.forget.assert_not_called()
+                    else:
+                        store.forget.assert_called_once_with(*key)
+                        store.disconnected.assert_not_called()
 
     def test_share_choice_via_bus(self):
         for mode in ("prefer", "window"):

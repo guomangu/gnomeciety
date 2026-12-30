@@ -1,5 +1,9 @@
 # Validation hors ligne
 
+`PYTHONPATH=tests python3 -m unittest test_session_restore test_bus test_waypipe_restore` couvre les relances Waypipe après démarrage décalé, le verrouillage pendant une connexion, les profils isolés, les autorisations du Shell et les anciens pairs. Les échanges D-Bus passent par des tubes privés. SSH et les applications restent simulés.
+
+Après `make build`, lancer `bash tests/waypipe_startup.sh` avec GNOME 51. Le ZIP et le gestionnaire démarrent sur un bus privé avec cinq profils persistés. Trois postes simulés répondent, deux reviennent pendant la suspension et les cinq applications sont comptées une seule fois après réactivation.
+
 Après préparation du moteur dans build/usr, lancer `bash tests/input_layout_lab.sh` pour tester le placement GTK dans GNOME isolé. Le profil fictif ne donne accès à aucun bureau réel.
 
 Après `make build`, exécuter `bash tests/input_startup.sh` avec GNOME 51 pour tester le démarrage du ZIP avec des réglages temporaires et un compagnon factice. Le laboratoire input_session_lab.py vérifie aussi le démarrage décalé, le refus d’un profil périmé et l’annulation pendant l’attente.
