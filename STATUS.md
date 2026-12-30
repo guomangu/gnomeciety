@@ -1,4 +1,19 @@
-# État de la recette · 0.12.35
+# État de la recette · 0.12.36
+
+## Fermeture du moniteur virtuel · 30 décembre 2026
+
+Avec les bureaux limités à l’écran principal, [Mutter 51.2](https://github.com/GNOME/mutter/blob/51.2/src/core/window.c#L5337-L5368) replace sur le bureau actif les fenêtres qui cessent d’être visibles sur tous les bureaux. [O-Tiling](https://github.com/oliwebd/o-tiling) 2.13.00, version installée 32, réattribue ensuite ses arbres avec un délai. Les essais du [banc privé](tests/rdp/README.md) ont reproduit la collision sans le correctif, avec une fenêtre venue du moniteur retiré et une fenêtre locale toutes deux sur le bureau 0.
+
+| Configuration du banc | Retrait vide | Retrait avec deux fenêtres GTK |
+| --- | --- | --- |
+| GNOME 51.2, bureaux fixes | 4 → 4 bureaux | 4 → 5, fenêtres sur le bureau d’index 4 |
+| GNOME 51.2, bureaux dynamiques et O-Tiling | 3 → 3 bureaux | 3 → 4, fenêtres sur le bureau d’index 2, dernier bureau vide |
+
+Après 6,2 secondes, les fenêtres locales étaient toujours sur leurs bureaux d’origine, le bureau actif inchangé. Les quatre fenêtres avaient chacune une seule tuile sur le bon bureau. Sur le bureau vide restant, une application témoin a reçu 1 248 × 656 pixels pour 1 280 × 688 disponibles. Le banc active ce dernier bureau uniquement après vérification du bureau courant. Aucun réglage du compte réel modifié.
+
+Des assertions libmutter sur un index de moniteur disparu et sa zone de travail persistent avec O-Tiling, avec ou sans le correctif. Le report du rangement à la boucle suivante ne les supprime pas. Aucune fermeture de Shell observée pendant ces essais. L’appelant exact reste à identifier. La recette utilise un écran virtuel PipeWire réel et une copie temporaire d’O-Tiling. La liaison Remmina Dell–Acer reste à vérifier sur les machines.
+
+Sur main, 519 tests Python dont 7 scénarios GJS de retrait, 10 Rust, 9 contrôles d’emballage, démarrage clavier et souris, trois cycles RDP/EIS, `make package check-session` réussis. RPM privé non signé, extraction, empreinte et simulation de mise à niveau sur une copie de la base RPM sans scripts ni contrôle de place. Dell en 0.12.35 au contrôle.
 
 ## Reprise par ordinateur au 30 décembre 2026
 

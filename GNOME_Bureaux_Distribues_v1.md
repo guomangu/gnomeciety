@@ -13,6 +13,8 @@ Chaque bureau isolé suit la définition, le format et l’échelle de sa propre
 
 À l’ouverture de chaque session GNOME, reprendre indépendamment les applications Waypipe normales ou isolées, les extensions d’écran et les dispositions enregistrées. L’ordre de démarrage des ordinateurs est libre. Trois postes autorisés sur cinq doivent fonctionner pendant l’absence des autres, puis les deux derniers les rejoindre sans doublons ni nouvelle attribution de droits. Conserver le choix explicite du profil clavier et souris, permettre l’oubli et respecter une fermeture volontaire.
 
+Lors du retrait d’un écran virtuel, regrouper ses fenêtres sur un nouveau bureau dédié sans activer ce bureau ni perturber ceux des autres écrans. L’écran vide ne doit créer aucun bureau. Préserver le fonctionnement de la mosaïque O-Tiling, y compris sur les bureaux jusqu’ici vides.
+
 Exemple de recette de bout en bout :
 
 1. Laisser le clavier, la souris, la manette et le moniteur externe connectés au Dell. Conserver le montage RDP existant.

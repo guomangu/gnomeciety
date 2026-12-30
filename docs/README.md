@@ -1,5 +1,7 @@
 # Guide des postes et dépannage
 
+[Fermeture d’un écran virtuel avec O-Tiling](ASSISTANT.md#fermer-un-écran-virtuel)
+
 [Reprise des écrans et des applications par ordinateur](ASSISTANT.md#reprise-multi-postes)
 
 [Passage du clavier et de la souris entre deux écrans physiques](PARTAGE_ENTREES.md)

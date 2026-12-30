@@ -12,16 +12,24 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-if len(sys.argv) == 1:
+if len(sys.argv) == 1 or sys.argv[1] in ('--windows', '--tiler'):
+    mode = sys.argv[1] if len(sys.argv) > 1 else ''
+    tiler = "o-tiling@oliwebd.github.com"
     with tempfile.TemporaryDirectory(prefix="dd-rdp.") as home:
         os.mkdir(home + "/run", 0o700)
+        if mode == '--tiler':
+            source = Path.home() / '.local/share/gnome-shell/extensions' / tiler
+            shutil.copytree(source, Path(home, '.local/share/gnome-shell/extensions', tiler))
         sys.exit(
             sp.call(
                 ["dbus-run-session", "--", "python3", "-u", __file__, "private"],
-                timeout=50,
+                timeout=65,
                 env=dict(
                     HOME=home,
                     DD_HOME=home,
+                    DD_WINDOWS=mode,
+                    GTK_A11Y='none',
+                    GSK_RENDERER='cairo',
                     XDG_RUNTIME_DIR=home + "/run",
                     PATH="/usr/bin:/bin",
                     GSETTINGS_BACKEND="keyfile",
@@ -124,7 +132,7 @@ def capture():
     Path(home, "armed").unlink()
 
 
-def display():
+def display(connected=None):
     rd, sc = "RemoteDesktop", "ScreenCast"
     (session,) = call(rd, None, "CreateSession")
     (sid,) = call(
@@ -156,7 +164,7 @@ def display():
     bus.signal_unsubscribe(sub)
     if not nodes:
         raise RuntimeError("PipeWire stream not created")
-    p = seat(rd, session)
+    p = None if connected else seat(rd, session)
     sink = start(
         "gst-launch-1.0",
         "-q",
@@ -167,14 +175,19 @@ def display():
         "!",
         "fakesink",
     )
-    time.sleep(2)
-    assert sink.poll() is None and Path(home, "added").exists()
-    assert transition_pending(), "CLI can start while the monitor is visible"
-    assert not Path(home, "armed").exists()
-    Path(home, "added").unlink()
+    if connected:
+        connected()
+        assert sink.poll() is None
+    else:
+        time.sleep(2)
+        assert sink.poll() is None and Path(home, "added").exists()
+        assert transition_pending(), "CLI can start while the monitor is visible"
+        assert not Path(home, "armed").exists()
+        Path(home, "added").unlink()
     sink.terminate()
     sink.wait(timeout=3)
-    close(p)
+    if p:
+        close(p)
     call(rd, session, "Stop")
     time.sleep(0.6)
 
@@ -204,17 +217,29 @@ ext.mkdir(parents=True)
 (ext / "metadata.json").write_text(
     '{"uuid":"lab@example.org","name":"lab","description":"private","shell-version":["51"]}'
 )
-for name in ("inputShare", "displayLink", "displayResume", "fullscreen", "errors", "bridge"):
-    shutil.copyfile(Path("extension", name + ".js"), ext / (name + ".js"))
-shutil.copyfile(str(Path(__file__).with_name("driver.js")), ext / "extension.js")
-cli = Path(home, "distributed-desktops")
-cli.write_text('#!/bin/sh\nexec /usr/bin/python3 -u "$DD_LAB_SCRIPT" "$@" 2>>"$HOME/errors"\n')
-cli.chmod(0o700)
+windows = os.environ.get('DD_WINDOWS')
+enabled = ['lab@example.org']
+if windows:
+    if windows == '--tiler':
+        enabled.insert(0, 'o-tiling@oliwebd.github.com')
+    for key in ("dynamic-workspaces", "workspaces-only-on-primary"):
+        sp.run(["gsettings", "set", "org.gnome.mutter", key,
+                "true" if windows == "--tiler" else "false"], check=True)
+    for name in ("retiredDisplay", "parkWindows", "tilingGuard"):
+        shutil.copyfile(Path("extension", name + ".js"), ext / (name + ".js"))
+    shutil.copyfile(Path(__file__).with_name("windows.js"), ext / "extension.js")
+else:
+    for name in ("inputShare", "displayLink", "displayResume", "fullscreen", "errors", "bridge"):
+        shutil.copyfile(Path("extension", name + ".js"), ext / (name + ".js"))
+    shutil.copyfile(str(Path(__file__).with_name("driver.js")), ext / "extension.js")
+    cli = Path(home, "distributed-desktops")
+    cli.write_text('#!/bin/sh\nexec /usr/bin/python3 -u "$DD_LAB_SCRIPT" "$@" 2>>"$HOME/errors"\n')
+    cli.chmod(0o700)
 os.environ["PATH"] = home + ":" + os.environ["PATH"]
 os.environ["DD_LAB_SCRIPT"] = str(Path(__file__).resolve())
 os.environ["DD_SEAT"] = str(Path("build/rdptest/seat").resolve())
 sp.run(
-    ["gsettings", "set", "org.gnome.shell", "enabled-extensions", "['lab@example.org']"], check=True
+    ["gsettings", "set", "org.gnome.shell", "enabled-extensions", repr(enabled)], check=True
 )
 sp.run(
     ["gsettings", "set", "org.gnome.shell", "welcome-dialog-last-shown-version", "99.0"], check=True
@@ -230,8 +255,25 @@ try:
         "--wayland-display=wayland-rdp",
         "--virtual-monitor=1280x720",
     )
-    limit = time.monotonic() + 40
+    limit = time.monotonic() + 55
     count = 0
+    def await_flag(name):
+        marker = Path(home, name)
+        while time.monotonic() < limit and shell.poll() is None:
+            if Path(home, "failed").exists():
+                raise RuntimeError("Window verification failed")
+            if marker.exists():
+                return
+            time.sleep(.05)
+        raise RuntimeError("Missing " + name)
+
+    if windows:
+        await_flag('ready')
+        for cycle in ('empty', 'occupied'):
+            display(lambda: await_flag(cycle + '-ready'))
+            await_flag(cycle + '-checked')
+        print('PASS windows', windows)
+        sys.exit(0)
     while time.monotonic() < limit and shell.poll() is None:
         if Path(home, "request").exists():
             Path(home, "request").unlink()

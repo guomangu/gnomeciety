@@ -55,7 +55,8 @@ def check_user_extensions():
 def extension(root):
     uuid = extension_id()
     folder = root / "usr/share/gnome-shell/extensions" / uuid
-    for name in ("displayResume.js", "sessionRestore.js", "layoutMemory.js", "displayLink.js",
+    for name in ("retiredDisplay.js", "parkWindows.js", "tilingGuard.js",
+                 "displayResume.js", "sessionRestore.js", "layoutMemory.js", "displayLink.js",
                  "inputShare.js", "tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
         file = folder / name
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,

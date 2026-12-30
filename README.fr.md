@@ -5,7 +5,7 @@
 Sur chaque poste Ultramarine 45 x86_64 sous GNOME 51, téléchargez le même RPM. Depuis son dossier, fermez les partages en cours puis lancez cette commande pour installer ou mettre à jour Ordinateurs.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.12.35-1.um45.x86_64.rpm
+sudo dnf install ./distributed-desktops-0.12.36-1.um45.x86_64.rpm
 ```
 
 DNF exige Waypipe, Bubblewrap, Remmina et son module RDP (`remmina-plugins-rdp`) sur chaque poste. Il installe les dépendances manquantes depuis les dépôts activés ou refuse la transaction si elles sont introuvables. L’extension contrôle ensuite les outils selon la fonction utilisée, sans inventaire complet au démarrage.
@@ -66,7 +66,7 @@ Rust et Cargo compilent la sonde native hors ligne avec le verrou Cargo.lock. Le
 
 Pour disposer des [deux choix du catalogue](docs/ASSISTANT.md#bureau-isolé-par-application), mettre à jour le compagnon et l’extension du poste d’affichage, puis fermer et rouvrir la session GNOME. Vérifier que les deux versions affichées dans **Mon identité** sont identiques.
 
-Pour activer la correction X11 du jeu isolé, [mettre à jour les deux postes en 0.12.35](docs/ASSISTANT.md#installer-le-même-rpm-sur-les-deux-postes), rouvrir les deux sessions GNOME et relancer le jeu en compatibilité accrue.
+Pour activer la correction X11 du jeu isolé, [mettre à jour les deux postes en 0.12.36](docs/ASSISTANT.md#installer-le-même-rpm-sur-les-deux-postes), rouvrir les deux sessions GNOME et relancer le jeu en compatibilité accrue.
 
 ## Choisir un mode d’installation
 
@@ -74,7 +74,7 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.12.35-1*.rpm
+rpm -qpl dist/distributed-desktops-0.12.36-1*.rpm
 make install-rpm && make check-rpm
 ```
 
