@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T12:51:22+01:00_
+_Dernière mise à jour : 2026-12-30T13:05:53+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -24,5 +24,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Correction 0.12.34 intégrée, trois cycles avec sièges EIS et écran PipeWire réussis. Installation système indisponible ici. Reprendre après mise à jour et réouverture de session, travail sauvegardé, pour valider la connexion Remmina Dell vers Acer depuis le menu et la reprise après déconnexion.
 - [-] **Reprise automatique multi-postes des applications, écrans et entrées** (`BLOCKED` — 2026-12-30T12:06:23+01:00)
   - 0.12.35 intégrée et vérifiée en GNOME privé. RPM non installé, Dell encore en 0.12.34. Reprendre la recette réelle de docs/ASSISTANT.md après mise à jour et reconnexion des machines, redémarrages alternés, contrôle Remmina multi-client et Waypipe en jeu.
-- [ ] **Corriger la migration O-Tiling et tracer les assertions Mutter en configuration Dell** (`IN_PROGRESS` — 2026-12-30T12:51:22+01:00)
-  - Banc --dell en échec sur 0.12.36 avec fusion à l’ajout ou déplacement tardif au retrait. GDB identifie en parallèle le calcul des limites de fenêtre Wayland dans Mutter 51.2. Corriger aussi le repli en bas de Dash to Panel.
+- [-] **Corriger la migration O-Tiling et tracer les assertions Mutter en configuration Dell** (`BLOCKED` — 2026-12-30T13:05:53+01:00)
+  - 0.12.37 et correctif séparé Mutter 51.2-1.fc45.dd1 intégrés et validés en Shell privé. Sur le banc, 12 assertions puis 0 et quatre connexions avec barre en haut. Charge de compilation identifiée. Le Dell charge toujours 0.12.36 et Mutter Fedora. Reprendre sur Dell et Acer après installation de test hors session, vérifier les échelles mixtes, les bureaux, les diagnostics de rendu et de destruction des acteurs. Voir STATUS.md.
