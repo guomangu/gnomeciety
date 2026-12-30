@@ -1,6 +1,104 @@
 --- a/input-capture/src/libei.rs
 +++ b/input-capture/src/libei.rs
-@@ -187,6 +187,53 @@
+@@ -3,7 +3,7 @@
+         Session,
+         input_capture::{
+             Activated, ActivatedBarrier, Barrier, BarrierID, Capabilities, CreateSessionOptions,
+-            InputCapture, Region, ReleaseOptions, Zones,
++            InputCapture, ReleaseOptions, Zones,
+         },
+     },
+     enumflags2::BitFlags,
+@@ -85,17 +85,8 @@
+     terminated: bool,
+ }
+
+-/// returns (start pos, end pos), inclusive
+-fn pos_to_barrier(r: &Region, pos: Position) -> (i32, i32, i32, i32) {
+-    let (x, y) = (r.x_offset(), r.y_offset());
+-    let (w, h) = (r.width() as i32, r.height() as i32);
+-    match pos {
+-        Position::Left => (x, y, x, y + h - 1),
+-        Position::Right => (x + w, y, x + w, y + h - 1),
+-        Position::Top => (x, y, x + w - 1, y),
+-        Position::Bottom => (x, y + h, x + w - 1, y + h),
+-    }
+-}
++#[path = "outer_edges.rs"]
++mod outer_edges;
+
+ /// Ashpd does not expose fields
+ #[derive(Clone, Copy, Debug)]
+@@ -127,21 +118,20 @@
+     let mut pos_for_barrier = HashMap::new();
+     let mut barriers: Vec<ICBarrier> = vec![];
+
+-    for pos in clients {
+-        let mut client_barriers = zones
+-            .regions()
+-            .iter()
+-            .map(|r| {
+-                let id = *next_barrier_id;
+-                *next_barrier_id = next_barrier_id
+-                    .checked_add(1)
+-                    .expect("barrier id out of range");
+-                let position = pos_to_barrier(r, *pos);
+-                pos_for_barrier.insert(id, *pos);
+-                ICBarrier::new(id, position)
+-            })
+-            .collect();
+-        barriers.append(&mut client_barriers);
++    let rects: Vec<_> = zones
++        .regions()
++        .iter()
++        .map(|r| (r.x_offset(), r.y_offset(), r.width(), r.height()))
++        .collect();
++    for &pos in clients {
++        let vertical = matches!(pos, Position::Left | Position::Right);
++        let high = matches!(pos, Position::Right | Position::Bottom);
++        for line in outer_edges::exposed(&rects, vertical, high) {
++            let id = *next_barrier_id;
++            *next_barrier_id = id.checked_add(1).expect("barrier id out of range");
++            pos_for_barrier.insert(id, pos);
++            barriers.push(ICBarrier::new(id, line));
++        }
+     }
+     (barriers, pos_for_barrier)
+ }
+@@ -151,14 +141,17 @@
+     session: &Session<InputCapture>,
+     active_clients: &[Position],
+     next_barrier_id: &mut NonZeroU32,
+-) -> Result<(Vec<ICBarrier>, HashMap<BarrierID, Position>), ashpd::Error> {
++) -> Result<(Vec<ICBarrier>, HashMap<BarrierID, Position>), CaptureError> {
+     let zones = input_capture
+         .zones(session, Default::default())
+         .await?
+         .response()?;
+     log::debug!("zones: {zones:?}");
+
+-    let (barriers, id_map) = select_barriers(&zones, active_clients, next_barrier_id);
++    let (mut barriers, mut id_map) = select_barriers(&zones, active_clients, next_barrier_id);
++    if barriers.is_empty() {
++        return Err(CaptureError::NoMatchingBarrier);
++    }
+     log::debug!("barriers: {barriers:?}");
+     log::debug!("client for barrier id: {id_map:?}");
+
+@@ -173,6 +166,12 @@
+         .await?;
+     let response = response.response()?;
+     log::debug!("{response:?}");
++    let failed = response.failed_barriers();
++    if !outer_edges::accept(&mut id_map, failed, active_clients) {
++        return Err(CaptureError::NoMatchingBarrier);
++    }
++    // The position fallback must never see a rejected segment either.
++    barriers.retain(|barrier| id_map.contains_key(&barrier.barrier_id));
+     Ok((barriers, id_map))
+ }
+
+@@ -187,6 +186,53 @@
      );
      let ashpd_window_identifier: Option<ashpd::WindowIdentifier> =
          window_identifier.map(|i| i.into());
@@ -54,6 +152,51 @@
      input_capture
          .create_session(ashpd_window_identifier.as_ref(), create_session_options)
          .await
+@@ -383,6 +429,8 @@
+     cancel: (CancellationToken, CancellationToken),
+ ) -> Result<(), CaptureError> {
+     let (cancel_session, cancel_update) = cancel;
++    // Release the sibling update task even on early setup errors.
++    let _stop_update = cancel_update.drop_guard();
+     // current client
+     let current_pos = Rc::new(Cell::new(None));
+
+@@ -393,6 +441,8 @@
+     let (barriers, pos_for_barrier_id) =
+         update_barriers(input_capture, session, active_clients, next_barrier_id).await?;
+
++    // An edge may be crossed immediately when the portal is enabled.
++    let mut activated = input_capture.receive_activated().await?;
+     log::debug!("enabling session");
+     input_capture.enable(session, Default::default()).await?;
+
+@@ -424,8 +474,7 @@
+     };
+
+     let capture_session_task = async {
+-        // receiver for activation tokens
+-        let mut activated = input_capture.receive_activated().await?;
++        let _stop_ei = cancel_ei_handler.drop_guard();
+         let mut ei_devices_changed = false;
+         loop {
+             tokio::select! {
+@@ -475,16 +524,11 @@
+                 break;
+             }
+         }
+-        // cancel libei task
+-        log::debug!("session exited: killing libei task");
+-        cancel_ei_handler.cancel();
+         Ok::<(), CaptureError>(())
+     };
+
+     let (a, b) = tokio::join!(ei_task, capture_session_task);
+
+-    cancel_update.cancel();
+-
+     log::debug!("both session and ei task finished!");
+     a?;
+     b?;
 --- a/input-emulation/src/libei.rs
 +++ b/input-emulation/src/libei.rs
 @@ -95,7 +95,17 @@
@@ -83,3 +226,137 @@
      if let Some(token_str) = start_response.restore_token() {
          if let Err(e) = write_token(token_str) {
              log::warn!("failed to save RemoteDesktop token: {}", e);
+--- /dev/null
++++ b/input-capture/src/outer_edges.rs
+@@ -0,0 +1,131 @@
++// Portal coordinates are logical pixels. Project each requested edge onto
++// two axes, then subtract spans with another display on the outward side.
++type Rect = (i32, i32, u32, u32);
++type Line = (i32, i32, i32, i32);
++
++pub fn exposed(zones: &[Rect], vertical: bool, high: bool) -> Vec<Line> {
++    let axes: Vec<_> = zones
++        .iter()
++        .filter(|(_, _, w, h)| *w > 0 && *h > 0)
++        .map(|&(x, y, w, h)| {
++            let (a, b, w, h) = if vertical { (x, y, w, h) } else { (y, x, h, w) };
++            let (a, b) = (i64::from(a), i64::from(b));
++            (a, a + i64::from(w), b, b + i64::from(h))
++        })
++        .collect();
++    let mut lines = Vec::new();
++    for &(low, top, start, end) in &axes {
++        let edge = if high { top } else { low };
++        let mut spans = vec![(start, end)];
++        for &(a, b, c, d) in &axes {
++            let blocked = if high {
++                a <= edge && edge < b
++            } else {
++                a < edge && edge <= b
++            };
++            if blocked {
++                spans = spans
++                    .into_iter()
++                    .flat_map(|(s, e)| [(s, e.min(c)), (s.max(d), e)])
++                    .filter(|(s, e)| s < e)
++                    .collect();
++            }
++        }
++        for (s, e) in spans {
++            // Portal endpoints are inclusive. A point is not a barrier.
++            if e - s < 2 {
++                continue;
++            }
++            if let (Ok(a), Ok(b), Ok(c)) =
++                (i32::try_from(edge), i32::try_from(s), i32::try_from(e - 1))
++            {
++                let line = if vertical { (a, b, a, c) } else { (b, a, c, a) };
++                if !lines.contains(&line) {
++                    lines.push(line);
++                }
++            }
++        }
++    }
++    lines
++}
++
++// A refusal may leave another usable segment on the same side. Reject an
++// unknown ID or any requested side left without a working barrier.
++pub fn accept<T: Eq>(
++    by_id: &mut std::collections::HashMap<std::num::NonZeroU32, T>,
++    rejected: &[std::num::NonZeroU32],
++    directions: &[T],
++) -> bool {
++    rejected.iter().all(|id| by_id.remove(id).is_some())
++        && !by_id.is_empty()
++        && directions
++            .iter()
++            .all(|pos| by_id.values().any(|p| p == pos))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn rejected_ids_cannot_leave_a_direction_unreachable() {
++        let id = |n| std::num::NonZeroU32::new(n).unwrap();
++        let mut map = std::collections::HashMap::from([(id(1), 'l'), (id(2), 'l'), (id(3), 'r')]);
++        assert!(accept(&mut map, &[id(2)], &['l', 'r']));
++        assert!(!map.contains_key(&id(2)));
++        assert!(!accept(&mut map, &[id(4)], &['l', 'r']));
++        assert!(!accept(&mut map, &[id(1)], &['l', 'r']));
++        assert!(!accept(&mut map, &[id(3)], &['r']));
++    }
++
++    #[test]
++    fn side_by_side_preserves_only_outer_edges() {
++        let zones = [(0, 0, 1440, 900), (1440, 0, 1920, 1080)];
++        assert_eq!(exposed(&zones, true, true), [(3360, 0, 3360, 1079)]);
++        assert_eq!(
++            exposed(&zones, true, false),
++            [(0, 0, 0, 899), (1440, 900, 1440, 1079)]
++        );
++    }
++
++    #[test]
++    fn cuts_multiple_partial_joins_in_logical_coordinates() {
++        let zones = [
++            (0, -100, 900, 900),
++            (-600, 0, 600, 400),
++            (-300, 500, 300, 200),
++        ];
++        assert_eq!(
++            exposed(&zones, true, false),
++            [
++                (0, -100, 0, -1),
++                (0, 400, 0, 499),
++                (0, 700, 0, 799),
++                (-600, 0, -600, 399),
++                (-300, 500, -300, 699),
++            ]
++        );
++    }
++
++    #[test]
++    fn vertical_stack_handles_top_and_bottom() {
++        let zones = [(-100, -500, 900, 500), (0, 0, 800, 600)];
++        assert_eq!(exposed(&zones, false, false), [(-100, -500, 799, -500)]);
++        assert_eq!(
++            exposed(&zones, false, true),
++            [(-100, 0, -1, 0), (0, 600, 799, 600)]
++        );
++    }
++
++    #[test]
++    fn ignores_empty_point_duplicate_and_overflow() {
++        assert!(exposed(&[], true, false).is_empty());
++        assert!(exposed(
++            &[(0, 0, 0, 300), (10, 0, 5, 1), (i32::MAX, 0, 10, 10)],
++            true,
++            true
++        )
++        .is_empty());
++        assert_eq!(exposed(&[(0, 0, 10, 10); 2], true, true), [(10, 0, 10, 9)]);
++    }
++}
