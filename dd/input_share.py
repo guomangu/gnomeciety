@@ -29,6 +29,10 @@ MAX_RETRY_DELAY = 8
 # Exit status of our forced peer command, distinct from an intentional EOF.
 PEER_POWER_CHANGE = 75
 SSH_DISCONNECTED = 255
+# GNOME may release the receiver before logind broadcasts PrepareForShutdown.
+# Stop forwarding immediately, but leave SSH alive briefly to report the cause.
+POWER_GRACE = 1.8
+SSH_WAIT_STEP = .4
 
 
 def transport_pending(error):
@@ -37,8 +41,8 @@ def transport_pending(error):
     return any(reason in error for reason in (
         b'Connection refused', b'No route to host', b'Network is unreachable',
         b'Connection timed out', b'Cannot assign requested address', b'Network is down',
-        b'Connection reset by peer',
-        b'kex_exchange_identification: Connection closed by remote host'))
+        b'Connection reset by peer', b'Connection closed by ',
+        b'closed by remote host.', b'client_loop: send disconnect: Broken pipe'))
 
 
 def runtime():
@@ -142,7 +146,9 @@ def peer():
                     break
                 except (FileNotFoundError, ConnectionRefusedError):
                     if time.monotonic() >= deadline:
-                        os.write(1, b'BUSY\n')
+                        # STARTING was accepted. A slow receiver is distinct
+                        # from a BUSY reply, which always terminates the request.
+                        os.write(1, b'WAIT\n')
                         return 1
                     if select.select([0], [], [], .05)[0]:
                         return 1
@@ -153,6 +159,17 @@ def peer():
         from .input_power import power_watch
         with power_watch() as interrupted:
             return relay(channel, interrupted)
+
+
+def receiver_closed(interrupted):
+    # No more reads or writes. Never reuse a queued packet after a restart.
+    deadline = time.monotonic() + POWER_GRACE
+    while not interrupted():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return 0
+        time.sleep(min(.05, remaining))
+    return PEER_POWER_CHANGE
 
 
 def relay(channel, interrupted):
@@ -168,12 +185,21 @@ def relay(channel, interrupted):
         if not ready:
             return 1
         for fd in ready:
-            block = os.read(0, 65536) if fd == 0 else channel.recv(65536)
-            if not block:
-                return 0
             if fd == 0:
-                channel.sendall(block)
+                block = os.read(0, 65536)
+                if not block:
+                    return 0
+                try:
+                    channel.sendall(block)
+                except (BrokenPipeError, ConnectionResetError):
+                    return receiver_closed(interrupted)
             else:
+                try:
+                    block = channel.recv(65536)
+                except ConnectionResetError:
+                    return receiver_closed(interrupted)
+                if not block:
+                    return receiver_closed(interrupted)
                 sys.stdout.buffer.write(block)
                 sys.stdout.buffer.flush()
 
@@ -449,12 +475,17 @@ def _run(identity, side, resume, preset, paired):
 
 def interrupted_link(ssh, timed_out):
     """An explicit peer stop, refusal or local engine error is terminal."""
-    try:
-        code = ssh.wait(timeout=.4)
-    except sp.TimeoutExpired:
-        # SSH can remain established long after the remote computer sleeps.
-        return timed_out
-    return code in (SSH_DISCONNECTED, PEER_POWER_CHANGE)
+    # A silenced adapter has already stopped capture. Allow the remote relay
+    # to finish its power check before classifying a live SSH as a dead link.
+    # A plain EOF (no heartbeat timeout) still requires a confirmed SSH loss.
+    attempts = 2 + int(POWER_GRACE / SSH_WAIT_STEP) if timed_out else 1
+    for _ in range(attempts):
+        try:
+            return ssh.wait(timeout=SSH_WAIT_STEP) in (SSH_DISCONNECTED, PEER_POWER_CHANGE)
+        except sp.TimeoutExpired:
+            if 0 in select.select([0], [], [], 0)[0]:
+                raise InterruptedError
+    return timed_out
 
 
 def monitor(proc, ssh, validate, resume=False):
