@@ -177,4 +177,6 @@ Dans le catalogue, `test_menu.py` vérifie les deux actions « Normal · Waypipe
 
 `test_bus.py` vérifie les capacités locales `app.safe` et `app.isolated` ainsi que la requête sans paramètres de jeu. `test_game_isolation.py` contrôle l’environnement du compositeur, exécute le préfixe de nettoyage distant hors réseau et vérifie la préservation des autres bibliothèques et couches graphiques. Il couvre le transport Wayland natif et Xwayland, la confidentialité des arguments, le plein écran sans géométrie imposée aux applications ordinaires et la séparation de la capture de souris. Lancer ces suites avec `PYTHONPATH=tests python3 -B -m unittest test_menu test_game test_bus test_game_isolation`.
 
+`test_menu.py` vérifie le chargement automatique des bureaux LAN, le menu unique par poste et les droits distincts après plusieurs actualisations. `test_display_link.py` contrôle le placement de la commande d’extension d’écran et les demandes entrantes.
+
 Le laboratoire `python3 tests/input_session_lab.py build/usr/libexec/distributed-desktops/lan-mouse` lance deux moteurs isolés à saisie simulée. Le transport SSH et le réveil du processus sont simulés. Il vérifie le refus du catalogue seul et le démarrage depuis le seul émetteur après appairage complet. Le pont RequestInput et le menu sont testés séparément par test_bridge et test_menu.

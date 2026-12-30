@@ -300,22 +300,23 @@ check(results.find('Row 99') && !results.find('Page précédente'), 'previous pa
 
     def test_overview_is_optional(self):
         self.run_menu(SCENARIO + """
-shell.mode.toggle();
-check(!shell.activities && shell.imported.find('Alpha'), 'panel depends on overview');
+check(!shell.activities && shell.auto.entries.has('acer'), 'panel depends on overview');
 shell.overviewToggle.toggle();
 check(Boolean(shell.activities), 'opt in');
 shell.overviewToggle.toggle();
-check(!shell.activities && shell.imported.find('Alpha'), 'overview still attached');
+check(!shell.activities && shell.auto.entries.has('acer'), 'overview still attached');
 """)
 
     def test_panel_return(self):
         self.run_menu(SCENARIO + """
-check(shell.returnLabel.visible && shell.returnLabel.text.includes('acer'), 'missing shortcut');
-shell.shortcuts.items[0].activate();
-const prompt = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(shell.returnLabel.visible && shell.list.items[0].label.text.includes('↩'), 'missing indicator');
+const hostMenu = shell.list.items[0].menu;
+hostMenu.find('Bureaux').activate();
+const prompt = hostMenu.items.find(row => row instanceof Menu);
+prompt.find('Revenir au bureau précédent').activate();
 check(prompt.find('Annuler') && sent === 1, 'panel skipped consent');
 vanish();
-check(!shell.returnLabel.visible && !shell.shortcuts.items.length, 'stale shortcut');
+check(!shell.returnLabel.visible && !shell.hostRows.size, 'stale shortcut');
 """)
 
     def test_tiling_priority(self):
@@ -548,8 +549,24 @@ check(!launches, 'stale isolated mode was launched');
 
     def test_restores_saved_mode(self):
         self.run_menu(SCENARIO.replace("let enabled = false;", "let enabled = true;") + """
-check(shell.imported.find('Beta').label.text.includes('actif'), 'mode lost on startup');
+check(shell.auto.entries.has('acer'), 'mode lost on startup');
 check(enabled && sent === 1, 'unexpected activation on startup');
+""")
+
+    def test_one_menu_per_host_after_refresh(self):
+        self.run_menu(SCENARIO + """
+shell.call = (method, signature, args, reply) => {
+    if (method === 'GetSnapshot')
+        reply(2, [['acer', 'Acer', 'online', rights], ['lab', 'Studio', 'online', ['route:wan', 'catalog.list']]]);
+    else if (method === 'ListWorkspaces')
+        check(args[0] === 'acer', 'WAN auto import');
+};
+for (let i = 0; i < 3; i++)
+    shell.refresh();
+check(shell.hostRows.size === 2 && shell.list.items.length === 2, 'duplicate host');
+const studio = shell.list.find('Studio').menu;
+check(studio.find('Applications') && !studio.find('Bureaux') && !studio.find('Partager clavier'), 'rights leaked');
+check(shell.list.find('Acer').menu.find('Bureaux'), 'lost authorized action');
 """)
 
     def test_automatic_mode(self):
@@ -604,7 +621,7 @@ class IsolatedPointer {constructor(_settings, identify){this.identify = identify
 class IsolatedBounds {begin(){} end(){} destroy(){}}
 class IsolatedScale {constructor(identify, busy, bounds){this.identify = identify; this.bounds = bounds;} destroy(){}}
 class Corner {start(){} destroy(){}}
-class DisplayLink {sync(){} draw(){} destroy(){}}
+class DisplayLink {addHost(){} sync(){} draw(){} destroy(){}}
 class Screens {item = {menu: new Menu()}; refresh() {} destroy() {}}
 class Activities {draw() {} clear() {} destroy() {}}
 const Main = {extensionManager: {connect(){return 1;}, lookup(){return null;}, disconnect(){}}, notify: (_title, message) => notifications.push(message)};
@@ -940,22 +957,24 @@ if (clicks !== 1) throw Error('ran after disposal');
 
 AUTOMATIC = """
 const initial = listed;
-shell.mode.toggle();
-check(enabled && listed === initial + 1, 'single toggle must import');
-check(shell.imported.find('Alpha') && shell.imported.find('Beta').label.text.includes('actif'),
-    'missing remote cards');
+check(!shell.button.menu.find('Mode bureau hybride') && !shell.imported, 'obsolete menu');
+check(shell.auto.entries.has('acer') && shell.list.items.length === 1, 'single automatic host');
+check(shell.list.items[0].label.text.includes('En ligne'), 'missing online state');
 shell.refresh();
-check(listed === initial + 1, 'duplicate import');
-shell.imported.find('Alpha').activate();
-results = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(listed === initial && shell.list.items.length === 1, 'duplicate import');
+const hostMenu = shell.list.items[0].menu;
+check(hostMenu.find('Applications') && hostMenu.find('Bureaux') && hostMenu.find('Partager clavier'), 'host actions');
+hostMenu.find('Bureaux').activate();
+results = hostMenu.items.find(row => row instanceof Menu);
+results.find('Alpha').activate();
 check(sent === 1 && results.find('Annuler'), 'import must not activate');
-shell.mode.toggle();
-check(!enabled && !shell.imported.items.length && !shell.auto.entries.size, 'toggle off');
 rights.splice(rights.indexOf('workspace.activate'), 1);
-shell.mode.toggle();
-check(!shell.imported.find('Alpha').action && shell.imported.find('Lecture seule'), 'read-only');
+shell.refresh();
+shell.list.items[0].menu.find('Bureaux').activate();
+results = shell.list.items[0].menu.items.find(row => row instanceof Menu);
+check(!results.find('Alpha').action && results.find('Lecture seule'), 'read-only');
 vanish();
-check(!shell.imported.items.length, 'stale cards after service loss');
+check(!shell.auto.entries.size && !shell.hostRows.size, 'stale cards after service loss');
 """
 
 RECONNECT = """

@@ -1,10 +1,10 @@
-# Ordinateurs · passer à la version 0.12.27
+# Ordinateurs · passer à la version 0.12.28
 
 Pour utiliser la dalle physique de l’autre ordinateur, voir [le partage sans vidéo](PARTAGE_ENTREES.md).
 
 ## Fenêtre déjà ouverte sur le poste distant
 
-Sur les deux machines, utiliser la version 0.12.27 et rouvrir la session GNOME après mise à jour. Dans le profil du poste distant, autoriser le catalogue, le lancement Waypipe et **Ouvrir le client de diffusion**. Le poste distant doit autoriser le lancement. Pour la détection des fenêtres hors Steam, autoriser aussi la lecture des bureaux et le partage de leur liste sur le poste distant.
+Sur les deux machines, utiliser la version 0.12.28 et rouvrir la session GNOME après mise à jour. Dans le profil du poste distant, autoriser le catalogue, le lancement Waypipe et **Ouvrir le client de diffusion**. Le poste distant doit autoriser le lancement. Pour la détection des fenêtres hors Steam, autoriser aussi la lecture des bureaux et le partage de leur liste sur le poste distant.
 
 1. Sur le Dell, ouvrir **Ordinateurs → Acer → Applications**, puis choisir Steam ou une autre application.
 2. Si Steam est actif ou si GNOME reconnaît une fenêtre de l’application ordinaire, le compagnon propose de partager une fenêtre. Pour éviter tout nouveau lancement, activer **Fenêtre déjà ouverte uniquement**. Utiliser cette option pour une partie déjà lancée, un raccourci spécialisé, ou si la détection est incertaine. Si le commutateur est absent, vérifier les versions et les autorisations avant de continuer.
@@ -51,9 +51,9 @@ distributed-desktops launch mon-poste org.gnome.Calculator.desktop --target app-
 
 ## Bureau étendu et fenêtres hors écran
 
-Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Le placement du jeu est géré sur le Dell. Pour corriger aussi un débordement du jeu dans son bureau isolé, [installer le même RPM 0.12.27 sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
+Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur virtuel. Le placement du jeu est géré sur le Dell. Pour corriger aussi un débordement du jeu dans son bureau isolé, [installer le même RPM 0.12.28 sur les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Après fermeture du jeu et reconnexion, vérifier la version chargée dans Mon identité.
 
-1. Choisir **Ordinateurs → Étendre sur Acer**. Garder le décalage vertical habituel.
+1. Choisir **Ordinateurs → Acer → Étendre l’écran**. Garder le décalage vertical habituel.
 2. Activer **Ordinateurs → Écrans → Garder les fenêtres sur un seul écran**. Déplacer une fenêtre flottante entre deux écrans. Elle doit passer librement pendant le glissement puis se ranger sur un seul écran environ 420 ms après le dépôt. Tester aussi une fenêtre plus grande que la destination.
 3. La zone utile du moniteur limite le cadre et réserve la place des marges intégrées au tampon client (jusqu’à 64 pixels logiques par bord). Pas de découpage. Les dimensions minimales, la mosaïque, les fenêtres plein écran et les ombres indépendantes ajoutées par d’autres extensions peuvent limiter cet ajustement. **Ramener la fenêtre dans l’écran** reste disponible pour les fenêtres récupérables.
 4. Vérifier le retour sur un écran physique, la sortie de l’aperçu et les changements de disposition. La règle respecte le mode miroir et ne modifie pas les préférences du gestionnaire de mosaïque.
@@ -62,7 +62,7 @@ Le correctif s’exécute dans GNOME Shell sur le poste qui crée le moniteur vi
 
 Depuis le dossier du projet sur le Dell, lancer `make install-rpm && make check-rpm` puis rouvrir la session GNOME. Pour une première installation, [équiper les deux postes](#installer-le-même-rpm-sur-les-deux-postes). Le Dell fournit le coin actif et le diagnostic. L’Acer traite le raccourci du jeu.
 
-1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.27. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
+1. Sur le Dell, vérifier **Mon identité → Version locale**. La ligne **Extension chargée dans GNOME** doit indiquer 0.12.28. Si O-Tiling est actif, vérifier que la ligne lui attribue le placement.
 2. Laisser le pointeur un quart de seconde dans les trois pixels du coin supérieur gauche du moniteur externe. Le secours respecte le réglage GNOME des coins actifs, le plein écran, le verrouillage et les glissements. Pour le désactiver, utiliser **Ordinateurs → Options → Aperçu au coin supérieur gauche**.
 ### Plein écran sur un seul moniteur
 
@@ -78,9 +78,9 @@ En cas de zoom persistant ou de mauvais placement, choisir **Ordinateurs → Opt
 
 ### Débordement du jeu dans le bureau isolé
 
-En 0.12.27, à sa première apparition en plein écran, un jeu isolé reconnu rejoint le moniteur principal défini dans GNOME. Il peut ensuite être déplacé. Les autres applications conservent leur emplacement initial. La fenêtre isolée reste limitée à son écran pendant le retour automatique au plein écran ou la commande de retour manuel sur l’écran principal. Le découpage est suspendu pendant un déplacement manuel et dans l’aperçu. Il ne modifie pas les pixels produits à l’intérieur du bureau distant.
+En 0.12.28, à sa première apparition en plein écran, un jeu isolé reconnu rejoint le moniteur principal défini dans GNOME. Il peut ensuite être déplacé. Les autres applications conservent leur emplacement initial. La fenêtre isolée reste limitée à son écran pendant le retour automatique au plein écran ou la commande de retour manuel sur l’écran principal. Le découpage est suspendu pendant un déplacement manuel et dans l’aperçu. Il ne modifie pas les pixels produits à l’intérieur du bureau distant.
 
-Depuis la version 0.12.17, l’extension du poste d’affichage adapte la fenêtre KWin aux changements d’échelle. Avec **les deux compagnons en 0.12.27**, le ticket de lancement du jeu isolé active aussi une vérification sur le poste distant. Un hôte plus ancien conserve le lancement sans cette protection.
+Depuis la version 0.12.17, l’extension du poste d’affichage adapte la fenêtre KWin aux changements d’échelle. Avec **les deux compagnons en 0.12.28**, le ticket de lancement du jeu isolé active aussi une vérification sur le poste distant. Un hôte plus ancien conserve le lancement sans cette protection.
 
 Si les dimensions de la racine X11 et de la sortie Wayland divergent, le compagnon suspend la correction. Réduire uniquement le jeu dans un bureau X11 trop grand peut laisser des bandes noires. Après stabilisation et accord des deux dimensions, le compagnon distant peut réduire une fenêtre X11 qui dépasse le mode physique de l’unique sortie Wayland (`wl_output` version 4). Seul le jeu actif en plein écran, identifié par sa classe, son processus Steam et son affichage, est concerné. Si le cadre est correct mais que l’image déborde, le compagnon peut aussi réduire la surface de rendu unique alignée sur ce cadre. Si au moins un axe s’agrandit, y compris en portrait, le compagnon peut agrandir une seule fois le même enfant aligné qui occupait tout le cadre avant le changement et qui conserve exactement son ancienne taille. Le nouveau cadre doit déjà correspondre au mode de sortie stabilisé. Les enfants décalés et les réglages des moniteurs GNOME restent intacts. Cette correction ne peut pas redresser une image que le jeu rend déjà trop petite dans une fenêtre aux bonnes dimensions.
 
@@ -102,7 +102,7 @@ Dans **Paramètres → Multitâche → Plusieurs écrans**, choisir les espaces 
 
 Pour Codex sur le moniteur virtuel, utiliser au besoin `distributed-desktops window-tools fit-codex` sur le Dell. La commande déplace la fenêtre XWayland unique et assouplit sa taille minimale pour la session courante. Voir les [mesures sur le Dell](AUDIT_UX.md).
 
-### Profils 0.12.27 et souris
+### Profils 0.12.28 et souris
 
 1. Sur l’Acer, ouvrir les préférences de l’extension, **Réglages → Sur cet ordinateur**. Pour aligner les quatre champs vidéo du préfixe Proton par défaut sur le profil demandé, activer **Synchroniser la résolution des jeux compatibles sur ce poste**. Elle est facultative. La première modification conserve une copie de WillowEngine.ini dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Pour annuler, fermer le jeu et Steam, désactiver le réglage puis rétablir les champs vidéo depuis cette copie sans écraser les autres préférences.
 2. Sur le Dell, les deux actions spécifiques sont accessibles uniquement en ligne de commande avec `distributed-desktops window-tools exclude-blur` et `distributed-desktops window-tools float-game`. Les deux actions ciblent uniquement la classe steam_app_49520 et le titre DX9. Pour annuler, retirer ces deux règles dans les préférences des extensions concernées. Reconnecter la session après modification d’O-Tiling. L’ajustement ponctuel Codex requiert xprop, libX11, une seule fenêtre Codex XWayland normale et un seul moniteur virtuel. Il ne change pas Smart Gaps.
@@ -146,7 +146,7 @@ Une fois les deux postes associés, ouvrir **Ordinateurs → Écrans** dans le p
 
 1. **Sur le poste écran (Acer)**, conserver un unique profil Remmina RDP enregistré vers l’adresse privée du Dell (port par défaut, 3389 ou 3390). Vérifier le certificat et enregistrer le mot de passe dans le trousseau avec le module Secret de Remmina. L’identifiant doit correspondre au partage de bureau du Dell. Après le premier accord écran, choisir **Autoriser la mise à jour du mot de passe Remmina** pour le Dell.
 2. **Sur le poste à étendre (Dell)**, choisir **Envoyer le mot de passe RDP à chaque connexion** pour l’Acer et confirmer sous 15 secondes. N’accorder cet accès qu’à un ordinateur personnel de confiance. Il pourra se connecter au bureau partagé.
-3. Cliquer sur **Étendre sur Acer**. Le compagnon utilise le mot de passe actuel du partage de bureau GNOME, y compris après un redémarrage. Le transfert passe par le canal SSH du réseau local avant l’ouverture de Remmina. L’extension ne change ni le mot de passe GNOME ni le pare-feu. Si l’identifiant a changé, modifier celui du profil Remmina. En cas de changement de profil SSH, arrêter puis réautoriser l’envoi après vérification.
+3. Cliquer sur **Acer → Étendre l’écran**. Le compagnon utilise le mot de passe actuel du partage de bureau GNOME, y compris après un redémarrage. Le transfert passe par le canal SSH du réseau local avant l’ouverture de Remmina. L’extension ne change ni le mot de passe GNOME ni le pare-feu. Si l’identifiant a changé, modifier celui du profil Remmina. En cas de changement de profil SSH, arrêter puis réautoriser l’envoi après vérification.
 
 Le mode automatique nécessite libsecret sur les deux postes, les deux trousseaux déverrouillés et la session graphique active sur l’Acer. Le bouton **Arrêter l’envoi** désactive les prochains transferts. **Bloquer la mise à jour** interdit l’écriture sur l’Acer. Pour retirer un accès déjà transmis, fermer la connexion, révoquer le droit écran et renouveler le mot de passe du partage sur le Dell. Le profil distant garde la dernière valeur reçue.
 
@@ -192,20 +192,17 @@ Les valeurs attendues sont `automatic: true`, `share: true` et `remmina_profile:
 Avec `quick_connect`, enregistrer un profil Remmina RDP vers cette adresse. Vérifier le certificat et utiliser le trousseau local pour les identifiants. Avec `ambiguous_or_invalid`, vérifier les doublons et l’adresse. Ces vérifications sont indépendantes de l’autorisation de l’extension.
 
 1. Sur le Dell, configurer une fois le **Partage du bureau** GNOME sur le réseau de confiance. Sur l’Acer, conserver un seul profil Remmina RDP pointant vers l’adresse privée du Dell. Tester sa connexion et vérifier le certificat puis fermer cette vue. Le bureau de l’Acer doit être déverrouillé et partagé avec le Dell par Ordinateurs.
-2. Dans le panneau du Dell, sélectionner **Étendre sur Acer**. Le mode étendu est choisi automatiquement. Si le partage est inactif, la page de configuration s’ouvre. Après activation, sélectionner à nouveau le bouton.
+2. Dans le panneau du Dell, sélectionner **Acer → Étendre l’écran**. Le mode étendu est choisi automatiquement. Si le partage est inactif, la page de configuration s’ouvre. Après activation, sélectionner à nouveau le bouton.
 3. Sans accord préalable, sur l’Acer, dans les deux minutes, ouvrir **Ordinateurs** puis vérifier le nom et l’adresse du Dell. **Autoriser et connecter** ouvre Remmina en plein écran et mémorise l’accord pour ce pair et cette adresse. **Refuser** ne modifie rien. Sans profil, Remmina propose une connexion directe sur le port standard. L’authentification et les certificats restent gérés par Remmina.
-4. Les fois suivantes, cliquer sur **Étendre sur Acer** depuis le Dell. Vérifier que le nouvel écran apparaît dans **Écrans**. Fermer Remmina sur l’Acer pour déconnecter. Pour retirer le droit des prochaines ouvertures, choisir **Écrans → Révoquer l’accès écran** sur l’Acer.
+4. Les fois suivantes, cliquer sur **Acer → Étendre l’écran** depuis le Dell. Vérifier que le nouvel écran apparaît dans **Écrans**. Fermer Remmina sur l’Acer pour déconnecter. Pour retirer le droit des prochaines ouvertures, choisir **Écrans → Révoquer l’accès écran** sur l’Acer.
 
 Le bouton nécessite un profil LAN avec lecture des bureaux. Lorsqu’un écran virtuel est déjà détecté, passer par **Écrans**. Ne pas ouvrir de capture dans l’autre sens simultanément.
 
 ### Contrôler les bureaux de l’Acer
 
-1. Dans le panneau **Ordinateurs**, activer **Mode bureau hybride** une fois.
-2. Les bureaux partagés apparaissent directement sous le nom du poste dès
-   sa réponse. Le point indique le bureau actif. La liste est restaurée
-   automatiquement à chaque ouverture de session.
-3. Sélectionner un autre bureau pour voir la confirmation. Une bascule peut
-   masquer Remmina. Utiliser ↩ pour retrouver le bureau précédent.
+1. Ouvrir **Ordinateurs → Acer**. Le mode hybride est actif par défaut.
+2. Choisir **Bureaux** pour voir la liste actualisée et la mention **actif**. Les applications, le partage des périphériques et les actions d’affichage se trouvent dans le même menu selon les droits du profil.
+3. Sélectionner un autre bureau pour voir la confirmation. Une bascule peut masquer Remmina. Si la flèche ↩ apparaît, utiliser **Acer → Bureaux → Revenir au bureau précédent**.
 
 Ce mode lit les cartes des profils LAN autorisés. Il ne lance pas de capture,
 ne change pas de bureau à la connexion et n’exige pas Waypipe. Les applications
@@ -223,7 +220,7 @@ jour des deux machines pour les invitations et Waypipe.
 
 ## Utiliser Activités et l’écran de l’Acer
 
-Activer **Mode bureau hybride** et **Options → Cartes dans Activités**, puis appuyer sur **Super**. Laisser cette dernière option désactivée pour limiter les interactions avec les extensions qui réorganisent la vue. Les cartes à droite représentent les bureaux distants autorisés avec leur nom et leur nombre de fenêtres. Elles ouvrent une confirmation après relecture. Elles ne transfèrent ni les fenêtres existantes ni des images en direct. Le mode lecture seule laisse les cartes visibles.
+Activer **Options → Cartes dans Activités**, puis appuyer sur **Super**. Laisser cette dernière option désactivée pour limiter les interactions avec les extensions qui réorganisent la vue. Les cartes à droite représentent les bureaux distants autorisés avec leur nom et leur nombre de fenêtres. Elles ouvrent une confirmation après relecture. Elles ne transfèrent ni les fenêtres existantes ni des images en direct. Le mode lecture seule laisse les cartes visibles.
 
 ### Depuis le menu Ordinateurs en haut à droite
 
@@ -248,7 +245,7 @@ Enregistrer la partie, fermer le jeu et quitter Steam avant la mise à jour. Dep
 contrôle du projet est limitée au compagnon et ne sert pas à copier le RPM.
 
 ```sh
-rpmfile=distributed-desktops-0.12.27-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.28-1.um45.x86_64.rpm
 (cd dist && sha256sum -c SHA256SUMS)
 sha256sum "dist/$rpmfile"
 timeout 90s scp -F /dev/null -o ConnectTimeout=8 -o ConnectionAttempts=1 \
@@ -263,7 +260,7 @@ du RPM local non signé. En cas d’écart ou de clé SSH modifiée, arrêter.
 
 ```sh
 cd ~
-rpmfile=distributed-desktops-0.12.27-1.um45.x86_64.rpm
+rpmfile=distributed-desktops-0.12.28-1.um45.x86_64.rpm
 sha256sum "$rpmfile"
 ```
 
@@ -333,7 +330,7 @@ Le son, les manettes, les performances GPU et les sessions de jeu restent à vé
 La recherche `bureaux acer` ouvre le menu de contrôle. Les cartes récemment
 consultées restent recherchables une minute. Leur sélection relit la liste
 et demande confirmation avant tout changement. Après une bascule du menu,
-le panneau affiche ↩ et le nom du poste pour retrouver le retour. Les bureaux
+la flèche ↩ signale le retour disponible sous le poste concerné. Les bureaux
 distants ne diffusent aucune image. Voir [les précautions Remmina](BASCULE.md).
 
 ## Vérifications facultatives dans le terminal du Dell

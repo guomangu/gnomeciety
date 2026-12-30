@@ -1,4 +1,6 @@
-# État de la recette · 0.12.27
+# État de la recette · 0.12.28
+
+La 0.12.28 regroupe les commandes sous un seul menu par ordinateur. Les bureaux LAN autorisés sont lus automatiquement. Vérifier sur les deux postes **Acer → Bureaux**, le retour après confirmation et l’absence de doublons après reconnexion.
 
 La 0.12.27 retire le menu de réception vide. Un poste déjà associé avec accès complet peut demander la réception depuis son menu de partage. Pont GJS testé sur bus privé, moteurs Lan Mouse réels avec périphériques simulés et transport SSH simulé. Le dialogue des portails et le franchissement physique restent à vérifier.
 

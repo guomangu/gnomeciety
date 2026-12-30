@@ -35,6 +35,7 @@ export class DisplayLink {
         this.shell = shell;
         this.Action = Action;
         this.targets = [];
+        this.hostActions = new Map();
         this.quick = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.quick);
         this.access = new PopupMenu.PopupMenuSection();
@@ -50,6 +51,7 @@ export class DisplayLink {
     }
 
     sync(hosts) {
+        this.hostActions.clear();
         this.targets = hosts.filter(([, , , rights]) =>
             rights.includes('route:lan') && rights.includes('workspaces.list'));
         this.permissions();
@@ -62,7 +64,6 @@ export class DisplayLink {
 
     draw() {
         this.quick.removeAll();
-        const {screens} = this.shell;
         if (this.pending) {
             const request = this.pending;
             const name = request.peer + ' · ' + request.ip;
@@ -83,14 +84,23 @@ export class DisplayLink {
             }));
             this.quick.addMenuItem(new this.Action(_('Refuser'), () => this.clear()));
         }
-        if (screens.virtual)
+        for (const row of this.hostActions.values())
+            this.updateAction(row);
+    }
+
+    updateAction(row) {
+        row.visible = !this.shell.screens.virtual;
+        row.label.text = this.busy ? _('Connexion…') : _('Étendre l’écran');
+    }
+
+    addHost(menu, id) {
+        if (!this.targets.some(target => target[0] === id))
             return;
-        for (const [id, name] of this.targets) {
-            const text = this.busy ? _('Connexion…') : _('Étendre sur') + ' ' + name.slice(0, 36);
-            const row = new this.Action(text, () => this.connect(id));
-            row.add_style_class_name('dd-extend');
-            this.quick.addMenuItem(row);
-        }
+        const row = new this.Action(_('Étendre l’écran'), () => this.connect(id));
+        row.add_style_class_name('dd-extend');
+        this.hostActions.set(id, row);
+        menu.addMenuItem(row);
+        this.updateAction(row);
     }
 
     async connect(id) {
@@ -271,6 +281,7 @@ export class DisplayLink {
     }
 
     destroy() {
+        this.hostActions.clear();
         this.stopHandoff();
         this.stopConfirm();
         this.shell.settings.disconnect(this.watch);

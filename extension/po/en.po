@@ -588,9 +588,6 @@ msgstr "Invitation received"
 msgid "Refuser"
 msgstr "Decline"
 
-msgid "Vérifier le retour au bureau précédent"
-msgstr "Review return to previous workspace"
-
 msgid "Authentification SSH refusée. Vérifiez le compte et la clé autorisée sur l’autre poste."
 msgstr "SSH authentication denied. Check the account and authorized key on the other computer."
 
@@ -618,17 +615,11 @@ msgstr "Control ready for an SSH test"
 msgid "Activez Ordinateurs sur le poste distant."
 msgstr "Enable Computers on the remote computer."
 
-msgid "Aucun poste local autorisé à partager ses bureaux"
-msgstr "No authorized LAN computer shares its workspaces"
-
 msgid "Autorisez le partage des bureaux sur le poste distant."
 msgstr "Allow workspace sharing on the remote computer."
 
 msgid "Clé SSH refusée. Vérifiez les accès entrants."
 msgstr "SSH key refused. Check incoming permissions."
-
-msgid "Configurer un ordinateur"
-msgstr "Configure a computer"
 
 msgid "Connexion indisponible"
 msgstr "Connection unavailable"
@@ -641,9 +632,6 @@ msgstr "Unlock the remote computer."
 
 msgid "Identité du serveur modifiée. Connexion bloquée."
 msgstr "Server identity changed. Connection blocked."
-
-msgid "Mode bureau hybride"
-msgstr "Hybrid desktop mode"
 
 msgid "Ouvrez la session GNOME distante."
 msgstr "Sign in to GNOME on the remote computer."
@@ -659,9 +647,6 @@ msgstr "SSH server unavailable"
 
 msgid "Vérifiez le câble et l’interface locale."
 msgstr "Check the cable and local interface."
-
-msgid "bureaux"
-msgstr "workspaces"
 
 msgid "Envoyez une invitation avec Waypipe puis acceptez-la sur le poste distant dans « Invitations et accès entrants ». Waypipe donne un accès shell complet."
 msgstr "Send an invitation with Waypipe, then accept it on the remote computer under “Invitations and incoming access”. Waypipe grants full shell access."
@@ -858,8 +843,8 @@ msgstr "Access unavailable. Check workspace sharing."
 msgid "Impossible de mémoriser cet accord."
 msgstr "Could not remember this authorization."
 
-msgid "Étendre sur"
-msgstr "Extend to"
+msgid "Étendre l’écran"
+msgstr "Extend display"
 
 msgid "Activez le partage du bureau sur ce poste, puis relancez l’extension d’écran."
 msgstr "Enable desktop sharing on this computer, then try extending the display again."

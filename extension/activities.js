@@ -14,11 +14,9 @@ export class Activities {
         this.scroll.set_child(this.list);
         Main.layoutManager.overviewGroup.add_child(this.scroll);
         this.show = Main.overview.connect('showing', () => {
-            if (shell.mode.state) {
-                this.draw();
-                shell.refresh(true);
-                shell.pollImports();
-            }
+            this.draw();
+            shell.refresh(true);
+            shell.pollImports();
         });
         this.resize = Main.layoutManager.connect('monitors-changed', () => this.draw());
         this.hide = Main.overview.connect('hidden', () => {
@@ -31,7 +29,7 @@ export class Activities {
                 this.idle = 0;
                 const pending = this.pending;
                 this.pending = null;
-                if (pending && shell.mode.state &&
+                if (pending &&
                     shell.auto.entries.get(pending[0])?.data?.session === pending[1]) {
                     shell.reveal = pending;
                     shell.button.menu.open();
@@ -43,10 +41,10 @@ export class Activities {
 
     draw() {
         const monitor = Main.layoutManager.primaryMonitor;
-        const {mode, auto} = this.shell;
+        const {auto} = this.shell;
         this.list.destroy_all_children();
         this.scroll.hide();
-        if (!monitor || !mode.state || !Main.overview.visible)
+        if (!monitor || !Main.overview.visible)
             return;
         let rows = 0;
         for (const entry of auto.entries.values()) {

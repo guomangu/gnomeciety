@@ -249,8 +249,7 @@ export default class Computers extends Extension {
         this.inputShare = new InputShare(menu, panel, win => this.matchesGame(win));
         this.bridge.onInput = (peer, pin) => this.inputShare.receive(peer, pin);
         this.initImports(menu);
-        this.shortcuts = new PopupMenu.PopupMenuSection();
-        menu.addMenuItem(this.shortcuts);
+        this.hostRows = new Map();
         this.list = new PopupMenu.PopupMenuSection();
         menu.addMenuItem(this.list);
         this.overviewToggle = new PopupMenu.PopupSwitchMenuItem(_('Cartes dans Activités'),
@@ -337,7 +336,7 @@ export default class Computers extends Extension {
                 this.cancel.cancel();
                 this.cancel = new Gio.Cancellable();
                 this.returns.clear();
-                this.updateShortcuts();
+                this.updateReturns();
                 this.hybrid.links.clear();
                 this.link.sync([]);
                 this.list.removeAll();
@@ -360,8 +359,8 @@ export default class Computers extends Extension {
                     values = connection.call_finish(result).deepUnpack();
                 } catch (error) {
                     const code = Gio.DBusError.get_remote_error(error)?.split('.').pop() ?? 'UNKNOWN_OUTCOME';
-                    if (method !== 'ListWorkspaces' || !this.mode.state)
-                        this.status.text = method === 'ListWorkspaces' ? this.accessMessage(code) : describeError(new Error(code), _);
+                    if (method !== 'ListWorkspaces')
+                        this.status.text = describeError(new Error(code), _);
                     onError?.(code);
                     return;
                 }
@@ -370,7 +369,7 @@ export default class Computers extends Extension {
     }
 
     reconnectService() {
-        if (!this.mode.state || this.serviceTimer || this.serviceAttempt >= 6)
+        if (this.serviceTimer || this.serviceAttempt >= 6)
             return;
         const seconds = Math.min(30, 2 ** this.serviceAttempt++);
         this.serviceTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, seconds, () => {
@@ -381,7 +380,7 @@ export default class Computers extends Extension {
     }
 
     syncOverview() {
-        if (this.mode.state && this.overviewToggle.state) {
+        if (this.overviewToggle.state) {
             this.activities ??= new Activities(this, clean);
         } else {
             this.activities?.destroy();
@@ -398,8 +397,6 @@ export default class Computers extends Extension {
                 callback();
                 return GLib.SOURCE_REMOVE;
             }), timer => GLib.Source.remove(timer));
-        this.mode = new PopupMenu.PopupSwitchMenuItem(_('Mode bureau hybride'),
-            this.settings.get_boolean('hybrid-mode'));
         const controls = new PopupMenu.PopupMenuSection();
         this.screens = new Screens(controls, ScrollSection, NavigationItem, this.settings,
             () => this.gameWindows());
@@ -407,27 +404,9 @@ export default class Computers extends Extension {
         this.bridge.onDisplay = (peer, ip) => this.link.receive(peer, ip);
         this.screens.onChange = () => this.link.draw();
         menu.addMenuItem(controls);
-        menu.addMenuItem(this.mode);
-        this.imported = new ScrollSection(0.22);
-        this.screens.item.menu.connect('open-state-changed', (_menu, open) => {
-            if (this.imported)
-                this.imported.actor.visible = !open;
-        });
-        menu.addMenuItem(this.imported);
-        this.mode.connect('toggled', (_row, enabled) => {
-            this.settings.set_boolean('hybrid-mode', enabled);
-            this.syncOverview();
-            if (enabled) {
-                this.refresh(true);
-                this.pollImports();
-            } else {
-                this.stopImports();
-                this.status.text = _('Ordinateurs');
-            }
-        });
         this.network = Gio.NetworkMonitor.get_default();
         this.networkSignal = this.network.connect('network-changed', () => {
-            if (!this.mode.state || this.networkTimer)
+            if (this.networkTimer)
                 return;
             this.networkTimer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
                 this.networkTimer = 0;
@@ -444,7 +423,7 @@ export default class Computers extends Extension {
     }
 
     pollImports() {
-        if (this.poll || !this.mode.state || !(this.button.menu.isOpen || Main.overview?.visible))
+        if (this.poll || !(this.button.menu.isOpen || Main.overview?.visible))
             return;
         this.poll = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => {
             for (const entry of this.auto.entries.values()) {
@@ -462,7 +441,7 @@ export default class Computers extends Extension {
             GLib.Source.remove(this.serviceTimer);
         this.serviceTimer = 0;
         this.auto?.stop();
-        this.imported?.removeAll();
+        this.hostRows.clear();
         if (this.networkTimer)
             GLib.Source.remove(this.networkTimer);
         this.networkTimer = 0;
@@ -470,44 +449,19 @@ export default class Computers extends Extension {
 
     drawImports() {
         this.activities?.draw();
-        this.imported.removeAll();
-        if (!this.mode.state)
-            return;
-        if (!this.auto.entries.size) {
-            label(this.imported, _('Aucun poste local autorisé à partager ses bureaux'));
-            this.imported.addAction(_('Configurer un ordinateur'), () => this.openPreferences());
-            return;
-        }
-        for (const entry of this.auto.entries.values()) {
-            const name = clean(entry.name);
-            if (!entry.data) {
-                const message = entry.loading ? _('Connexion…') : this.accessMessage(entry.error);
-                label(this.imported, name + ' · ' + message);
-                if (entry.error && !entry.timer)
-                    this.imported.addAction(_('Gérer les ordinateurs'), () => this.openPreferences());
-                if (entry.timer)
-                    label(this.imported, _('Reconnexion automatique…'));
-                continue;
-            }
-            const {session, cards} = entry.data;
-            const heading = label(this.imported, name + ' · ' + cards.length + ' ' + _('bureaux') +
-                (entry.activate ? '' : ' · ' + _('Lecture seule')));
-            heading.add_style_class_name('dd-connected');
-            for (const [key, text, active, count] of cards) {
-                const title = clean(text) + ' · ' + count + ' ' + _('fenêtre(s)');
-                if (active || !entry.activate) {
-                    const row = label(this.imported, active ? '● ' + title + ' · ' + _('actif') : title);
-                    if (active)
-                        row.add_style_class_name('dd-current');
-                    continue;
-                }
-                this.imported.addMenuItem(new NavigationItem(title, () => {
-                    if (this.auto.entries.get(entry.id) !== entry || entry.data?.session !== session)
-                        return;
-                    this.reveal = [entry.id, session, key];
-                    this.refresh();
-                }));
-            }
+        this.updateHostRows();
+    }
+
+    updateHostRows() {
+        for (const [id, {sub, title, state}] of this.hostRows) {
+            const entry = this.auto.entries.get(id);
+            const online = entry ? Boolean(entry.data) : state === 'online';
+            const status = online ? _('En ligne') : entry?.loading ? _('Connexion…') :
+                entry?.timer ? _('Reconnexion automatique…') : '';
+            const previous = this.returns.get(id);
+            const back = previous && !previous.pending ? ' ↩' : '';
+            sub.label.text = title + (status ? ' · ' + status : '') + back;
+            sub.icon.icon_name = online ? 'network-transmit-receive-symbolic' : 'computer-symbolic';
         }
     }
 
@@ -526,23 +480,10 @@ export default class Computers extends Extension {
         })[code] ?? (code ? describeError(new Error(code), _) : _('Connexion indisponible'));
     }
 
-    updateShortcuts() {
-        this.shortcuts.removeAll();
-        const names = [];
-        for (const [host, previous] of this.returns) {
-            if (previous.pending)
-                continue;
-            names.push(clean(host).slice(0, 16));
-            this.shortcuts.addMenuItem(new NavigationItem(
-                clean(host) + ' · ' + _('Vérifier le retour au bureau précédent'), () => {
-                    if (this.returns.get(host) === previous) {
-                        this.reveal = [host, previous.session, previous.source, previous];
-                        this.refresh();
-                    }
-                }));
-        }
-        this.returnLabel.text = names.length ? '↩ ' + names.join(', ').slice(0, 24) : '';
-        this.returnLabel.visible = names.length > 0;
+    updateReturns() {
+        this.returnLabel.text = '↩';
+        this.returnLabel.visible = [...this.returns.values()].some(previous => !previous.pending);
+        this.updateHostRows();
     }
 
     resetOperations() {
@@ -599,7 +540,7 @@ export default class Computers extends Extension {
                 }
                 if (this.returns.get(host) === op.pendingReturn)
                     this.returns.delete(host);
-                this.updateShortcuts();
+                this.updateReturns();
                 const message = !ok ? result : verified
                     ? _('Bureau actif confirmé') : _('Activation non confirmée');
                 this.status.text = message;
@@ -904,10 +845,9 @@ export default class Computers extends Extension {
         this.call('GetSnapshot', '(t)', [0], (_revision, hosts) => {
             if (generation !== this.generation)
                 return;
-            if (this.mode.state) {
-                this.auto.sync(hosts, force);
-                this.pollImports();
-            }
+            this.hostRows.clear();
+            this.auto.sync(hosts, force);
+            this.pollImports();
             const rules = [...new Set(hosts.flatMap(row => row[3])
                 .filter(right => right.startsWith('game.class:') || right.startsWith('game.title:')))];
             if (rules.length !== this.gameRights.length || rules.some(rule => !this.gameRights.includes(rule))) {
@@ -925,7 +865,7 @@ export default class Computers extends Extension {
                     rights.includes('workspaces.list') && rights.includes('workspace.activate')))
                     this.returns.delete(host);
             }
-            this.updateShortcuts();
+            this.updateReturns();
             this.list.removeAll();
             const reveal = this.reveal;
             this.reveal = null;
@@ -935,15 +875,15 @@ export default class Computers extends Extension {
             for (const [id, name, state, permissions] of hosts) {
                 const route = permissions.find(p => p.startsWith('route:'))?.slice(6) ?? '?';
                 const title = clean(name) + ' · ' + (route === 'lan' ? _('Réseau local') : clean(route));
-                const connected = this.mode.state ? Boolean(this.auto.entries.get(id)?.data) : state === 'online';
-                const sub = new PopupMenu.PopupSubMenuMenuItem(connected ? title + ' · ' + _('En ligne') : title, true);
-                sub.icon.icon_name = connected ? 'network-transmit-receive-symbolic' : 'computer-symbolic';
+                const sub = new PopupMenu.PopupSubMenuMenuItem(title, true);
+                this.hostRows.set(id, {sub, title, state});
                 sub.label.add_style_class_name('dd-machine');
                 this.list.addMenuItem(sub);
                 const menu = sub.menu;
                 if (route === 'lan')
                     this.inputShare.addHost(menu, id);
-                const results = new ScrollSection(this.mode.state ? 0.30 : 0.46);
+                this.link.addHost(menu, id);
+                const results = new ScrollSection(0.46);
                 // PopupSubMenu estimates overflow before ListApps returns. Keep
                 // the outer controls reachable if several sections are expanded.
                 menu.connect('open-state-changed', (_menu, open) => {
@@ -1105,7 +1045,7 @@ export default class Computers extends Extension {
                             if (!canReturn && !previous?.pending)
                                 this.returns.delete(id);
 
-                            this.updateShortcuts();
+                            this.updateReturns();
                             const choose = (title, key, text, returning) => {
                                 const item = new NavigationItem(title, () => {
                                     if (!ready())
@@ -1142,7 +1082,7 @@ export default class Computers extends Extension {
                                                     (returning && this.returns.get(id) !== previous))
                                                     return stale();
                                                 this.returns.delete(id);
-                                                this.updateShortcuts();
+                                                this.updateReturns();
                                                 this.run('ActivateWorkspace', '(sssts)',
                                                     [id, session, key, revision], render, returning ? null : source);
                                             }, stale);
@@ -1224,6 +1164,7 @@ export default class Computers extends Extension {
                     });
                 }
             }
+            this.updateHostRows();
         }, () => {
             if (generation !== this.generation)
                 return;
@@ -1264,7 +1205,7 @@ export default class Computers extends Extension {
         if (this.networkSignal)
             this.network.disconnect(this.networkSignal);
         this.networkSignal = 0;
-        this.network = this.mode = this.imported = this.auto = null;
+        this.network = this.auto = null;
         this.reveal = null;
         this.cancel?.cancel();
         this.returns.clear();
@@ -1279,7 +1220,8 @@ export default class Computers extends Extension {
         this.bridge?.destroy();
         this.button?.destroy();
         this.bridge = this.button = this.settings = this.list = this.status = null;
-        this.shortcuts = this.returnLabel = null;
+        this.hostRows.clear();
+        this.returnLabel = null;
         this.operations = this.views = this.cancel = null;
     }
 }

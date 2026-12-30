@@ -94,8 +94,8 @@ les accès entrants pour voir la demande et la refuser ou l’examiner.
 
 `hybrid.js` associe en mémoire les objets fenêtre choisis par l’utilisateur.
 Le menu vérifie leur présence et celle du bureau avant déplacement. La
-recherche de bureau déclenche une relecture et une confirmation. Le
-raccourci ↩ du panneau propose un retour sans automatiser la bascule.
+recherche de bureau déclenche une relecture et une confirmation. La
+flèche ↩ indique qu’un retour est disponible dans **Bureaux** sous le poste concerné.
 Voir le [parcours GNOME](../docs/ASSISTANT.md).
 
 Pour une invitation, seule l’IPv4 privée de l’interface du profil est
@@ -130,7 +130,7 @@ Le redimensionnement de ScrollSection suit `notify::mapped` de Clutter. Le signa
 
 Le panneau s’appuie sur `screens.js` pour les actions Écrans, sur `topology.js` pour décoder la disposition commune aux deux interfaces et sur `placement.js` pour calculer les quatre côtés. La vérification puis la demande persistante utilisent le même numéro de configuration. En cas d’ambiguïté, utiliser le panneau natif. Voir le [contrat DisplayConfig de Mutter](https://github.com/GNOME/mutter/blob/main/data/dbus-interfaces/org.gnome.Mutter.DisplayConfig.xml) consulté le 28 décembre 2026 et les tests sur variants.
 
-`displayLink.js` gère le bouton principal, le premier accord de deux minutes et sa révocation dans Écrans. Le pont vérifie le partage et le verrouillage. Les cartes de la vue Activités sont créées seulement si les deux options sont actives. Vérifier le nettoyage en désactivant les cartes tout en gardant le menu hybride actif.
+`displayLink.js` place **Étendre l’écran** dans chaque menu de poste admissible et gère le premier accord de deux minutes et sa révocation dans Écrans. Le pont vérifie le partage et le verrouillage. Les cartes de la vue Activités sont créées seulement si les deux options sont actives. Vérifier le nettoyage en désactivant les cartes tout en gardant le menu hybride actif.
 
 `performance.js` ajoute la cadence et le commutateur vidéo au sous-menu Options. La mesure de deux secondes est asynchrone et annulée avec le Shell. Le menu Écrans suit les modifications de l’autorisation locale, y compris celles de la CLI.
 

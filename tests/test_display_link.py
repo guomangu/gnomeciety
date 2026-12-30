@@ -67,13 +67,23 @@ class Menu {
     removeAll(){this.items=[]}
 }
 const PopupMenu={PopupMenuSection:Menu};
-class Action {constructor(label, fn){this.fn=fn} add_style_class_name(){}}
+class Action {constructor(label, fn){this.fn=fn;this.label={text:label}} add_style_class_name(){}}
 let keys=[], calls=0;
 const shell = {screens:{item:{menu:new Menu()}},bridge:{_check(){}},
     settings:{connect(){},disconnect(){},get_strv:()=>keys,set_strv:(_,v)=>{keys=v;return true}}};
 const link = new DisplayLink(shell,new Menu(), Action);
 link.launch = ()=>calls++;
 function check(ok){if(!ok)throw Error('consent')}
+const hostMenu = new Menu();
+link.sync([['acer','Acer','online',['route:lan','workspaces.list']]]);
+link.addHost(hostMenu,'acer');
+link.addHost(hostMenu,'other');
+check(!link.quick.items.length && hostMenu.items.length === 1 && hostMenu.items[0].visible);
+shell.screens.virtual = true;
+link.draw();
+check(!hostMenu.items[0].visible);
+shell.screens.virtual = false;
+link.sync([]);
 check(link.receive('dell','10.0.0.1')==='WAITING' && !calls);
 check(link.receive('other','10.0.0.2')==='BUSY');
 link.quick.items[1].fn();
