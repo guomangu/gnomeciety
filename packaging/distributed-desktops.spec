@@ -1,5 +1,5 @@
 Name: distributed-desktops
-Version: 0.12.24
+Version: 0.12.25
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
@@ -18,6 +18,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.25-1
+- Remember trusted input profiles and retry delayed startup connections.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.24-1
 - Ship one RPM and replace the former companion package on upgrade.
 

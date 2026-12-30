@@ -1280,3 +1280,63 @@ msgstr "GNOME permission"
 
 msgid "Partage prêt"
 msgstr "Ready to share"
+
+msgid "Clavier et souris au démarrage"
+msgstr "Keyboard and mouse at startup"
+
+msgid "Enregistrement impossible"
+msgstr "Could not save"
+
+msgid "Démarrage automatique activé"
+msgstr "Automatic startup enabled"
+
+msgid "Démarrage automatique désactivé"
+msgstr "Automatic startup disabled"
+
+msgid "Réception"
+msgstr "Receive"
+
+msgid "Au démarrage"
+msgstr "At startup"
+
+msgid "Désactiver le démarrage automatique"
+msgstr "Disable automatic startup"
+
+msgid "Enregistrer le partage en cours"
+msgstr "Save current session"
+
+msgid "Configuration enregistrée"
+msgstr "Configuration saved"
+
+msgid "Vérifier la clé SSH pour enregistrer"
+msgstr "Check the SSH key before saving"
+
+msgid "Établir un partage pour l’enregistrer"
+msgstr "Connect before saving"
+
+msgid "Relancer maintenant"
+msgstr "Start now"
+
+msgid "Ce poste pourra contrôler toute votre session"
+msgstr "This computer will be able to control your entire session"
+
+msgid "Autoriser ce poste à chaque démarrage"
+msgstr "Allow this computer at every startup"
+
+msgid "Utiliser à chaque démarrage"
+msgstr "Use at every startup"
+
+msgid "Oublier cette configuration"
+msgstr "Forget configuration"
+
+msgid "Cache du portail non effacé"
+msgstr "Portal cache not cleared"
+
+msgid "Identité du poste modifiée"
+msgstr "Computer identity changed"
+
+msgid "En attente du poste"
+msgstr "Waiting for the computer"
+
+msgid "Nouvel essai réseau"
+msgstr "Retrying connection"

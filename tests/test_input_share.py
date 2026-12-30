@@ -44,8 +44,9 @@ class InputTests(unittest.TestCase):
             os.environ.update(DD_PEER_ID='alice', SSH_CONNECTION='192.168.1.3 111 192.168.1.4 22')
             self.assertEqual(share.peer(), 1)
             os.environ['SSH_CONNECTION'] = '192.168.1.2 111 192.168.1.4 22'
-            with self.assertRaises(FileNotFoundError):
-                share.peer()
+            with patch.object(os, 'write') as write:
+                self.assertEqual(share.peer(), 1)
+                write.assert_called_once_with(1, b'WAIT\n')
 
     def test_invitation_expires(self):
         with patch.object(share, 'incoming', return_value=[('alice', '192.168.1.2')]), \
@@ -104,3 +105,43 @@ class InputTests(unittest.TestCase):
         with patch.object(engine.time, 'monotonic', side_effect=[0, 4.1]), \
                 patch.object(os, 'set_blocking'), self.assertRaises(TimeoutError):
             session.run()
+
+    def test_cache_is_per_profile(self):
+        from dd import input_profiles as profiles
+        os.environ['XDG_CACHE_HOME'] = str(self.tmp)
+        name = 'f' * 64
+        cache = profiles.cache(name)
+        self.assertEqual(cache.stat().st_mode & 0o777, 0o700)
+        token = cache / 'lan-mouse' / 'remote-desktop.token'
+        token.parent.mkdir()
+        token.write_text('test')
+        profiles.forget('e' * 64)
+        self.assertTrue(token.exists())
+        profiles.forget(name)
+        self.assertFalse(token.exists())
+        with self.assertRaises(ValueError):
+            profiles.cache('../outside')
+
+    def test_host_binding_tracks_keys_and_direction(self):
+        from dd import input_profiles as profiles
+        config = dict(hosts={'target': dict(address='192.168.2.1', interface='eth0',
+            user='demo', permissions=['catalog.list'], control_key='/key')})
+        with patch.object(profiles, 'host_keys', return_value=['test']) as keys:
+            original = profiles.binding(config, 'target', 'right', None)
+            self.assertNotEqual(original, profiles.binding(config, 'target', 'left', None))
+            keys.return_value = ['changed']
+            self.assertNotEqual(original, profiles.binding(config, 'target', 'right', None))
+
+    def test_only_preportal_retry_is_allowed(self):
+        from contextlib import nullcontext
+        with patch.object(share, 'link', side_effect=[ValueError('NOT_READY'),
+                nullcontext('connected')]) as attempts, patch.object(share.select, 'select',
+                return_value=([], [], [])), patch('builtins.print'):
+            with self.assertRaises(TimeoutError), share.connect('target', 'right', lambda: True, True):
+                raise TimeoutError
+            self.assertEqual(attempts.call_count, 2)
+        for reason in ('DENIED', 'REVOKED', 'REFUSED'):
+            with patch.object(share, 'link', side_effect=ValueError(reason)) as attempts:
+                with self.assertRaises(ValueError), share.connect('target', 'right', lambda: True, True):
+                    self.fail()
+                self.assertEqual(attempts.call_count, 1)

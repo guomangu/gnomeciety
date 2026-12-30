@@ -60,7 +60,7 @@ def extension(root):
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
     require(not (folder / "gameFullscreen.js").exists(), "Ancien découpage du jeu encore présent.")
-    for name in ("game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py"):
+    for name in ("game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_profiles.py"):
         helper = root / "usr/libexec" / NAME / "dd" / name
         require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
                 f"Module du compagnon absent ou invalide ({name}).")

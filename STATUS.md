@@ -1,4 +1,6 @@
-# État de la recette · 0.12.24
+# État de la recette · 0.12.25
+
+La 0.12.25 ajoute des profils de clavier et souris dans Options. Test de démarrage sur GNOME 51 isolé avec compagnon factice et aperçu initial, puis démarrage décalé des deux compagnons avec moteurs réels et saisie simulée. Aucun test d’autorisation réelle sur l’Acer. Voir [les limites de la reprise](docs/PARTAGE_ENTREES.md#enregistrer-et-démarrer-automatiquement).
 
 La 0.12.24 unifie la distribution DNF. Installation neuve, mise à jour du RPM complet et remplacement du compagnon 0.12.23 testés sous DNF5 dans trois racines temporaires avec une copie de la base RPM, sans dépôts, scripts ni déclencheurs système. Chaque cas laisse un seul paquet avec extension et service. Aucun changement de la session réelle.
 

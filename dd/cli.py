@@ -31,7 +31,10 @@ def parser():
         return p
 
     command("input-peers")
-    command("input-share", "host", "side")
+    group = command("input-share", "host", "side").add_mutually_exclusive_group()
+    group.add_argument("--resume")
+    group.add_argument("--preset")
+    command("input-forget", "profile")
     command("identity").description = "Identité locale à communiquer uniquement au poste de confiance"
     command("extend-display", "host").add_argument("--sync-rdp", action="store_true")
     command("rdp-sync", "host").add_argument("action", choices=("allow", "deny"))
@@ -252,15 +255,18 @@ def main():
     a = parser().parse_args()
     from gi.repository import GLib
     try:
-        if a.cmd in ("input-peers", "input-share"):
+        if a.cmd in ("input-peers", "input-share", "input-forget"):
             from . import input_share
             try:
+                if a.cmd == "input-forget":
+                    input_share.input_profiles.forget(a.profile)
+                    return 0
                 if a.cmd == "input-peers":
                     for peer, _ in input_share.incoming():
                         print(peer)
                     return 0
-                return input_share.run(a.host, a.side)
-            except (OSError, ValueError, TimeoutError):
+                return input_share.run(a.host, a.side, a.resume, a.preset)
+            except (OSError, ValueError, subprocess.TimeoutExpired):
                 return 1
         if a.cmd == "daemon":
             from .service import run as serve

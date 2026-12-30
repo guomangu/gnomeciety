@@ -17,16 +17,19 @@ def endpoint(role):
     if role == 'peer':
         os.environ.update(DD_PEER_ID='sender', SSH_CONNECTION='192.168.99.1 1024 192.168.99.2 22')
         return share.backend.peer()
+    resume = sys.argv[3] if len(sys.argv) > 3 else None
     engine = share.engine
-    share.engine = lambda binary, side: engine(binary, side, simulate=True)
+    share.engine = lambda binary, side, profile=None: engine(binary, side, simulate=True)
     if role == 'receive':
         _, key = pair_keys.ensure('sender', 'control')
         pair_keys.authorize('sender', '192.168.99.1', key)
         core.save_config(dict(schema=1, hosts={}, peer_permissions={'sender': ['catalog.list']}))
-        return share.run('sender', 'receive')
+        return share.run('sender', 'receive', resume)
     core.save_config(dict(schema=1, hosts={'target': dict(
         name='Target', user='target', address='192.168.99.2', interface='enp1s0',
         control_key='/unused', permissions=['catalog.list'])}))
+    _, key = pair_keys.ensure('target', 'control')
+    (Path.home() / '.ssh/known_hosts').write_text('192.168.99.2 ' + key + '\n')
     share.backend._ssh = lambda host, operation: []
     original = share.child
 
@@ -37,7 +40,7 @@ def endpoint(role):
         return original(cmd, **kwargs)
 
     share.child = local
-    return share.run('target', 'left')
+    return share.run('target', 'left', resume)
 
 
 def environment(tmp, role):
@@ -50,6 +53,10 @@ def expect(proc, expected):
     if not select.select([proc.stdout], [], [], 7)[0]:
         raise TimeoutError(expected)
     line = proc.stdout.readline().strip().decode()
+    if line.startswith('PROFILE '):
+        assert len(line) == 72
+        proc.profile = line[8:]
+        return expect(proc, expected)
     print(expected, line, flush=True)
     assert line == expected
 
@@ -61,8 +68,8 @@ def lab(binary):
         for role in ['receive', 'send']:
             (tmp / role).mkdir(mode=0o700)
 
-        def start(role):
-            return share.child([sys.executable, __file__, '--lab', role], env=environment(tmp, role),
+        def start(role, *args):
+            return share.child([sys.executable, __file__, '--lab', role, *args], env=environment(tmp, role),
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         with start('receive') as receiver:
             expect(receiver, 'WAITING')
@@ -77,6 +84,26 @@ def lab(binary):
                 assert sender.wait(2) == 0
                 receiver.wait(3)
                 print('Both stopped')
+        outgoing, incoming = sender.profile, receiver.profile
+        with start('send', outgoing) as sender:
+            expect(sender, 'RETRY')
+            with start('receive', incoming) as receiver:
+                expect(receiver, 'STANDBY')
+                for proc in (sender, receiver):
+                    expect(proc, 'PORTAL')
+                    expect(proc, 'ARMED')
+                expect(receiver, 'ENTERED')
+                receiver.stdin.close()
+                assert receiver.wait(2) == 0
+                sender.wait(3)
+        with start('send', '0' * 64) as stale:
+            expect(stale, 'STALE')
+            assert stale.wait(2) == 1
+        with start('send', outgoing) as sender:
+            expect(sender, 'RETRY')
+            sender.stdin.close()
+            assert sender.wait(2) == 0
+        print('Delayed peer, stale profile and cancelled retry verified')
 
 
 if __name__ == '__main__':

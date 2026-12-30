@@ -1,5 +1,7 @@
 # Périmètre de confiance
 
+La reprise facultative du clavier et de la souris exige un accord explicite par poste dans Options après un partage établi. Une réception automatique attend le pair sélectionné au-delà des 90 secondes du mode ponctuel. Elle autorise le contrôle de toute la session. Contrôler la clé et désactiver cette option avant toute réattribution de poste. Le jeton RemoteDesktop éventuel est conservé dans le cache privé du profil. Ne pas exporter ce cache. Les confirmations GNOME restent applicables.
+
 Le [partage clavier et souris](docs/PARTAGE_ENTREES.md) accorde le contrôle complet de la session graphique. Il exige un choix local sur chaque poste. Une invitation de 90 secondes ne peut être utilisée qu’une fois. Les processus du même compte font partie du périmètre de confiance. Le moteur utilise un bus de session et une boucle réseau privée, sans accès au réseau physique. Ni la vidéo ni le presse-papiers ne sont demandés.
 
 Le partage de fenêtre utilise un ticket de lancement à usage unique et requiert une sélection explicite sur le poste source. Le demandeur ne peut fournir ni identifiant PipeWire ni titre de fenêtre à capturer. Le portail peut proposer d’autres fenêtres que l’application demandée. Vérifier le choix avant de partager. Le flux ne comporte ni entrée distante ni son. En cas de doute, l’arrêter dans GNOME sur le poste source. Le profil RDP est une fonction distincte et peut donner le contrôle de la session.

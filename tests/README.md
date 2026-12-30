@@ -1,5 +1,7 @@
 # Validation hors ligne
 
+Après `make build`, exécuter `bash tests/input_startup.sh` avec GNOME 51 pour tester le démarrage du ZIP avec des réglages temporaires et un compagnon factice. Le laboratoire input_session_lab.py vérifie aussi le démarrage décalé, le refus d’un profil périmé et l’annulation pendant l’attente.
+
 Avec le binaire officiel 0.12.0 et Bubblewrap, lancer `python3 tests/input_lab.py /chemin/lan-mouse` puis `python3 tests/input_session_lab.py /chemin/lan-mouse`. Le premier laisse le canal muet, le second simule le transport SSH et utilise des profils temporaires. Les deux utilisent les périphériques synthétiques du moteur sans bus de session.
 
 `PYTHONPATH=tests python3 -m unittest test_remmina_view test_window_share test_menu test_bridge test_bus` vérifie les commandes Remmina sans connexion, les deux modes de partage, les refus du portail, le filtrage des sources, les tickets à usage unique et les contrôles du menu. Les réponses du portail y sont simulées. Refaire la [recette physique](../docs/ASSISTANT.md#fenêtre-déjà-ouverte-sur-le-poste-distant) avec une fenêtre de test sur une session source déverrouillée.

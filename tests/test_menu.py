@@ -8,6 +8,40 @@ import unittest
 
 
 class MenuTests(unittest.TestCase):
+    def test_saved_profiles_opt_in_and_restore(self):
+        self.run_menu(SCENARIO + """
+const share = shell.inputShare, settings = shell.settings;
+let key = '', rows = [], idle, hidden, calls = [];
+settings.get_string = () => key;
+settings.set_string = (_, value) => {key=value;return true;};
+settings.set_value = (_, value) => {rows=value.deepUnpack();return true;};
+settings.get_value = () => new GLib.Variant('a(sss)', rows);
+const profile = 'f'.repeat(64);
+share.session = {id:'acer', side:'right', ready:true, pin:profile};
+const menu25 = new Menu();
+share.drawProfiles(menu25);
+menu25.find('Enregistrer').action();
+check(rows.length === 1 && !key, 'implicit consent');
+share.session = null;
+share.drawProfiles(menu25);
+menu25.items.find(item => item.menu).menu.find('Utiliser').action();
+check(key === profile, 'startup not saved');
+share.start = (...args) => calls.push(args);
+GLib.timeout_add = (_p,_ms,cb) => {idle=cb;return 44;};
+Main.sessionMode = {currentMode:'user'};
+Main.overview = {visible:true, connect(_event,cb){hidden=cb;return 23;},disconnect(){hidden=null;}};
+share.options(new Menu(), settings, true);
+idle();
+check(!hidden, 'must not wait for overview dismissal');
+check(calls.length === 1 && calls[0].join() === ['acer','right',profile,true].join(), 'wrong startup');
+share.drawProfiles(menu25);
+menu25.items.find(item => item.menu).menu.find('Oublier').action();
+check(!key && rows.length === 0, 'left consent');
+rows = [['bad/host','left',profile], ['acer','invalid',profile]];
+key = profile;
+check(!share.selected(), 'malformed profile');
+""")
+
     def test_input_share_status_and_guard(self):
         self.run_menu(SCENARIO + """
 const share = shell.inputShare;
@@ -654,7 +688,7 @@ SCENARIO = """
 function check(value, msg) { if (!value) throw new Error(msg); }
 const shell = new Computers();
 let enabled = false;
-shell.getSettings = () => ({get_boolean: () => enabled, set_boolean: (_, v) => enabled = v});
+shell.getSettings = () => ({get_string: () => '', get_boolean: () => enabled, set_boolean: (_, v) => enabled = v});
 const rights = ['workspaces.list', 'catalog.list', 'route:lan',
     'game.app:steam_app_49520.desktop', 'game.class:steam_app_49520', 'game.title:Example Game'];
 let session = 'session';

@@ -1,4 +1,4 @@
-"""One-shot input sharing between explicitly consenting GNOME sessions."""
+"""Manual and explicitly scheduled input sharing between explicitly consenting GNOME sessions."""
 import fcntl
 import os
 from pathlib import Path
@@ -9,9 +9,9 @@ import stat
 import subprocess as sp
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, ExitStack
 
-from . import backend, core, pair_keys
+from . import backend, core, pair_keys, input_profiles
 from .input_engine import SIDES
 
 REQUEST = b'{"v":1,"op":"input.session"}\n'
@@ -48,7 +48,11 @@ def peer():
     if len(source) != 4 or dict(incoming()).get(identity) != source[0]:
         return 1
     with socket.socket(socket.AF_UNIX) as channel:
-        channel.connect(endpoint(identity))
+        try:
+            channel.connect(endpoint(identity))
+        except (FileNotFoundError, ConnectionRefusedError):
+            os.write(1, b'WAIT\n')
+            return 1
         os.write(1, ACCEPT)
         channel.settimeout(.5)
         while True:
@@ -66,7 +70,7 @@ def peer():
                     sys.stdout.buffer.flush()
 
 
-def engine(binary, side, simulate=False):
+def engine(binary, side, simulate=False, profile=None):
     cmd = ['/usr/bin/bwrap', '--unshare-net', '--unshare-pid', '--die-with-parent',
            '--new-session', '--ro-bind', '/usr', '/usr', '--symlink', 'usr/lib64', '/lib64',
            '--symlink', 'usr/lib', '/lib', '--proc', '/proc', '--dev', '/dev',
@@ -78,6 +82,9 @@ def engine(binary, side, simulate=False):
     if not simulate:
         cmd += ['--ro-bind', str(runtime() / 'bus'), '/bus',
                 '--setenv', 'DBUS_SESSION_BUS_ADDRESS', 'unix:path=/bus']
+        if side == 'receive' and profile:
+            cmd += ['--bind', str(input_profiles.cache(profile)), '/cache',
+                    '--setenv', 'XDG_CACHE_HOME', '/cache']
     return cmd + ['/usr/bin/python3', '-I', '/adapter.py', side] + (['--simulate'] if simulate else [])
 
 
@@ -107,7 +114,7 @@ def wait_for(fd, limit):
 
 
 @contextmanager
-def link(identity, side, validate=lambda: True):
+def link(identity, side, validate=lambda: True, resume=False):
     if side == 'receive':
         path = endpoint(identity)
         with socket.socket(socket.AF_UNIX) as server:
@@ -116,10 +123,12 @@ def link(identity, side, validate=lambda: True):
             server.bind(path)
             try:
                 server.listen(1)
-                print('WAITING', flush=True)
+                print('STANDBY' if resume else 'WAITING', flush=True)
                 deadline = time.monotonic() + 90
                 while validate():
                     remaining = deadline - time.monotonic()
+                    if resume:
+                        remaining = 2
                     if remaining <= 0:
                         raise TimeoutError
                     try:
@@ -139,7 +148,8 @@ def link(identity, side, validate=lambda: True):
         if not host or host.get('wan_enabled') or not host['permissions']:
             raise ValueError('DENIED')
         cmd = ['ssh', *backend._ssh(host, operation='input.session'), 'distributed-desktops', 'peer', '--stdio']
-        with child(cmd, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.DEVNULL) as ssh:
+        with child(cmd, stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE,
+                   env=dict(os.environ, LC_ALL='C')) as ssh:
             ssh.stdin.write(REQUEST)
             wait_for(ssh.stdout, 12)
             answer = bytearray()
@@ -149,6 +159,14 @@ def link(identity, side, validate=lambda: True):
                 if not data:
                     break
                 answer.extend(data)
+                if answer == b'WAIT\n':
+                    raise ValueError('NOT_READY')
+            if not answer:
+                if select.select([ssh.stderr], [], [], .3)[0]:
+                    error = ssh.stderr.read(8192)
+                    if any(msg in error for msg in (b'Connection refused', b'No route to host',
+                            b'Network is unreachable', b'Connection timed out', b'Cannot assign requested address')):
+                        raise ValueError('NOT_READY')
             if answer != ACCEPT:
                 raise ValueError('REFUSED')
             yield ssh.stdout, ssh.stdin, ssh.terminate
@@ -168,7 +186,36 @@ def worker(cmd, reader, writer, close):
                 pass
 
 
-def run(identity, side):
+@contextmanager
+def connect(identity, side, validate, resume):
+    # Only repeat pre-portal failures. Never replay an accepted interaction.
+    delay = 2
+    with ExitStack() as stack:
+        while validate():
+            try:
+                channel = stack.enter_context(link(identity, side, validate, resume))
+            except (ValueError, TimeoutError) as exc:
+                if not resume or side == 'receive' or (
+                        not isinstance(exc, TimeoutError) and str(exc) not in ('NOT_READY', 'ROUTE_MISMATCH')):
+                    raise
+                print('RETRY', flush=True)
+                if select.select([0], [], [], delay)[0]:
+                    raise InterruptedError
+                delay = min(30, delay * 2)
+                continue
+            yield channel
+            return
+        raise ValueError('REVOKED')
+
+
+def run(identity, side, resume=None, preset=None):
+    try:
+        return _run(identity, side, resume, preset)
+    except InterruptedError:
+        return 0
+
+
+def _run(identity, side, resume, preset):
     if os.getenv('DD_SIMULATE') == '1' or side not in (*SIDES, 'receive'):
         raise ValueError
     with (runtime() / 'dd-input.lock').open('a') as lock:
@@ -184,14 +231,29 @@ def run(identity, side):
         before = core.config()
         pin = pair_keys.control_binding(identity) if side == 'receive' else None
 
+        try:
+            binding = input_profiles.binding(before, identity, side, pin)
+        except (OSError, ValueError, sp.TimeoutExpired):
+            binding = None
+        expected = resume if resume is not None else preset
+        if expected is not None and (not binding or binding != expected):
+            print('STALE', flush=True)
+            return 1
+
         def validate():
             return before == core.config() and (not pin or pin == pair_keys.control_binding(identity))
 
-        with link(identity, side, validate) as (reader, writer, close):
+        with connect(identity, side, validate, resume is not None) as (reader, writer, close):
             if not validate():
                 return 1
+            if binding:
+                if input_profiles.binding(before, identity, side, pin) != binding:
+                    print('STALE', flush=True)
+                    return 1
+                print('PROFILE ' + binding, flush=True)
             print('PORTAL', flush=True)
-            with worker(engine(binary, side), reader, writer, close) as proc:
+            cmd = engine(binary, side, profile=resume) if resume else engine(binary, side)
+            with worker(cmd, reader, writer, close) as proc:
                 pending = b''
                 check = time.monotonic()
                 while True:

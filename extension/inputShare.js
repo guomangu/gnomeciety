@@ -25,6 +25,131 @@ export class InputShare {
         });
     }
 
+    options(options, settings, resume) {
+        this.settings = settings;
+        const item = new PopupMenu.PopupSubMenuMenuItem(_('Clavier et souris au démarrage'), true);
+        item.icon.icon_name = 'input-keyboard-symbolic';
+        options.addMenuItem(item);
+        item.menu.connect('open-state-changed', (_menu, open) => {
+            if (open)
+                this.drawProfiles(item.menu);
+        });
+        const selected = this.selected();
+        if (resume && selected) {
+            this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+                this.startup = 0;
+                if (this.selected()?.[2] !== selected[2] || this.session ||
+                    Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked)
+                    return GLib.SOURCE_REMOVE;
+                // GNOME can start directly in Activities. Leave it visible and
+                // permit this initial overview only, never the lock screen.
+                this.start(...selected, true);
+                return GLib.SOURCE_REMOVE;
+            });
+        }
+    }
+
+    cancelStartup() {
+        if (this.startup)
+            GLib.Source.remove(this.startup);
+        this.startup = 0;
+    }
+
+    profiles() {
+        return this.settings.get_value('input-presets').deepUnpack().filter(([id, side, pin]) =>
+            /^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(id) &&
+            ['left', 'right', 'top', 'bottom', 'receive'].includes(side) &&
+            /^[a-f0-9]{64}$/.test(pin));
+    }
+
+    selected() {
+        const key = this.settings.get_string('input-startup');
+        return key ? this.profiles().find(row => row[2] === key) : null;
+    }
+
+    save(rows) {
+        if (!this.settings.set_value('input-presets', new GLib.Variant('a(sss)', rows))) {
+            Main.notify(_('Clavier et souris'), _('Enregistrement impossible'));
+            return false;
+        }
+        return true;
+    }
+
+    select(pin) {
+        if (pin && !this.profiles().some(row => row[2] === pin))
+            return;
+        if (!this.settings.set_string('input-startup', pin)) {
+            Main.notify(_('Clavier et souris'), _('Enregistrement impossible'));
+            return;
+        }
+        this.cancelStartup();
+        if (this.session?.automatic && this.session.pin !== pin)
+            this.stop();
+        Main.notify(_('Clavier et souris'), pin ? _('Démarrage automatique activé') :
+            _('Démarrage automatique désactivé'));
+    }
+
+    drawProfiles(menu) {
+        menu.removeAll();
+        const state = this.session;
+        const current = this.selected();
+        const names = {receive: _('Réception'), left: _('Bord gauche'), right: _('Bord droit'),
+            top: _('Bord supérieur'), bottom: _('Bord inférieur')};
+        const title = (id, side) => id + ' · ' + names[side];
+        this.note(menu, current ? _('Au démarrage') + ' · ' + title(...current) :
+            _('Démarrage automatique désactivé'));
+        if (this.settings.get_string('input-startup'))
+            menu.addAction(_('Désactiver le démarrage automatique'), () => this.select(''));
+        if (state?.ready && state.pin) {
+            const {id, side, pin} = state;
+            menu.addAction(_('Enregistrer le partage en cours') + ' · ' + title(id, side), () => {
+                if (state !== this.session)
+                    return;
+                const rows = this.profiles().filter(row => row[0] !== id || row[1] !== side);
+                if (this.save([...rows, [id, side, pin]]))
+                    Main.notify(_('Clavier et souris'), _('Configuration enregistrée'));
+            });
+        } else {
+            this.note(menu, state?.ready ? _('Vérifier la clé SSH pour enregistrer') :
+                _('Établir un partage pour l’enregistrer'));
+        }
+        for (const [id, side, pin] of this.profiles()) {
+            const sub = new PopupMenu.PopupSubMenuMenuItem(title(id, side));
+            menu.addMenuItem(sub);
+            sub.menu.addAction(_('Relancer maintenant'), () => {
+                if (this.profiles().some(row => row[2] === pin))
+                    this.start(id, side, pin);
+            });
+            if (current?.[2] !== pin) {
+                if (side === 'receive')
+                    this.note(sub.menu, _('Ce poste pourra contrôler toute votre session'));
+                sub.menu.addAction(side === 'receive' ? _('Autoriser ce poste à chaque démarrage') :
+                    _('Utiliser à chaque démarrage'), () => this.select(pin));
+            }
+            sub.menu.addAction(_('Oublier cette configuration'), () => {
+                if (this.selected()?.[2] === pin)
+                    this.select('');
+                if (this.session?.pin === pin)
+                    this.stop();
+                if (this.save(this.profiles().filter(row => row[2] !== pin)) && side === 'receive') {
+                    try {
+                        const child = Gio.Subprocess.new(['distributed-desktops', 'input-forget', pin],
+                            Gio.SubprocessFlags.STDERR_SILENCE);
+                        child.wait_check_async(null, (proc, result) => {
+                            try {
+                                proc.wait_check_finish(result);
+                            } catch {
+                                Main.notify(_('Clavier et souris'), _('Cache du portail non effacé'));
+                            }
+                        });
+                    } catch {
+                        Main.notify(_('Clavier et souris'), _('Cache du portail non effacé'));
+                    }
+                }
+            });
+        }
+    }
+
     note(menu, text) {
         menu.addMenuItem(new PopupMenu.PopupMenuItem(text, {reactive: false, can_focus: false}));
     }
@@ -71,32 +196,43 @@ export class InputShare {
             send.menu.addAction(title, () => this.start(id, side));
     }
 
-    blocked() {
+    blocked(initialOverview = false) {
         const win = global.display.get_focus_window();
-        return Main.sessionMode.currentMode !== 'user' || Main.overview.visible ||
+        return Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked ||
+            (!initialOverview && Main.overview.visible) ||
             (win && (this.matchesGame(win) || [win.get_wm_class(), win.get_gtk_application_id()]
                 .some(value => /remmina|kwin_wayland/i.test(value ?? ''))));
     }
 
-    start(id, side) {
+    start(id, side, pin = null, automatic = false) {
+        this.cancelStartup();
         const title = _('Clavier et souris');
         if (this.session)
             return Main.notify(title, _('Un partage est déjà en cours'));
-        if (this.blocked())
+        let initialOverview = automatic && Main.overview.visible;
+        if (this.blocked(initialOverview))
             return Main.notify(title, _('Quitter le jeu ou le bureau distant avant le partage'));
-        const state = this.session = {signals: [], id, side};
+        const state = this.session = {signals: [], id, side, pin, automatic};
         const listen = (obj, signal, cb) => state.signals.push([obj, obj.connect(signal, cb)]);
         const guard = () => {
-            if (this.blocked())
+            if (this.blocked(initialOverview))
                 this.stop(_('Partage interrompu'));
         };
         try {
             listen(Main.sessionMode, 'updated', guard);
             listen(global.display, 'notify::focus-window', guard);
             listen(Main.layoutManager, 'monitors-changed', () => this.stop(_('Écrans modifiés')));
+            if (initialOverview)
+                listen(Main.overview, 'hidden', () => {
+                    initialOverview = false;
+                    guard();
+                });
             listen(Main.overview, 'showing', () => this.stop(_('Partage interrompu')));
             const flags = Gio.SubprocessFlags;
-            state.proc = Gio.Subprocess.new(['distributed-desktops', 'input-share', id, side],
+            const args = ['distributed-desktops', 'input-share', id, side];
+            if (pin)
+                args.push(automatic ? '--resume' : '--preset', pin);
+            state.proc = Gio.Subprocess.new(args,
                 flags.STDIN_PIPE | flags.STDOUT_PIPE | flags.STDERR_SILENCE);
             state.pipe = state.proc.get_stdin_pipe();
             state.reader = new Gio.DataInputStream({base_stream: state.proc.get_stdout_pipe()});
@@ -122,12 +258,21 @@ export class InputShare {
                 return;
             try {
                 const [line] = stream.read_line_finish_utf8(result);
+                if (line && /^PROFILE [a-f0-9]{64}$/.test(line)) {
+                    if (state.pin && state.pin !== line.slice(8))
+                        return this.stop(_('Identité du poste modifiée'));
+                    state.pin = line.slice(8);
+                    return this.read(state);
+                }
+                if (line === 'STALE')
+                    return this.stop(_('Identité du poste modifiée'));
                 if (line === 'MISSING' || line === 'VERSION')
                     return this.stop(_('Lan Mouse 0.12.0 et Bubblewrap requis'));
                 if (line === null)
                     return this.stop(state.ready ? _('Liaison interrompue') :
                         _('Vérifier l’invitation, les portails GNOME et la liaison SSH'));
-                const text = {WAITING: _('En attente · 90 s'), PORTAL: _('Autorisation GNOME'),
+                const text = {STANDBY: _('En attente du poste'), RETRY: _('Nouvel essai réseau'),
+                    WAITING: _('En attente · 90 s'), PORTAL: _('Autorisation GNOME'),
                     ARMED: _('Partage prêt'), ENTERED: _('Partage prêt')}[line];
                 if (!text)
                     return this.stop(_('Partage interrompu'));
@@ -164,6 +309,7 @@ export class InputShare {
     }
 
     destroy() {
+        this.cancelStartup();
         this.query?.cancel();
         this.stop();
     }

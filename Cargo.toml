@@ -1,6 +1,6 @@
 [package]
 name = "dd-preflight"
-version = "0.12.24"
+version = "0.12.25"
 edition = "2021"
 publish = false
 

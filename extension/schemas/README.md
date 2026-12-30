@@ -1,5 +1,7 @@
 # Réglages locaux
 
+`input-presets` stocke des triplets identifiant, rôle ou bord, empreinte du profil. `input-startup` désigne une seule empreinte ou une chaîne vide par défaut. Ces clés ne contiennent ni clé privée ni jeton du portail.
+
 Les deux consentements sont désactivés par défaut. Valider avec `glib-compile-schemas --strict --dry-run .`. Compiler dans le paquet avec `glib-compile-schemas .` sans versionner le cache généré.
 
 `hybrid-mode` désactivé par défaut mémorise l’affichage des bureaux LAN
