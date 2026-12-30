@@ -117,12 +117,15 @@ GLib.MainLoop().run()`;
                     const ws = item.metaWorkspace;
                     const expected = this.windows.filter(({win}) => win.get_monitor() === index &&
                         (!ws || win.located_on_workspace(ws))).map(({name}) => name).sort();
+                    const monitor = item.monitorIndex ?? item._monitorIndex;
+                    check(Number.isInteger(monitor) && Array.isArray(item._windows),
+                        'unsupported ' + type + ' metadata on monitor ' + index);
                     const actual = item._windows.map(actor => this.windows.find(
                         ({win}) => win === actor.metaWindow)?.name ?? '?').sort();
                     console.log('OVERVIEW', type, index, ws?.index(), actual.join(), 'expected',
                         expected.join(), 'mapped', item.mapped, 'label', Boolean(item._wsLabel),
                         'close', Boolean(item._closeButton));
-                    if (item.monitorIndex !== index || (ws ? ws.index() !== pos : !single) ||
+                    if (monitor !== index || (ws ? ws.index() !== pos : !single) ||
                         actual.join() !== expected.join())
                         problems.push(type + ' ' + index + '/' + pos);
                 }
@@ -154,7 +157,15 @@ GLib.MainLoop().run()`;
         const seat = global.stage.get_context().get_backend().get_default_seat();
         this.mouse = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         this.corner = new Corner();
-        this.corner.start({addMenuItem: item => { this.toggle = item; }}, {get_boolean: () => true});
+        const settings = {
+            get_boolean: () => true,
+            connect(signal) {
+                check(signal === 'changed::corner-assist', 'unexpected corner setting');
+                return 1;
+            },
+            disconnect(id) { check(id === 1, 'unexpected corner signal'); },
+        };
+        this.corner.start({addMenuItem: item => { this.toggle = item; }}, settings);
         await this.move(x + 140, y + 130);
         const before = this.snapshot('before');
         for (const [i, w] of before.windows.entries()) {
@@ -177,17 +188,18 @@ GLib.MainLoop().run()`;
         Main.wm.actionMoveWorkspace(manager.get_workspace_by_index(target));
         await this.sleep(1400);
         const after = this.snapshot('switched');
-        const isolated = GLib.getenv('DD_ISOLATE') === '1' && !this.primaryOnly;
+        const isolated = GLib.getenv('DD_ISOLATE') === '1';
         check(after.active === (isolated ? before.active : target), 'unexpected active workspace');
         for (const [i, w] of after.windows.entries()) {
             const original = before.windows[i];
-            const rotated = isolated && original.monitor === index;
+            const rotated = isolated && !original.sticky && original.monitor === index;
             check(w.monitor === original.monitor && w.sticky === original.sticky &&
                 (w.sticky || w.workspace === (rotated ? 1 - original.workspace : original.workspace)),
-            'unexpected reassignment ' + w.name);
+                'unexpected reassignment ' + w.name);
         }
         if (isolated)
-            console.log('OVERVIEW DIAG V-Shell rotated secondary residents instead of switching workspace');
+            console.log('OVERVIEW DIAG V-Shell kept active workspace',
+                this.primaryOnly ? 'sticky secondary residents' : 'rotated secondary residents');
     }
 
     cleanup() {
