@@ -404,7 +404,11 @@ export default class Computers extends Extension {
             () => this.gameWindows());
         this.link = new DisplayLink(this, menu, NavigationItem);
         this.bridge.onDisplay = (peer, ip) => this.link.receive(peer, ip);
-        this.screens.onChange = () => this.link.draw();
+        this.inputShare.setVirtual(this.screens.virtual);
+        this.screens.onChange = () => {
+            this.inputShare.setVirtual(this.screens.virtual);
+            this.link.draw();
+        };
         menu.addMenuItem(controls);
         this.network = Gio.NetworkMonitor.get_default();
         this.networkSignal = this.network.connect('network-changed', () => {
