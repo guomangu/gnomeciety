@@ -24,6 +24,53 @@ check(probes.join() === 'IsIsolatedClient,IsIsolatedGameClient,IsIsolatedGameCli
 check(answers.join() === 'true,false,false', 'access leaked from resize '+answers);
 """)
 
+    def test_remmina_profile_is_not_an_active_view(self):
+        self.run_menu(SCENARIO + """
+rights.push('view.open');
+const baseCall = shell.call;
+shell.settings.get_string = key => key === 'source' ? '' : 'wrong';
+shell.call = (method, sig, args, reply) => {
+    if (method === 'OpenView') {
+        check(args.slice(0,3).join() === 'acer,remmina-target,', 'wrong host');
+        reply('view');
+    } else baseCall(method, sig, args, reply);
+};
+shell.refresh();
+menu = shell.list.items[0].menu;
+check(!menu.find('Moonlight'), 'obsolete button');
+menu.find('Voir · Remmina').action();
+shell.finish('view', 'DONE', 'PROFILE_OPENED');
+check(!shell.views.size && notifications.at(-1).includes('Profil Remmina'), 'phantom view');
+menu.find('Voir · Remmina').action();
+shell.finish('view', 'FAILED', 'AMBIGUOUS_PROFILE');
+check(!shell.views.size && notifications.at(-1).includes('Plusieurs profils'), 'unexplained refusal');
+menu.find('Voir · Remmina').action();
+shell.finish('view', 'DONE', 'external-test');
+check(shell.views.get('acer') === 'external-test', 'missing disconnect hint');
+""")
+
+    def test_existing_window_in_both_modes(self):
+        for only in (False, True):
+            for isolated in (False, True):
+                target = ("window-" if only else "prefer-") + ("isolated" if isolated else "direct")
+                self.run_menu(SCENARIO + ALL_MODES + "rights.push('window.share','view.open');" +
+                              LAUNCH_SETUP + """
+const share = results.find('Fenêtre déjà ouverte');
+if (ONLY) share.toggle();
+const baseCall = shell.call;
+shell.call = (method, sig, args, reply) => {
+    if (method === 'Launch') {
+        check(args[3] === 'TARGET', 'wrong mode '+args[3]);
+        launches++;
+        reply('window');
+    } else baseCall(method, sig, args, reply);
+};
+results.find(ISOLATED ? safe : normal).activate();
+check(launches === 1, 'did not request window');
+shell.finish('window', 'DONE', 'WINDOW_REQUESTED');
+check(notifications.at(-1).includes('lecture seule'), 'missing consent instructions');
+""".replace('TARGET', target).replace('ONLY', str(only).lower()).replace('ISOLATED', str(isolated).lower()))
+
     def test_show_game_without_launch(self):
         setup = LAUNCH_SETUP
         self.run_menu(SCENARIO + """

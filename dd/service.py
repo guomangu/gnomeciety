@@ -151,12 +151,19 @@ class Manager:
         isolated = False
         if name == "Launch":
             app, profile, target = fields
-            if target == "app-isolated":
+            window = {"window-direct": "only", "window-isolated": "only",
+                      "prefer-direct": "prefer", "prefer-isolated": "prefer"}.get(target)
+            if window:
+                if target.endswith("-isolated"):
+                    isolated = game_isolation.APPLICATION
+            elif target == "app-isolated":
                 isolated = game_isolation.APPLICATION
             elif target == "game-isolated":
                 isolated = True
                 target = "game-1080p"
             req = request("app.prepare", app=app, profile=profile)
+            if window:
+                req["window_request"] = window
             if target in core.GAME_MODES:
                 req.update(game_mode=target, without_mangohud=True)
             elif target.startswith("game-") or (target.startswith("app-") and not isolated):
@@ -181,8 +188,12 @@ class Manager:
             try:
                 result = future.result()
                 detail = result.get("viewId", "")
+                if name == "OpenView" and result.get("state") == "PROFILE_OPENED":
+                    detail = "PROFILE_OPENED"
                 if name == "Launch":
-                    detail = "START_REQUESTED" if result.get("state") == "START_REQUESTED" else "SIMULATED"
+                    detail = result.get("state")
+                    if detail not in ("START_REQUESTED", "WINDOW_REQUESTED"):
+                        detail = "SIMULATED"
                 entry.update(state="DONE", detail=detail)
                 if name == "ActivateWorkspace":
                     self.signal("WorkspacesChanged", host)
@@ -342,6 +353,8 @@ class Manager:
                              "wan" if config.get("wan_enabled") else "lan")
                     rights = list(config["permissions"])
                     if "app.prepare" in rights:
+                        if "view.open" in rights:
+                            rights.append("window.share")
                         rights.append("game.modes")
                         rights.extend(backend.steam_launch.PROFILE_HINTS)
                         if game_isolation.available(require_xwls=False):

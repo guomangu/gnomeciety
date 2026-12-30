@@ -3,9 +3,12 @@ import GLib from 'gi://GLib';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const RUNTIME_VERSION = '0.12.21';
+const RUNTIME_VERSION = '0.12.22';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="HasWindow">
+    <arg direction="in" type="s"/><arg direction="out" type="b"/>
+  </method>
   <method name="Runtime">
     <arg direction="out" type="s"/><arg direction="out" type="u"/>
     <arg direction="out" type="b"/>
@@ -76,6 +79,16 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    HasWindowAsync([app], invocation) {
+        try {
+            this._check();
+            const found = this.hasWindow?.(app) === true;
+            invocation.return_value(new GLib.Variant('(b)', [found]));
+        } catch (error) {
+            reject(invocation, error.message);
+        }
     }
 
     RuntimeAsync(_args, invocation) {
@@ -180,6 +193,7 @@ export class WorkspaceBridge {
         for (const signal of this.signals.splice(0))
             this.manager.disconnect(signal);
         this.exported?.unexport();
+        this.hasWindow = null;
         this.windowStatus = null;
         this.exported = null;
     }

@@ -1,8 +1,10 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.21_
+_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.22_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
+
+- [-] **Fenêtres existantes et RDP** (`BLOCKED`) · Reprendre avec les deux postes mis à jour, un utilisateur devant le portail de sélection et une cible RDP de test sans retour vidéo. Vérifier Steam actif, refus, partage, fermeture de la source et absence de deuxième instance. Les essais locaux utilisent une mire et une fiche fictive.
 
 - [-] **Portage Rust du compagnon** (`BLOCKED` — 2026-12-28T03:21:46+01:00)
   - Politique SSH et diagnostic Rust 0.3.0 livrés. Les sources Fedora de zbus et tracing manquent de dépendances indirectes dont async-trait et tracing-attributes. Reprendre le service avec registre accessible ou ensemble hors ligne résolu.

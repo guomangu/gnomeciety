@@ -70,6 +70,17 @@ def destination(ip, directory):
     return str(matches[0]) if matches else "rdp://" + target
 
 
+def view_command(ip, verified):
+    """A view from this machine, distinct from the reverse display service."""
+    binary = shutil.which("remmina")
+    core._require(binary, "REMMINA_MISSING")
+    target = destination(ip, Path(GLib.get_user_data_dir()) / "remmina")
+    if target.startswith("rdp://"):
+        return [binary, "--new", "--protocol=RDP", "--server=" + address(ip)], False
+    # Never connect to an unverified source, even with saved credentials.
+    return [binary, "--connect" if verified else "--edit", target], verified
+
+
 def start(ip):
     binary = shutil.which("remmina")
     core._require(binary and os.getenv("WAYLAND_DISPLAY"), "BACKEND_MISSING")

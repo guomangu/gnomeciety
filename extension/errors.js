@@ -1,6 +1,10 @@
 export function describeError(error, _) {
     const code = error.message;
     const messages = {
+        SHARE_CANCELLED: _('Partage de fenêtre annulé sur le poste distant.'),
+        SHARE_UNAVAILABLE: _('Partage indisponible. Vérifiez le portail GNOME, PipeWire et GStreamer sur le poste distant.'),
+        CAPTURE_LOOP: _('Vérifiez la source isolée ou mettez à jour le compagnon local.'),
+        REMMINA_MISSING: _('Installez Remmina sur cet ordinateur.'),
         WAYPIPE_INVITATION_REQUIRED: _('Envoyez une invitation avec Waypipe puis acceptez-la sur le poste distant dans « Invitations et accès entrants ». Waypipe donne un accès shell complet.'),
         WAYPIPE_KEY_MISSING: _('Choisissez la clé privée Waypipe existante dans le profil ou créez une invitation avec Waypipe.'),
         CONTROL_KEY_MISSING: _('Ouvrez le profil et sélectionnez la clé privée de contrôle déjà autorisée sur le poste distant.'),

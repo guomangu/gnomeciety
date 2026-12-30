@@ -17,6 +17,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
+import Shell from 'gi://Shell';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -222,6 +223,14 @@ export default class Computers extends Extension {
         });
         this.fitter.start();
         this.bridge.windowStatus = () => this.fitter.delegated;
+        this.bridge.hasWindow = app => {
+            const tracker = Shell.WindowTracker.get_default();
+            return global.get_window_actors().some(actor => {
+                const win = actor.meta_window;
+                return win && !win.is_skip_taskbar() && win.get_window_type() === Meta.WindowType.NORMAL &&
+                    tracker.get_window_app(win)?.get_id() === app;
+            });
+        };
         this.views = new Map();
         this.operations = new Map();
         this.button = new PanelMenu.Button(0, _('Ordinateurs'));
@@ -547,17 +556,29 @@ export default class Computers extends Extension {
             GLib.Source.remove(op.timer);
         this.operations.delete(id);
         const ok = state === 'DONE';
-        if (ok && op.method === 'OpenView' && detail) {
-            this.views.set(op.values[0], detail);
-            this.refresh();
+        if (ok && op.method === 'OpenView') {
+            const profile = detail === 'PROFILE_OPENED';
+            if (!profile && detail) {
+                this.views.set(op.values[0], detail);
+                this.refresh();
+            }
+            const message = profile
+                ? _('Profil Remmina ouvert. Vérifiez que la fenêtre de retour est masquée avant de cliquer sur Connexion.')
+                : detail.startsWith('sim-') ? _('Lancement simulé')
+                : _('Connexion demandée. Vérifiez la session dans Remmina.');
+            this.status.text = message;
+            Main.notify(_('Ordinateurs'), clean(op.values[0]) + ' · ' + message);
+            return;
         }
-        const result = ok ? _('Terminé') : op.method === 'Launch'
+        const result = ok ? _('Terminé') : ['Launch', 'OpenView'].includes(op.method)
             ? describeError(new Error(detail || state), _) : clean(detail || state);
         this.status.text = result;
         if (op.method === 'Launch' && !ok)
             op.render?.(result);
         if (op.method === 'Launch' && ok) {
-            const message = detail === 'SIMULATED' ? _('Lancement simulé') :
+            const message = detail === 'WINDOW_REQUESTED'
+                ? _('Sur le poste distant, choisissez la fenêtre à partager. Affichage en lecture seule.')
+                : detail === 'SIMULATED' ? _('Lancement simulé') :
                 _('Demande transmise à Waypipe. Affichage de la fenêtre non confirmé.');
             this.status.text = message;
             op.render?.(message);
@@ -976,6 +997,16 @@ export default class Computers extends Extension {
                                         return rights.includes('app.isolated') && rights.includes('app.safe')
                                             ? 'app-isolated' : null;
                                     };
+                                    const canShare = rights => rights.includes('window.share') &&
+                                        rights.includes('view.open');
+                                    let existing = false;
+                                    if (canShare(permissions)) {
+                                        const share = new PopupMenu.PopupSwitchMenuItem(
+                                            _('Fenêtre déjà ouverte uniquement'), false);
+                                        share.connect('toggled', (_row, state) => existing = state);
+                                        results.addMenuItem(share);
+                                        wrapLabel(label(results, _('Si une fenêtre est détectée, choisissez-la sur le poste distant. Lecture seule, sans relancer l’application.')));
+                                    }
                                     const launch = target => {
                                         if (sent || !ready())
                                             return;
@@ -994,6 +1025,14 @@ export default class Computers extends Extension {
                                                 return update(_('Droits ou réseau modifiés'));
                                             if (target !== 'current' && safeTarget(rights) !== target)
                                                 return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
+                                            if (canShare(permissions) && (existing || !supportsGame(permissions))) {
+                                                if (!canShare(rights))
+                                                    return update(_('Droits ou réseau modifiés'));
+                                                const mode = target === 'current' ? 'direct' : 'isolated';
+                                                if (mode === 'isolated' && !rights.includes('app.isolated'))
+                                                    return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
+                                                target = (existing ? 'window-' : 'prefer-') + mode;
+                                            }
                                             this.run('Launch', '(sssss)', [id, app, profile, target], update);
                                         }, code => update(describeError(new Error(code), _)));
                                     };
@@ -1007,7 +1046,7 @@ export default class Computers extends Extension {
                                         if (target === 'game-isolated') {
                                             wrapLabel(label(results, _('Quittez le jeu et Steam avant de changer de mode.')));
                                             wrapLabel(label(results, _('Avec « retenir la souris », cliquez dans le jeu pour contrôler la caméra. Appuyez sur Windows (Super) pour libérer la souris.')));
-                                        } else {
+                                        } else if (!canShare(permissions)) {
                                             wrapLabel(label(results, _('Fermez d’abord les instances ouvertes sur le poste distant.')));
                                         }
                                     } else {
@@ -1170,16 +1209,12 @@ export default class Computers extends Extension {
                             this.refresh();
                         }));
                 } else if (permissions.includes('view.open')) {
-                    for (const [text, mode] of [[_('Jouer · Moonlight'), 'moonlight'],
-                        [_('Voir · Remmina'), 'remmina']]) {
-                        menu.addAction(text, () => {
-                            const source = this.settings.get_string('source').trim();
-                            if (source)
-                                this.run('OpenView', '(ssss)', [id, mode, source]);
-                            else
-                                this.status.text = _('Vérifiez la source dans les préférences');
-                        });
-                    }
+                    menu.addAction(_('Voir · Remmina'), () => {
+                        if (generation !== this.generation)
+                            return;
+                        const source = this.settings.get_string('source').trim();
+                        this.run('OpenView', '(ssss)', [id, 'remmina-target', source]);
+                    });
                 }
             }
         }, () => {

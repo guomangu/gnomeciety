@@ -1,5 +1,7 @@
 # Guide des postes et dépannage
 
+[Passage du clavier et de la souris entre deux écrans physiques](PARTAGE_ENTREES.md)
+
 [Audit de production 0.12.21 et protocole de validation](AUDIT_PRODUCTION.md)
 [Contrôle du ZIP et critères de diffusion GNOME](PUBLICATION.md)
 
@@ -39,7 +41,7 @@ Pour Steam, fermer d’abord toute autre instance manuellement. Waypipe --xwls d
 
 ## Vues et réseau privé
 
-Garder Remmina sur la dalle Acer pendant les essais Waypipe. Ne jamais diffuser cet écran en retour. Vérifier une source de test isolée avant tout essai vidéo. À défaut, rester en mode application. Après vérification seulement, ajouter view.open côté client et renseigner le même identifiant dans validated_source et les préférences. `distributed-desktops view acer moonlight SOURCE` ouvre le sélecteur officiel. Le mode remmina fonctionne de même. Vérifier la machine, la route et la source dans le client avant connexion. Prévoir un accès physique de secours et déconnecter depuis le client, sans quitter le jeu.
+Garder Remmina sur la dalle Acer pendant les essais Waypipe. Ne jamais diffuser cet écran en retour. Vérifier une source de test isolée avant tout essai vidéo. À défaut, rester en mode application. Après vérification seulement, ajouter view.open côté client et renseigner le même identifiant dans validated_source et les préférences. `distributed-desktops view acer moonlight SOURCE` ouvre le sélecteur officiel. Le mode remmina de la CLI fonctionne de même. Le bouton Moonlight a été retiré du menu GNOME. Le bouton [Voir · Remmina et le partage de fenêtre](ASSISTANT.md#fenêtre-déjà-ouverte-sur-le-poste-distant) suivent un parcours distinct. Vérifier la machine, la route et la source dans le client avant connexion. Prévoir un accès physique de secours et déconnecter depuis le client, sans quitter le jeu.
 
 Moonlight Qt est détecté en Flatpak sur le poste inventorié. Sur un autre client avec Flathub configuré, utiliser `flatpak install --user flathub com.moonlight_stream.Moonlight`. Installer séparément [Sunshine](https://docs.lizardbyte.dev/projects/sunshine/latest/md_docs_2getting__started.html) sur l’hôte selon sa version. Garder l’administration locale et UPnP désactivé. Suivre le [guide Moonlight](https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide) pour l’appairage manuel. Commencer en H.264 1080p60 à 25 Mbit/s sur câble, puis réduire à 720p60 ou 30. Aucune performance mesurée ici.
 

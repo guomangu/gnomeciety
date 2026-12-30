@@ -143,6 +143,7 @@ const bridge = new WorkspaceBridge({get_boolean: key =>
     key === 'share' ? ARGV[0] !== 'private' : ARGV[0] === 'control'});
 if (ARGV[0] !== 'starting')
     bridge.windowStatus = () => ARGV[0] === 'private';
+bridge.hasWindow = app => app === 'demo.desktop';
 bridge.onDisplay = (peer, address) => peer === 'pc' && address === '10.2.3.4' ? 'WAITING' : 'INVALID';
 bus.start_message_processing();
 new GLib.MainLoop(null, false).run();
@@ -169,6 +170,13 @@ new GLib.MainLoop(null, false).run();
             'org.gnome.Shell', '/org/example/DistributedDesktops1/Bridge',
             'org.example.DistributedDesktops1.Bridge1', 'Runtime', None,
             GLib.VariantType.new('(sub)'), Gio.DBusCallFlags.NO_AUTO_START, 2500, None).unpack()
+
+    def test_window_presence_requires_sharing_and_active_session(self):
+        from dd.window_share import existing
+        for mode in ("private", "locked", "inactive", "control"):
+            self.start_bridge(mode)
+            self.assertEqual(existing("demo.desktop", backend._session_bus), mode == "control")
+            self.assertFalse(existing("unknown.desktop", backend._session_bus))
 
     def test_runtime_matches_release_without_sharing(self):
         self.start_bridge("private")

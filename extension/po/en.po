@@ -48,9 +48,6 @@ msgstr "Verified source ID"
 msgid "Indiquez uniquement une source isolée vérifiée sans Remmina visible. Effacez-la si la disposition change."
 msgstr "Only enter an isolated source verified without Remmina visible. Clear it if the layout changes."
 
-msgid "Jouer · Moonlight"
-msgstr "Play · Moonlight"
-
 msgid "Le compagnon doit aussi autoriser chaque action. Une bascule peut masquer Remmina."
 msgstr "The companion must also allow each action. Switching may hide Remmina."
 
@@ -77,9 +74,6 @@ msgstr "Done"
 
 msgid "Voir · Remmina"
 msgstr "View · Remmina"
-
-msgid "Vérifiez la source dans les préférences"
-msgstr "Check the source in preferences"
 
 msgid "actif"
 msgstr "active"
@@ -1187,3 +1181,30 @@ msgstr "Could not identify exactly one isolated game on this computer."
 
 msgid "Impossible de ramener le jeu sur l’écran principal."
 msgstr "Could not return the game to the primary display."
+
+msgid "Profil Remmina ouvert. Vérifiez que la fenêtre de retour est masquée avant de cliquer sur Connexion."
+msgstr "Remmina profile opened. Check that the return window is hidden before clicking Connect."
+
+msgid "Connexion demandée. Vérifiez la session dans Remmina."
+msgstr "Connection requested. Check the session in Remmina."
+
+msgid "Installez Remmina sur cet ordinateur."
+msgstr "Install Remmina on this computer."
+
+msgid "Vérifiez la source isolée ou mettez à jour le compagnon local."
+msgstr "Check the isolated source or update the local companion."
+
+msgid "Partage indisponible. Vérifiez le portail GNOME, PipeWire et GStreamer sur le poste distant."
+msgstr "Sharing unavailable. Check GNOME portal, PipeWire and GStreamer on the remote computer."
+
+msgid "Partage de fenêtre annulé sur le poste distant."
+msgstr "Window sharing cancelled on the remote computer."
+
+msgid "Sur le poste distant, choisissez la fenêtre à partager. Affichage en lecture seule."
+msgstr "Choose the window to share on the remote computer. View only."
+
+msgid "Fenêtre déjà ouverte uniquement"
+msgstr "Only share an existing window"
+
+msgid "Si une fenêtre est détectée, choisissez-la sur le poste distant. Lecture seule, sans relancer l’application."
+msgstr "If a window is detected, choose it on the remote computer. View only, without restarting the application."

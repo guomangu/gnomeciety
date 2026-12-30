@@ -122,6 +122,8 @@ def _dispatch(q, sync=None):
     if op in ('hello', 'status'):
         from . import __version__
         grants = set(permissions) & {'catalog.list', 'workspaces.list', 'workspace.activate', 'app.prepare'}
+        if 'app.prepare' in permissions:
+            grants.add('window.share')
         if 'workspaces.list' in permissions:
             grants.add('display.connect')
         if inbox.eligible(permissions):
@@ -150,6 +152,19 @@ def _dispatch(q, sync=None):
         if op == 'workspace.activate':
             return _bridge(q)
         if op == 'app.prepare':
+            if q.get('window_request'):
+                from . import window_share
+                app = q['app']
+                if not any(row['id'] == app for row in core.catalog()):
+                    raise ValueError('APP_NOT_FOUND')
+                steam = app.lower() in ('steam.desktop', 'com.valvesoftware.steam.desktop')
+                if (q['window_request'] == 'only' or (steam and steam_launch.running() is True)
+                        or ('workspaces.list' in permissions and window_share.existing(app, _session_bus))):
+                    # A mirror ticket cannot launch a second instance or restart Steam.
+                    video = game.video_available()
+                    ticket = core.prepare(dict(q, window_request='only'))
+                    return {'ticket': ticket, 'window_share': True, 'use_xwls': False,
+                            'game_video': video, 'video_supported': video}
             argv, _ = _require_app(q['app'])
             shortcut = steam_launch.borderlands(argv)
             restart = q.get('restart_steam') is True
@@ -325,6 +340,8 @@ async def _exchange(args, q, sync=None):
                         raise ValueError('INVALID_MESSAGE')
                     if q['op'] == 'app.prepare' and 'app.prepare' not in caps:
                         raise ValueError('WAYPIPE_INVITATION_REQUIRED')
+                    if q.get('window_request') == 'only' and 'window.share' not in caps:
+                        raise ValueError('PEER_UPGRADE_REQUIRED')
                     if q['op'] == 'display.connect' and 'display.connect' not in caps:
                         raise ValueError('PEER_UPGRADE_REQUIRED' if 'workspaces.list' in caps else 'DENIED')
                     if sync and 'display.sync' not in caps:
@@ -376,6 +393,7 @@ def _start_waypipe(args, *, slot=None, isolated=False):
                 tail = block[-64:]
                 for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
                               'APP_ALREADY_RUNNING', 'GAME_ALREADY_RUNNING', 'GAME_CONFIG_INVALID', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
+                              'SHARE_CANCELLED', 'SHARE_UNAVAILABLE', 'CAPTURE_LOOP',
                               'STEAM_MISSING', 'PROFILE_CHANGED'):
                     if error.encode() in block:
                         reason = error
@@ -436,8 +454,17 @@ def _start(args, *, slot=None):
 
 
 def _view(h, q):
-    # Only open the native chooser. Never inject a profile or authorize capture.
     _route(h)
+    if q['mode'] == 'remmina-target':
+        from .display_link import view_command
+        verified = bool(q['source'].strip()) and q['source'] == h.get('validated_source')
+        cmd, connect = view_command(h['address'], verified)
+        _start(cmd)
+        if not connect:
+            return {'ok': True, 'state': 'PROFILE_OPENED'}
+        return {'ok': True, 'viewId': 'external-' + secrets.token_hex(16),
+                'state': 'START_REQUESTED'}
+    # Legacy CLI modes open the native chooser only.
     if q['mode'] == 'moonlight':
         cmd = ['moonlight'] if shutil.which('moonlight') else [
             'flatpak', 'run', 'com.moonlight_stream.Moonlight']
@@ -485,10 +512,15 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
         raise ValueError('PAIR_WAYPIPE_FIRST')
     if not h or (op not in ('hello', 'status', 'pair.request', 'display.connect') and op not in h['permissions']):
         raise ValueError('DENIED')
+    if request.get('window_request') and 'view.open' not in h['permissions']:
+        raise ValueError('DENIED')
     if op == "view.open":
-        if not request.get("source") or h.get("validated_source") != request["source"]:
+        if request.get("mode") == "remmina-target":
+            if not isinstance(request.get("source"), str) or h.get("wan_enabled"):
+                raise ValueError("DENIED")
+        elif not request.get("source") or h.get("validated_source") != request["source"]:
             raise ValueError("CAPTURE_LOOP")
-        if request.get("mode") not in ("moonlight", "remmina"):
+        elif request.get("mode") not in ("moonlight", "remmina"):
             raise ValueError("DENIED")
     if h.get('simulated'):
         if op == 'view.open':
@@ -499,6 +531,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             return _view(h, request)
         if op == 'app.prepare':
             request = game.prepare(request, application=application)
+            if request.get('window_request'):
+                request['window_fullscreen'] = application
         if op == 'app.prepare' and request['app'] not in APPS:
             request = dict(request, allow_xwls=bool(shutil.which('xwayland-satellite')))
         if isolated is True:
@@ -517,6 +551,11 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 response = asyncio.run(_exchange(ssh, request))
             if op != 'app.prepare':
                 return response
+            mirror = response.get('window_share') is True
+            if request.get('window_request') == 'only' and not mirror:
+                raise ValueError('PEER_UPGRADE_REQUIRED')
+            if mirror and not request.get('window_request'):
+                raise ValueError('INVALID_MESSAGE')
             if request.get('without_mangohud') and response.get('plain_supported') is not True:
                 raise ValueError('STEAM_UPDATE_REQUIRED')
             if 'game_mode' in request and response.get('game_mode') != request['game_mode']:
@@ -531,7 +570,7 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 raise ValueError('DENIED')
             video_args = game.video_args(request, response)
             cmd = ['waypipe', *video_args]
-            if (request['app'] == 'steam.desktop' or
+            if not mirror and (request['app'] == 'steam.desktop' or
                     (request.get('allow_xwls') and response.get('use_xwls') is True)):
                 cmd.append('--xwls')
             cmd.extend(['ssh', *_ssh(h, True, op)])
@@ -548,7 +587,7 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             kind = 'game fps=%s' % request['game_fps'] if 'game_fps' in request else 'app'
             print('Waypipe %s video=h264 mode=%s' % (
                 kind, 'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
-            return {'ok': True, 'state': 'START_REQUESTED'}
+            return {'ok': True, 'state': 'WINDOW_REQUESTED' if mirror else 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
                          else 'HOST_OFFLINE') from None
@@ -621,6 +660,11 @@ def redeem(ticket):
         raise ValueError('DENIED')
     q = core.consume(ticket)
     app = q['app']
+    if q.get('window_request') == 'only':
+        from . import window_share
+        if not os.getenv('WAYLAND_DISPLAY') or not any(row['id'] == app for row in core.catalog()):
+            raise ValueError('SHARE_UNAVAILABLE')
+        return window_share.run(_session_bus(), fullscreen=q.get('window_fullscreen', False))
     cmd, cwd = _require_app(app)
     if not os.getenv('WAYLAND_DISPLAY'):
         raise ValueError('BACKEND_MISSING')

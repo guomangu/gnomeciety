@@ -1,5 +1,7 @@
 # Périmètre de confiance
 
+Le partage de fenêtre utilise un ticket de lancement à usage unique et requiert une sélection explicite sur le poste source. Le demandeur ne peut fournir ni identifiant PipeWire ni titre de fenêtre à capturer. Le portail peut proposer d’autres fenêtres que l’application demandée. Vérifier le choix avant de partager. Le flux ne comporte ni entrée distante ni son. En cas de doute, l’arrêter dans GNOME sur le poste source. Le profil RDP est une fonction distincte et peut donner le contrôle de la session.
+
 Usage personnel entre deux comptes du même propriétaire. Le bus de session et ses applications locales sont de confiance. Une clé Waypipe permet potentiellement un shell complet. Ne jamais déléguer ce compte à un tiers. Séparer les clés et comparer l’empreinte de l’hôte par un canal indépendant. Une clé modifiée, inconnue ou expirée exige une vérification sur place. Ne jamais désactiver StrictHostKeyChecking. Aucun mot de passe ni clé privée dans le JSON.
 
 La politique vérifie la route avant l’appel. Elle ne constitue pas un pare-feu et ne surveille pas en continu les flux des clients externes. Préserver les règles du poste et ne pas ouvrir de port public. Aucun consentement implicite à la capture. validated_source est une déclaration manuelle, pas une preuve matérielle. En cas de verrouillage, changement d’écran ou doute, déconnecter le client immédiatement et effacer cette valeur. L’extension ne peut pas suspendre une diffusion externe.

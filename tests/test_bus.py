@@ -67,6 +67,23 @@ class SessionTest(unittest.TestCase):
                 return result
         self.fail("operation timed out")
 
+    def test_share_choice_via_bus(self):
+        for mode in ("prefer", "window"):
+            for target in ("direct", "isolated"):
+                choice = mode + "-" + target
+                with patch("dd.backend.call", return_value={"state": "WINDOW_REQUESTED"}) as remote:
+                    op, = self.call("Launch", "(sssss)", "acer", "steam.desktop", "auto", choice, choice)
+                    self.assertEqual(self.status(op), ("DONE", "WINDOW_REQUESTED"))
+                    self.assertEqual(remote.call_args.args[1]["window_request"],
+                                     "only" if mode == "window" else "prefer")
+                    self.assertEqual(remote.call_args.kwargs.get("isolated"), "app" if target == "isolated" else None)
+
+    def test_remmina_profile_only_via_bus(self):
+        with patch("dd.backend.call", return_value={"state": "PROFILE_OPENED"}) as remote:
+            op, = self.call("OpenView", "(ssss)", "acer", "remmina-target", "", "view1")
+            self.assertEqual(self.status(op), ("DONE", "PROFILE_OPENED"))
+            self.assertEqual(remote.call_args.args[1]["mode"], "remmina-target")
+
     def test_local_window_check(self):
         with patch("dd.waypipe_sessions.owns_client", side_effect=lambda pid: pid == 42):
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 42), (True,))

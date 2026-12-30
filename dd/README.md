@@ -1,5 +1,9 @@
 # Compagnon utilisateur
 
+`window_share.py` obtient une fenêtre unique via le portail ScreenCast du poste source. Le client GTK affiché par Waypipe consomme la vidéo PipeWire de ce portail. Le choix est local à chaque partage, sans restauration automatique ni autorisation d’entrée. Une demande explicite `window_request=only` exige la capacité distante `window.share`. La préférence `prefer` autorise un lancement normal si aucune fenêtre n’est reconnue. Un ticket de partage ne passe pas par la commande de lancement Steam. La cible isolée utilise le type application pour ne jamais obtenir les droits de capture de souris d’un jeu.
+
+`display_link.view_command` choisit la fiche RDP du poste demandé. Le mode remmina-target du compagnon ouvre la fiche sans connexion si les déclarations de source divergent. Les modes CLI précédents et la commande de connexion inverse sont distincts.
+
 `core.py` gère le catalogue Gio, les autorisations, les requêtes et la simulation.
 `backend.py` applique les contrôles de transport et sélectionne les adaptateurs.
 Le catalogue décrit les applications visibles. Le pair résout les entrées graphiques via `catalog_launch.py` à la préparation et à la consommation du ticket. Les arguments sont issus du lanceur local. Les autorisations absentes sont refusées.
