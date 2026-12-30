@@ -9,7 +9,11 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 // A short dwell also works on internal edges without placing barriers between
 // monitors. Never hide an overview that the native pressure barrier just opened.
 export class Corner {
+    signals = [];
+
     start(menu, settings) {
+        const listen = (object, signal, callback) =>
+            this.signals.push([object, object.connect(signal, callback)]);
         this.system = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this.tracker = global.backend.get_cursor_tracker();
         const key = 'corner-assist';
@@ -18,15 +22,24 @@ export class Corner {
         menu.addMenuItem(toggle);
         const sync = () => {
             this.stop();
-            if (settings.get_boolean(key) && this.system.get_boolean('enable-hot-corners'))
+            const enabled = settings.get_boolean(key);
+            toggle.setToggleState(enabled);
+            if (enabled && this.system.get_boolean('enable-hot-corners') &&
+                Main.sessionMode.currentMode === 'user' && !Main.sessionMode.isLocked)
                 this.signal = this.tracker.connect('position-invalidated', () => this.motion());
         };
-        toggle.connect('toggled', (_row, value) => {
-            settings.set_boolean(key, value);
-            sync();
+        listen(toggle, 'toggled', (_row, value) => {
+            if (settings.get_boolean(key) !== value && !settings.set_boolean(key, value))
+                sync();
         });
-        this.changed = this.system.connect('changed::enable-hot-corners', sync);
-        this.layout = Main.layoutManager.connect('monitors-changed', () => this.reset());
+        listen(settings, 'changed::' + key, sync);
+        listen(this.system, 'changed::enable-hot-corners', sync);
+        listen(Main.sessionMode, 'updated', sync);
+        listen(Main.layoutManager, 'monitors-changed', () => this.reset());
+        listen(Main.layoutManager, 'hot-corners-changed', () => this.reset());
+        // A native corner may have opened and closed the overview before the
+        // dwell expires. Do not rearm until the pointer leaves this corner.
+        listen(Main.overview, 'showing', () => this.cancelTimer());
         sync();
     }
 
@@ -41,7 +54,8 @@ export class Corner {
 
     allowed(monitor) {
         return !monitor.inFullscreen && Main.sessionMode.currentMode === 'user' &&
-            Main.actionMode === Shell.ActionMode.NORMAL && !Main.overview.visible &&
+            !Main.sessionMode.isLocked && Main.actionMode === Shell.ActionMode.NORMAL &&
+            !Main.overview.visible && !Main.overview.visibleTarget && !Main.overview.animationInProgress &&
             Main.overview.shouldToggleByCornerOrButton();
     }
 
@@ -61,10 +75,14 @@ export class Corner {
         });
     }
 
-    reset() {
+    cancelTimer() {
         if (this.timer)
             GLib.Source.remove(this.timer);
         this.timer = 0;
+    }
+
+    reset() {
+        this.cancelTimer();
         this.monitor = null;
     }
 
@@ -77,10 +95,7 @@ export class Corner {
 
     destroy() {
         this.stop();
-        if (this.changed)
-            this.system.disconnect(this.changed);
-        if (this.layout)
-            Main.layoutManager.disconnect(this.layout);
-        this.changed = this.layout = 0;
+        for (const [object, signal] of this.signals.splice(0))
+            object.disconnect(signal);
     }
 }
