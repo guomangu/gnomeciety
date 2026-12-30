@@ -1,4 +1,6 @@
-# État de la recette · 0.12.29
+# État de la recette · 0.12.30
+
+La 0.12.30 permet de sélectionner une direction connue sans relancer une connexion. Sous GNOME isolé, une action cliquable sur profil récent a enregistré la direction gauche sans lancer de partage. La réactivation de l’extension a lancé cette direction avec un compagnon factice. Vérifier la reprise physique après reconnexion des deux postes.
 
 La 0.12.29 conserve la liaison dans Activités et la grille des applications. Régression reproduite en 0.12.28 dans GNOME isolé avec compagnon factice. Les demandes de restauration utilisent les portails du poste dès le premier partage. Vérifier encore sur les deux machines la délivrance effective des jetons, le retour du pointeur après un changement d’écran et le démarrage sans interaction après reconnexion.
 

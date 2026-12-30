@@ -51,11 +51,13 @@ def endpoint(role):
         pair_keys.authorize('sender', '192.168.99.1', control, shell)
         core.save_config(dict(schema=1, hosts={}, peer_permissions={'sender': ['catalog.list', 'app.prepare']}))
         return 0
-    if role == 'receive':
+    if role == 'receive' and resume:
+        return share.run('sender', 'receive', resume)
+    if role in ('receive', 'downgrade'):
         _, key = pair_keys.ensure('sender', 'control')
         pair_keys.authorize('sender', '192.168.99.1', key)
         core.save_config(dict(schema=1, hosts={}, peer_permissions={'sender': ['catalog.list']}))
-        return share.run('sender', 'receive', resume)
+        return 0 if role == 'downgrade' else share.run('sender', 'receive')
     core.save_config(dict(schema=1, hosts={'target': dict(
         name='Target', user='target', address='192.168.99.2', interface='enp1s0',
         control_key='/unused', permissions=['catalog.list'])}))
@@ -123,6 +125,10 @@ def lab(binary):
                 receiver.wait(3)
                 print('Both stopped')
         outgoing, incoming = sender.profile, receiver.profile
+        with start('receive', incoming) as restricted:
+            expect(restricted, 'DENIED')
+        subprocess.run([sys.executable, __file__, '--lab', 'prepare'],
+                       env=environment(tmp, 'receive'), check=True)
         with start('send', outgoing) as sender:
             expect(sender, 'RETRY')
             with start('receive', incoming) as receiver:
@@ -142,6 +148,8 @@ def lab(binary):
             sender.stdin.close()
             assert sender.wait(2) == 0
         print('Delayed peer, stale profile and cancelled retry verified')
+        subprocess.run([sys.executable, __file__, '--lab', 'downgrade'],
+                       env=environment(tmp, 'receive'), check=True)
         with start('send') as sender:
             expect(sender, 'DENIED')
         subprocess.run([sys.executable, __file__, '--lab', 'prepare'],

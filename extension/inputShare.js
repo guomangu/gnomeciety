@@ -40,17 +40,25 @@ export class InputShare {
         this.settings = settings;
         const section = new PopupMenu.PopupMenuSection();
         let expanded = false;
+        this.refreshProfiles = () => {
+            if (expanded)
+                this.drawProfiles(section);
+        };
         options.addMenuItem(new NavigationItem(_('Clavier et souris au démarrage'), () => {
             expanded = !expanded;
             if (expanded)
-                this.drawProfiles(section);
-            else
+                this.refreshProfiles();
+            else {
+                this.cancelRecent();
                 section.removeAll();
+            }
         }));
         options.addMenuItem(section);
         options.connect('open-state-changed', (_menu, open) => {
-            if (open && expanded)
-                this.drawProfiles(section);
+            if (open)
+                this.refreshProfiles();
+            else
+                this.cancelRecent();
         });
         const selected = this.selected();
         if (resume && selected) {
@@ -105,29 +113,95 @@ export class InputShare {
             _('Démarrage automatique désactivé'));
     }
 
+    remember(id, side, pin, activate) {
+        const rows = this.profiles().filter(row => row[0] !== id || row[1] !== side);
+        const selected = this.selected();
+        if (!this.save([...rows, [id, side, pin]]))
+            return;
+        if (activate)
+            this.select(pin);
+        else {
+            if (selected && selected[0] === id && selected[1] === side && selected[2] !== pin)
+                this.select('');
+            Main.notify(_('Clavier et souris'), _('Configuration enregistrée'));
+        }
+    }
+
+    cancelRecent() {
+        this.lookup?.force_exit();
+        this.lookup = null;
+    }
+
+    recent(menu, title) {
+        const failure = () => this.note(menu, _('Impossible de rechercher les partages précédents.'));
+        try {
+            const flags = Gio.SubprocessFlags;
+            const proc = this.lookup = Gio.Subprocess.new(['distributed-desktops', 'input-recent'],
+                flags.STDOUT_PIPE | flags.STDERR_SILENCE);
+            proc.communicate_utf8_async(null, null, (child, result) => {
+                if (child !== this.lookup)
+                    return;
+                this.lookup = null;
+                try {
+                    const [, output] = child.communicate_utf8_finish(result);
+                    if (!child.get_successful())
+                        return failure();
+                    const pins = new Set(this.profiles().map(row => row[2]));
+                    const rows = JSON.parse(output);
+                    for (const row of rows) {
+                        if (!Array.isArray(row) || row.length !== 3)
+                            continue;
+                        const [id, side, pin] = row;
+                        if (!/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,127}$/.test(id) ||
+                            !['left', 'right', 'top', 'bottom'].includes(side) ||
+                            !/^[a-f0-9]{64}$/.test(pin) || pins.has(pin))
+                            continue;
+                        pins.add(pin);
+                        menu.addAction(_('Activer au démarrage') + ' · ' + title(id, side),
+                            () => this.remember(id, side, pin, true));
+                    }
+                    if (!pins.size)
+                        this.note(menu, _('Dans le plan de partage, cochez le lancement à l’ouverture de session.'));
+                } catch {
+                    failure();
+                }
+            });
+        } catch {
+            this.lookup = null;
+            failure();
+        }
+    }
+
     drawProfiles(menu) {
+        this.cancelRecent();
         menu.removeAll();
         const state = this.session;
         const current = this.selected();
         const names = {receive: _('Réception'), left: _('Bord gauche'), right: _('Bord droit'),
             top: _('Bord supérieur'), bottom: _('Bord inférieur')};
         const title = (id, side) => id + ' · ' + names[side];
-        this.note(menu, current ? _('Au démarrage') + ' · ' + title(...current) :
-            _('Démarrage automatique désactivé'));
+        if (current)
+            this.note(menu, _('Au démarrage') + ' · ' + title(...current));
         if (this.settings.get_string('input-startup'))
             menu.addAction(_('Désactiver le démarrage automatique'), () => this.select(''));
         if (state?.ready && state.pin) {
             const {id, side, pin} = state;
-            menu.addAction(_('Enregistrer le partage en cours') + ' · ' + title(id, side), () => {
-                if (state !== this.session)
-                    return;
-                const rows = this.profiles().filter(row => row[0] !== id || row[1] !== side);
-                if (this.save([...rows, [id, side, pin]]))
-                    Main.notify(_('Clavier et souris'), _('Configuration enregistrée'));
-            });
+            if (!this.profiles().some(row => row[2] === pin)) {
+                if (side === 'receive')
+                    this.note(menu, _('Ce poste pourra contrôler toute votre session'));
+                menu.addAction(_('Activer au démarrage') + ' · ' + title(id, side), () => {
+                    if (state === this.session)
+                        this.remember(id, side, pin, true);
+                });
+                menu.addAction(_('Enregistrer le partage en cours') + ' · ' + title(id, side), () => {
+                    if (state === this.session)
+                        this.remember(id, side, pin, false);
+                });
+            }
+        } else if (state) {
+            this.note(menu, state.ready ? _('Vérifier la clé SSH pour enregistrer') : _('Préparation'));
         } else {
-            this.note(menu, state?.ready ? _('Vérifier la clé SSH pour enregistrer') :
-                _('Établir un partage pour l’enregistrer'));
+            this.recent(menu, title);
         }
         for (const [id, side, pin] of this.profiles()) {
             this.note(menu, title(id, side));
@@ -204,14 +278,12 @@ export class InputShare {
                 this.layout = null;
                 try {
                     const [, text] = child.communicate_utf8_finish(result);
-                    const choice = text.trim();
+                    const match = /^(left|right|top|bottom)( startup)?$/.exec(text.trim());
                     if (!child.get_successful())
                         return failure();
-                    if (!choice)
-                        return;
-                    if (!['left', 'right', 'top', 'bottom'].includes(choice))
-                        return failure();
-                    this.start(id, choice);
+                    if (!match)
+                        return text.trim() ? failure() : undefined;
+                    this.start(id, match[1], null, false, false, Boolean(match[2]));
                 } catch {
                     failure();
                 }
@@ -228,14 +300,14 @@ export class InputShare {
         return Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked;
     }
 
-    start(id, side, pin = null, automatic = false, paired = false) {
+    start(id, side, pin = null, automatic = false, paired = false, saveStartup = false) {
         this.cancelStartup();
         const title = _('Clavier et souris');
         if (this.session)
             return Main.notify(title, _('Un partage est déjà en cours'));
         if (this.blocked())
             return Main.notify(title, _('Déverrouillez la session locale.'));
-        const state = this.session = {id, side, pin, automatic};
+        const state = this.session = {id, side, pin, automatic, saveStartup};
         try {
             state.signal = Main.sessionMode.connect('updated', () => {
                 if (this.session === state && this.blocked())
@@ -307,8 +379,15 @@ export class InputShare {
                     ARMED: _('Partage prêt'), ENTERED: _('Partage prêt')}[line];
                 if (!text)
                     return this.stop(_('Partage interrompu'));
-                if (line === 'ARMED') {
+                if (line === 'ARMED' && !state.ready) {
                     state.ready = true;
+                    if (state.saveStartup) {
+                        if (state.pin)
+                            this.remember(state.id, state.side, state.pin, true);
+                        else
+                            Main.notify(_('Clavier et souris'), _('Vérifier la clé SSH pour enregistrer'));
+                    }
+                    this.refreshProfiles?.();
                     Main.notify(_('Clavier et souris'), state.id + ' · ' +
                         (state.side === 'receive' ? _('Partage prêt') :
                             _('Retour · Ctrl + Alt + Maj + Super gauches')));
@@ -340,6 +419,8 @@ export class InputShare {
     }
 
     destroy() {
+        this.refreshProfiles = null;
+        this.cancelRecent();
         this.layout?.force_exit();
         this.layout = null;
         this.cancelStartup();

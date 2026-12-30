@@ -156,6 +156,32 @@ class InputTests(unittest.TestCase):
                 patch.object(os, 'read', side_effect=[engine.frame(b'A', b'12345678'), b'']):
             session.run()
 
+    def test_recent_only_suggests_current_lan_binding_without_reading_token(self):
+        p = share.input_profiles
+        os.environ['XDG_CACHE_HOME'] = str(self.tmp)
+        host = dict(address='192.168.1.1', interface='eth0', user='demo',
+                    permissions=['app.prepare'], control_key='key')
+        config = {'hosts': {'lab': host}}
+        with patch.object(p, 'host_keys', return_value=['original']) as keys:
+            pin = p.binding(config, 'lab', 'left', None)
+            folder = p.cache(pin) / 'lan-mouse'
+            folder.mkdir()
+            token = folder / 'input-capture.token'
+            token.write_text('test')
+            token.chmod(0o600)
+            with patch.object(Path, 'open', side_effect=AssertionError):
+                self.assertEqual(p.recent(config), [('lab', 'left', pin)])
+            host['wan_enabled'] = True
+            self.assertFalse(p.recent(config))
+            host['wan_enabled'] = False
+            keys.return_value = ['changed']
+            self.assertFalse(p.recent(config))
+            keys.return_value = ['original']
+            token.chmod(0o644)
+            self.assertFalse(p.recent(config))
+            token.unlink()
+            self.assertFalse(p.recent(config))
+
     def test_cache_is_per_profile(self):
         from dd import input_profiles as profiles
         os.environ['XDG_CACHE_HOME'] = str(self.tmp)

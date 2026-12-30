@@ -308,10 +308,13 @@ def _run(identity, side, resume, preset, paired):
             return 1
         before = core.config()
         if paired is not None:
-            if side != 'receive' or 'app.prepare' not in before.get('peer_permissions', {}).get(identity, []):
+            if side != 'receive':
                 raise ValueError('DENIED')
             preset = paired
-        pin = pair_keys.control_binding(identity, full=paired is not None) if side == 'receive' else None
+        full = side == 'receive' and (resume is not None or preset is not None)
+        if full and 'app.prepare' not in before.get('peer_permissions', {}).get(identity, []):
+            raise ValueError('DENIED')
+        pin = pair_keys.control_binding(identity, full=full) if side == 'receive' else None
 
         try:
             binding = input_profiles.binding(before, identity, side, pin)
@@ -327,7 +330,7 @@ def _run(identity, side, resume, preset, paired):
             if pin:
                 return (before.get('peer_permissions', {}).get(identity) ==
                         current.get('peer_permissions', {}).get(identity) and
-                        pin == pair_keys.control_binding(identity, full=paired is not None))
+                        pin == pair_keys.control_binding(identity, full=full))
             return before['hosts'].get(identity) == current['hosts'].get(identity)
 
         with connect(identity, side, validate, resume is not None) as (reader, writer, close):

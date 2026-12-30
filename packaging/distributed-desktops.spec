@@ -1,7 +1,7 @@
 # Keep the locally built stripped ELF byte-identical to its published SHA-256.
 %global __brp_strip_comment_note %{nil}
 Name: distributed-desktops
-Version: 0.12.29
+Version: 0.12.30
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
@@ -20,6 +20,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.30-1
+- Enable input startup directly from a known layout or after a successful connection.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.29-1
 - Preserve input sessions across shell navigation and restore portal grants per peer.
 

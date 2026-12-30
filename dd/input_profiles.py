@@ -24,7 +24,7 @@ def host_keys(address):
     return sorted({(row[1], row[2]) for row in rows})
 
 
-def binding(config, identity, side, incoming):
+def binding(config, identity, side, incoming, *, known=None):
     if side == 'receive':
         if not incoming or not config.get('peer_permissions', {}).get(identity):
             raise ValueError('DENIED')
@@ -34,9 +34,39 @@ def binding(config, identity, side, incoming):
         if not host or not host['permissions'] or host.get('wan_enabled'):
             raise ValueError('DENIED')
         target = (host['address'], host['interface'], host['user'], host['control_key'],
-                  host_keys(host['address']))
+                  known if known is not None else host_keys(host['address']))
     value = json.dumps([identity, side, target], separators=(',', ':')).encode()
     return hashlib.sha256(value).hexdigest()
+
+
+def recent(config):
+    """Suggest outgoing directions without reading tokens or granting startup."""
+    from .input_engine import SIDES
+    root = Path(os.getenv('XDG_CACHE_HOME') or Path.home() / '.cache') / 'distributed-desktops-input'
+    if not root.is_absolute() or not root.is_dir() or root.is_symlink():
+        return []
+    rows = []
+    for identity, host in config['hosts'].items():
+        if not host['permissions'] or host.get('wan_enabled'):
+            continue
+        try:
+            known = host_keys(host['address'])
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            continue
+        for side in SIDES:
+            pin = binding(config, identity, side, None, known=known)
+            folder = root / pin
+            if not folder.is_dir() or folder.is_symlink():
+                continue
+            try:
+                token = cache(pin) / 'lan-mouse' / 'input-capture.token'
+                info = token.lstat()
+                if (stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid()
+                        and not info.st_mode & 0o077 and 0 < info.st_size <= 4096):
+                    rows.append((identity, side, pin))
+            except (OSError, ValueError):
+                continue
+    return rows
 
 
 def _directory(profile=None):

@@ -42,6 +42,41 @@ key = profile;
 check(!share.selected(), 'malformed profile');
 """)
 
+    def test_recent_startup_requires_explicit_click_and_ignores_stale_result(self):
+        self.run_menu(SCENARIO + """
+const share = shell.inputShare, settings = shell.settings;
+let rows = [], key = '', callbacks = [];
+settings.get_value = () => new GLib.Variant('a(sss)', rows);
+settings.get_string = () => key;
+settings.set_value = (_, value) => {rows=value.deepUnpack();return true;};
+settings.set_string = (_, value) => {key=value;return true;};
+const pin = 'a'.repeat(64);
+const recent = [['acer','left',pin],['acer','left',pin],['lab','receive',pin],['lab','bad','x']];
+Gio.SubprocessFlags = {STDOUT_PIPE:1,STDERR_SILENCE:2};
+Gio.Subprocess = {new(args){
+    check(args[1] === 'input-recent', 'unexpected action');
+    return {communicate_utf8_async(_a,_b,cb){callbacks.push(() => cb(this, {}));},
+        communicate_utf8_finish(){return [true, JSON.stringify(recent)];},
+        get_successful(){return true;}, force_exit(){}};
+}};
+const panel = new Menu();
+share.drawProfiles(panel);
+share.drawProfiles(panel);
+callbacks.shift()();
+check(!panel.find('Activer au démarrage'), 'stale async result');
+callbacks.shift()();
+check(!key && !rows.length && !share.session, 'automatic opt in');
+const actions = panel.items.filter(row => row.label?.text.startsWith('Activer au démarrage'));
+check(actions.length === 1 && actions[0].label.text.includes('Bord gauche'), 'bad proposal');
+actions[0].action();
+check(key === pin && rows.length === 1 && !share.session, 'lost startup');
+share.drawProfiles(panel);
+callbacks.shift()();
+check(!panel.find('Activer au démarrage'), 'duplicate activation');
+panel.find('Désactiver').action();
+check(!key && rows.length === 1, 'disable removed profile');
+""")
+
     def test_input_share_status_and_guard(self):
         self.run_menu(SCENARIO + """
 const share = shell.inputShare;
@@ -91,8 +126,13 @@ check(closed === 1 && !share.session && !share.icon.visible, 'manual stop');
 onRead();
 check(!share.session, 'stale callback');
 Main.overview.visible = true;
-share.start('acer', 'right');
-for (line of ['PORTAL','ARMED']) onRead();
+let saved = [];
+share.remember = (...args) => saved.push(args);
+share.start('acer', 'right', null, false, false, true);
+for (line of ['PROFILE ' + binding, 'PORTAL']) onRead();
+check(!saved.length, 'unconfirmed profile saved');
+for (line of ['ARMED','ARMED']) onRead();
+check(saved.length === 1 && saved[0].join() === ['acer','right',binding,true].join(), 'save after ARMED');
 navigate();
 Main.sessionMode.currentMode = 'unlock-dialog';
 listeners.updated();

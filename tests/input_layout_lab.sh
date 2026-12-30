@@ -14,4 +14,4 @@ trap 'kill "$shell" 2>/dev/null || true' EXIT
 sleep 3
 WAYLAND_DISPLAY=wayland-lab python3 tests/input_layout_lab.py >"$HOME/result"
 cat "$HOME/result"
-grep -qx left "$HOME/result"
+grep -qx 'left startup' "$HOME/result"

@@ -1284,9 +1284,6 @@ msgstr "Configuration saved"
 msgid "Vérifier la clé SSH pour enregistrer"
 msgstr "Check the SSH key before saving"
 
-msgid "Établir un partage pour l’enregistrer"
-msgstr "Connect before saving"
-
 msgid "Relancer maintenant"
 msgstr "Start now"
 
@@ -1376,3 +1373,15 @@ msgstr "The paired computer starts receiving automatically. GNOME may request pe
 
 msgid "Cache privé indisponible. Autorisations temporaires."
 msgstr "Private cache unavailable. Permissions are temporary."
+
+msgid "Lancer aussi ce partage à l’ouverture de session"
+msgstr "Also start sharing at login"
+
+msgid "Impossible de rechercher les partages précédents."
+msgstr "Could not look up previous shares."
+
+msgid "Activer au démarrage"
+msgstr "Enable at login"
+
+msgid "Dans le plan de partage, cochez le lancement à l’ouverture de session."
+msgstr "In the sharing layout, select the option to start sharing at login."

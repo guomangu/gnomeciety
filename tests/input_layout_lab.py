@@ -30,6 +30,9 @@ def exercise():
     assert not positions[1].get_active()
     confirm = next(w for w in controls if w.has_css_class('suggested-action'))
     assert confirm.get_sensitive()
+    option = next(w for w in widgets(win) if isinstance(w, Gtk.CheckButton))
+    assert not option.get_active()
+    option.set_active(True)
     confirm.emit('clicked')
     return False
 

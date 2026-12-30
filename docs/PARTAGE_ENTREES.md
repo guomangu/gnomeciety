@@ -1,10 +1,10 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.29
+# Clavier et souris entre le Dell et l’Acer · 0.12.30
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.29](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.30](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez que le Dell utilise la route LAN directe et que l’Acer lui a déjà accordé le lancement d’applications avec les clés de contrôle et Waypipe de l’appairage Ordinateurs. Un simple accès au catalogue ou une clé SSH générique ne suffit pas. Cette vérification ne lance aucune application Waypipe.
 3. Le RPM x86_64 inclut [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) dans le dossier privé du compagnon. Bubblewrap est requis par DNF. N’ouvrez pas le port UDP 4242 et ne démarrez pas Lan Mouse séparément. La commande `which lan-mouse` peut ne rien afficher. Pour vérifier la copie intégrée, utilisez `/usr/libexec/distributed-desktops/lan-mouse -V`. Le ZIP seul ne fournit pas le moteur.
 
@@ -24,10 +24,14 @@ Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle p
 
 ## Enregistrer et démarrer automatiquement
 
-Pour démarrer à la connexion, enregistrez le profil sur le Dell après un premier partage réussi. Sur l’Acer, cette étape est facultative et permet de préparer la réception dès la connexion. **Sur chaque ordinateur à configurer**, ouvrez **Ordinateurs → Options → Clavier et souris au démarrage → Enregistrer le partage en cours**. L’enregistrement seul ne donne aucune autorisation permanente. Rouvrez le sous-menu et choisissez la configuration sauvegardée.
+Sur le Dell, choisissez une seule des méthodes suivantes.
 
-- Sur l’Acer, choisissez le profil du Dell en **Réception**, puis **Autoriser ce poste à chaque démarrage**. Ce choix permet à ce poste de piloter toute la session graphique ouverte, y compris quand vous n’êtes pas devant l’Acer.
-- Sur le Dell, choisissez le profil de l’Acer et le bord voulu, puis **Utiliser à chaque démarrage**.
+- **Partage déjà utilisé, même arrêté** — Ouvrez **Ordinateurs → Options → Clavier et souris au démarrage**. Choisissez **Activer au démarrage · acer · Bord gauche** si l’Acer est placé à gauche. L’extension retrouve les directions pour lesquelles la clé SSH correspond toujours au profil LAN et un jeton de capture privé existe. Cette sélection ne lance aucune connexion immédiate.
+- **Nouveau partage ou absence de direction proposée** — Ouvrez **Ordinateurs → Acer → Partager clavier et souris**, placez l’Acer et cochez **Lancer aussi ce partage à l’ouverture de session**. Cliquez sur **Démarrer le partage**. Le choix est enregistré seulement lorsque le moteur est prêt et l’identité vérifiée. Annuler ou échouer laisse le démarrage précédent intact.
+- **Partage en cours** — Dans les mêmes options, cliquez sur **Activer au démarrage**. Pour conserver le profil sans l’activer, utilisez **Enregistrer le partage en cours**. Pour un profil déjà enregistré, choisissez **Utiliser à chaque démarrage**.
+
+La mention **Au démarrage** indique le profil sélectionné. Si elle est affichée avec le bon poste et le bon bord, le démarrage est déjà actif. La réception à la demande sur l’Acer suffit pour un appairage complet. Prérégler la réception sur l’Acer reste facultatif et nécessite les mêmes droits.
+
 - Plusieurs configurations peuvent être enregistrées. Une seule est sélectionnée par poste. **Relancer maintenant** lance un essai ponctuel avec le profil enregistré. **Désactiver le démarrage automatique** conserve la configuration. **Oublier cette configuration** la retire et demande l’effacement de son éventuel jeton de restauration local.
 
 À la prochaine activation de l’extension, notamment à l’ouverture de la session utilisateur, le menu lance automatiquement le profil sélectionné. L’aperçu Activités initial peut rester ouvert. Les deux sessions doivent être ouvertes et déverrouillées. La connexion au compte GNOME reste nécessaire. Aucun démarrage de service de saisie avant connexion. Le réglage de démarrage et l’autorisation système sont indépendants.

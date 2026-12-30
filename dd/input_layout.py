@@ -153,6 +153,8 @@ def choose(identity, initial):
         area.set_cursor_from_name('grab')
         note = label(_('Le poste associé démarre la réception automatiquement. GNOME peut demander une autorisation.'))
         label(_('Retour · Ctrl + Alt + Maj + Super gauches'), 'dim-label')
+        startup = Gtk.CheckButton(label=_('Lancer aussi ce partage à l’ouverture de session'))
+        box.append(startup)
         actions = Gtk.Box(spacing=10, halign=Gtk.Align.END)
         box.append(actions)
         cancel = Gtk.Button(label=_('Annuler'))
@@ -161,7 +163,7 @@ def choose(identity, initial):
         actions.append(cancel)
         actions.append(confirm)
         def submit(*_args):
-            chosen.append(side)
+            chosen.append(side + (' startup' if startup.get_active() else ''))
             win.close()
         cancel.connect('clicked', lambda *_: win.close())
         confirm.connect('clicked', submit)

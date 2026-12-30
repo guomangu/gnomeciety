@@ -1,11 +1,11 @@
 #!/bin/bash
 # Private Shell, keyfile settings and a fake companion. No network or real input.
 set -eu
-if [[ $# == 0 ]]; then
+if [[ ${1:-} != inside ]]; then
     dir=$(mktemp -d /tmp/dd-startup.XXXXXXXX)
     trap 'rm -rf -- "$dir"' EXIT
     mkdir -m700 "$dir/run" "$dir/bin"
-    env -i HOME="$dir" DD_LAB="$dir" XDG_RUNTIME_DIR="$dir/run" PATH="$dir/bin:/usr/bin:/bin" \
+    env -i DD_RECENT="${1:-}" HOME="$dir" DD_LAB="$dir" XDG_RUNTIME_DIR="$dir/run" PATH="$dir/bin:/usr/bin:/bin" \
         LANG=C.UTF-8 GIO_USE_VFS=local GSETTINGS_BACKEND=keyfile LIBGL_ALWAYS_SOFTWARE=1 \
         timeout 32s dbus-run-session -- bash "$0" inside
     exit
@@ -13,7 +13,9 @@ fi
 [[ $HOME == /tmp/dd-startup.* && $HOME == "$DD_LAB" && $XDG_RUNTIME_DIR == "$HOME/run" ]]
 cat > "$HOME/bin/distributed-desktops" <<'SCRIPT'
 #!/bin/bash
-if [[ $1 == input-share ]]; then
+if [[ $1 == input-recent ]]; then
+    printf '[["lab","left","%064d"]]\n' 1
+elif [[ $1 == input-share ]]; then
     echo "$1 $2 $3 $4" >> "$HOME/started"
     echo ARMED
     cat >/dev/null
@@ -28,8 +30,10 @@ gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0"
 folder="$HOME/.local/share/gnome-shell/extensions/$uuid/schemas"
 glib-compile-schemas "$folder"
 pin=$(printf '%064d' 0)
-gsettings --schemadir "$folder" set "$schema" input-presets "[('lab', 'receive', '$pin')]"
-gsettings --schemadir "$folder" set "$schema" input-startup "$pin"
+if [[ $DD_RECENT != recent ]]; then
+    gsettings --schemadir "$folder" set "$schema" input-presets "[('lab', 'receive', '$pin')]"
+    gsettings --schemadir "$folder" set "$schema" input-startup "$pin"
+fi
 gsettings set org.gnome.shell enabled-extensions "['$uuid']"
 # Drive only the disposable copy in the nested Shell. The companion has no devices.
 python3 - "$folder/../extension.js" <<'PYTEST'
@@ -40,7 +44,25 @@ source = p.read_text()
 marker = '    enable() {'
 assert source.count(marker) == 1
 p.write_text(source.replace(marker, marker + '''
-        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 3000, () => {
+        if (GLib.getenv('DD_RECENT') === 'recent' &&
+            !GLib.file_test(GLib.get_home_dir() + '/selected', GLib.FileTest.EXISTS)) {
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1800, () => {
+                const share = this.inputShare;
+                const menu = new PopupMenu.PopupMenuSection();
+                share.drawProfiles(menu);
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+                    const row = menu._getMenuItems().find(item => item.label?.text.includes('lab'));
+                    if (row?.reactive && !share.session && !share.selected()) {
+                        row.activate(null);
+                        if (share.selected()?.[1] === 'left' && !share.session)
+                            GLib.file_set_contents(GLib.get_home_dir() + '/selected', 'ok');
+                    }
+                    menu.destroy();
+                    return GLib.SOURCE_REMOVE;
+                });
+                return GLib.SOURCE_REMOVE;
+            });
+        } else GLib.timeout_add(GLib.PRIORITY_DEFAULT, 3000, () => {
             const share = this.inputShare;
             const session = share.session;
             const steps = [
@@ -71,9 +93,21 @@ gnome-shell --headless --wayland --no-x11 --wayland-display=wayland-lab \
     --virtual-monitor=1280x720 >"$HOME/shell" 2>&1 &
 shell=$!
 trap 'kill "$shell" 2>/dev/null || true' EXIT
+side=receive
+if [[ $DD_RECENT == recent ]]; then
+    for i in {1..80}; do [[ -f $HOME/selected ]] && break; sleep .15; done
+    if [[ ! -f $HOME/selected || -f $HOME/started ]]; then
+        tail -20 "$HOME/shell"
+        exit 1
+    fi
+    gsettings --schemadir "$folder" get "$schema" input-startup | grep -q "$(printf '%064d' 1)"
+    gnome-extensions disable "$uuid"
+    gnome-extensions enable "$uuid"
+    side=left
+fi
 for i in {1..80}; do [[ -f $HOME/started ]] && break; sleep .15; done
 gnome-extensions info "$uuid"|grep 'State: ACTIVE'
-if ! grep -q '^input-share lab receive --resume$' "$HOME/started"; then
+if ! grep -q "^input-share lab $side --resume$" "$HOME/started"; then
     tail -12 "$HOME/shell"
     exit 1
 fi

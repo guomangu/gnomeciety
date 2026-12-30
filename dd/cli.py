@@ -31,6 +31,7 @@ def parser():
         return p
 
     command("input-peers")
+    command("input-recent")
     command("input-layout", "host", "initial")
     group = command("input-share", "host", "side").add_mutually_exclusive_group()
     group.add_argument("--resume")
@@ -260,11 +261,14 @@ def main():
         if a.cmd == "input-layout":
             from . import input_layout
             return input_layout.choose(a.host, a.initial)
-        if a.cmd in ("input-peers", "input-share", "input-forget"):
+        if a.cmd in ("input-peers", "input-share", "input-forget", "input-recent"):
             from . import input_share
             try:
                 if a.cmd == "input-forget":
                     input_share.input_profiles.forget(a.profile)
+                    return 0
+                if a.cmd == "input-recent":
+                    print(json.dumps(input_share.input_profiles.recent(input_share.core.config())))
                     return 0
                 if a.cmd == "input-peers":
                     for peer, _ in input_share.incoming():
