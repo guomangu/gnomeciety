@@ -39,10 +39,23 @@ def cli(binary):
             require(f"{NAME} {action}" in help_text, f"Commande absente : {action}")
 
 
+def extension_id():
+    return json.loads((ROOT / "extension/metadata.json").read_text())["uuid"]
+
+
+def check_user_extensions():
+    data = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share") / "gnome-shell"
+    for sub in ("extensions", "extension-updates"):
+        path = data / sub / extension_id()
+        require(not path.exists() and not path.is_symlink(),
+                f"Copie utilisateur prioritaire dans {path}. Sauvegarder cette copie hors de GNOME Shell "
+                "puis rouvrir la session. Voir README.fr.md.")
+
+
 def extension(root):
-    uuid = json.loads((ROOT / "extension/metadata.json").read_text())["uuid"]
+    uuid = extension_id()
     folder = root / "usr/share/gnome-shell/extensions" / uuid
-    for name in ("tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
+    for name in ("inputShare.js", "tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
         file = folder / name
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
@@ -50,7 +63,7 @@ def extension(root):
     for name in ("game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py"):
         helper = root / "usr/libexec" / NAME / "dd" / name
         require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
-                f"Module de jeu isolé absent ou invalide ({name}).")
+                f"Module du compagnon absent ou invalide ({name}).")
     bridge = (folder / "bridge.js").read_text(encoding="utf-8")
     require(f"const RUNTIME_VERSION = '{VERSION}';" in bridge.splitlines(),
             f"Le pont GNOME ne correspond pas à la version {VERSION}.")
@@ -64,22 +77,25 @@ def installed():
     require(version == VERSION, "Le RPM installé diffère du dépôt. Vérifier la transaction DNF.")
     require(selected and SYSTEM.is_file() and os.path.samefile(selected, SYSTEM),
             "La commande du PATH ne correspond pas à /usr/bin/distributed-desktops.")
+    check_user_extensions()
     extension(Path("/"))
     cli(SYSTEM)
     print("Version du RPM et commandes système vérifiées.")
 
 
-def validate(path, name=NAME):
+def validate(path):
     require(path.is_file() and not path.is_symlink(), "RPM local absent. Utiliser make package.")
     meta = output(RPM, "-qp", "--qf", "%{NAME} %{VERSION} %{ARCH}", path)
-    require(meta == f"{name} {VERSION} {os.uname().machine}", "Nom, version ou architecture incorrects.")
+    require(meta == f"{NAME} {VERSION} {os.uname().machine}", "Nom, version ou architecture incorrects.")
     with (ROOT / "Cargo.toml").open("rb") as src:
         require(tomllib.load(src)["package"]["version"] == VERSION, "Versions Cargo et CLI différentes.")
 
 
-def archive(path, *, companion=False):
+def archive(path):
     # Only called for the RPM just built in this checkout.
-    validate(path, NAME + "-companion" if companion else NAME)
+    validate(path)
+    obsolete = output(RPM, "-qp", "--obsoletes", path).splitlines()
+    require(f"{NAME}-companion < 0.12.24-1" in obsolete, "Migration de l’ancien paquet absente.")
     with tempfile.TemporaryDirectory() as home:
         root = Path(home)
         payload = subprocess.check_output(["rpm2cpio", path], timeout=20)
@@ -87,17 +103,17 @@ def archive(path, *, companion=False):
                        cwd=root, timeout=20, check=True)
         binary = root / "usr/bin" / NAME
         require(binary.resolve().is_relative_to(root), "Lien du paquet hors du dossier extrait.")
-        if companion:
-            require(not (root / "usr/share/gnome-shell/extensions").exists(),
-                    "Le compagnon ne doit pas installer l’extension.")
-            lib = root / "usr/libexec" / NAME
-            require((lib / "schemas/gschemas.compiled").is_file(), "Schéma du compagnon absent.")
-            subprocess.run([sys.executable, "-c",
-                            "from dd.shell_settings import settings; assert settings() is not None"],
-                           cwd=lib, env=dict(PATH="/usr/bin:/bin", GSETTINGS_BACKEND="memory"),
-                           timeout=10, check=True)
-        else:
-            extension(root)
+        extension(root)
+        lib = root / "usr/libexec" / NAME
+        require(not (lib / "schemas").exists(), "Schéma privé dupliqué.")
+        subprocess.run([sys.executable, "-c",
+                        "from dd.shell_settings import settings; assert settings() is not None"],
+                       cwd=lib, env=dict(PATH="/usr/bin:/bin", GSETTINGS_BACKEND="memory"),
+                       timeout=10, check=True)
+        for rel in ("usr/lib/systemd/user/distributed-desktops.service",
+                    "usr/share/dbus-1/services/org.example.DistributedDesktops1.service",
+                    "usr/bin/distributed-desktops-pair", "usr/libexec/distributed-desktops/dd-preflight"):
+            require((root / rel).is_file(), f"Composant manquant dans le RPM ({rel}).")
         cli(binary)
         require((root / "usr/libexec" / NAME / "dd/switch.py").is_file(), "Module switch absent.")
     print("Archive RPM extraite et commandes testées.")
@@ -120,12 +136,12 @@ if __name__ == "__main__":
     try:
         if sys.argv[1:] == ["installed"]:
             installed()
-        elif len(sys.argv) == 3 and sys.argv[1] in ("archive", "companion", "install"):
+        elif len(sys.argv) == 3 and sys.argv[1] in ("archive", "install"):
             path = Path(sys.argv[2]).absolute()
             if sys.argv[1] == "install":
                 install(path)
             else:
-                archive(path, companion=sys.argv[1] == "companion")
+                archive(path)
         else:
             raise SystemExit("Utiliser make package, make check-rpm ou make install-rpm.")
     except (OSError, subprocess.SubprocessError) as error:

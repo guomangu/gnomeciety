@@ -1,5 +1,7 @@
 # Ordinateurs 0.12.21 · audit du 30 décembre 2026
 
+Cet audit décrit la 0.12.21. Depuis la 0.12.24, la distribution DNF passe par [un seul RPM](../README.fr.md#installation-avec-dnf).
+
 **Décision proposée — recette privée uniquement.** L’extension cible GNOME 51. Le compagnon local et celui de la machine de jeu interviennent à des endroits différents. Le ZIP seul ne suffit pas pour reproduire l’ensemble des corrections.
 
 ## Ce qui a été observé
@@ -27,7 +29,7 @@
 2. **Identité.** Remplacer l’UUID provisoire par un espace de noms maîtrisé et indiquer le dépôt de support. Le nom D-Bus d’exemple figure dans deux modules du ZIP et plusieurs composants du compagnon. Préparer une migration coordonnée des services, préférences et anciennes installations. L’exigence HTTPS et le refus de l’identité D-Bus provisoire relèvent du contrôle interne.
 3. **Vie privée et entrées.** Vérifier le consentement au presse-papiers, la transmission du mot de passe de partage et les refus d’appairage. La description déclare la capture. Expliquer au réviseur le sondage du clic gauche et de Super toutes les 16 ms, la touche virtuelle Ctrl droit et les dépendances aux acteurs internes de Mutter. Un clic très bref peut échapper au sondage. Ne pas étendre l’autorisation à toutes les fenêtres KWin. Les applications ordinaires restent exclues et le profil spécialisé actuel cible le raccourci Steam 49520.
 4. **Maintenance.** Revoir les appels aux programmes externes de displayLink.js, performance.js, screens.js et des préférences, avec arrêt du compagnon en cours de requête. Vérifier la fin des processus après annulation. Surveiller les avertissements asyncio de PyGObject avant Python 3.16. Le débit vidéo demandé, les profils de jeu et certains identifiants demeurent spécialisés. Vérifier aussi l’installation sur une machine propre sans les dépendances de développement.
-5. **Décision.** Relancer `python3 packaging/publication.py --public dist/*.shell-extension.zip` sur le seul ZIP candidat. La version actuelle échoue sur l’UUID, l’adresse de support, la licence et les deux occurrences D-Bus. Ne pas publier en l’état.
+5. **Décision.** Relancer `python3 packaging/publication.py --public build/*.shell-extension.zip` sur le seul ZIP candidat. La version actuelle échoue sur l’UUID, l’adresse de support, la licence et les deux occurrences D-Bus. Ne pas publier en l’état.
 
 Références consultées le 30 décembre 2026 — [règles de revue GNOME](https://gjs.guide/extensions/review-guidelines/review-guidelines.html) et [métadonnées de l’extension](https://gjs.guide/extensions/overview/anatomy.html).
 

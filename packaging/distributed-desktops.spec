@@ -1,34 +1,26 @@
-%bcond companion 0
-%if %{with companion}
-Name: distributed-desktops-companion
-Conflicts: distributed-desktops
-%else
 Name: distributed-desktops
-Conflicts: distributed-desktops-companion
-%endif
-Version: 0.12.23
+Version: 0.12.24
 Release: 1%{?dist}
-Summary: Bureaux distribués pour GNOME 51
+# Last split release was 0.12.23. Retire only older packages.
+Obsoletes: distributed-desktops-companion < 0.12.24-1
+Summary: Extension Ordinateurs et compagnon de session pour GNOME 51
 License: LicenseRef-Private
-Requires: python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
+Requires: gnome-shell, python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
 
 Suggests: bubblewrap, kwin, remmina, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
 
 %description
-Compagnon de session pour GNOME 51 à usage privé.
-%if %{without companion}
-Cette variante inclut l’extension expérimentale.
-%endif
+Extension GNOME Shell, compagnon, outils de contrôle et service utilisateur
+réunis dans un seul paquet pour les deux postes.
 
 %install
 mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
-%if %{with companion}
-mv "%{buildroot}/usr/share/gnome-shell/extensions/%{extension_uuid}/schemas" "%{buildroot}/usr/libexec/distributed-desktops/"
-rm -rf "%{buildroot}/usr/share/gnome-shell/extensions"
-%endif
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.24-1
+- Ship one RPM and replace the former companion package on upgrade.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.23-1
 - Add opt-in input sharing through isolated Lan Mouse workers over SSH.
 
@@ -166,9 +158,7 @@ rm -rf "%{buildroot}/usr/share/gnome-shell/extensions"
 /usr/bin/distributed-desktops-pair
 /usr/libexec/distributed-desktops
 /usr/lib/systemd/user/distributed-desktops.service
-%if %{without companion}
 /usr/share/gnome-shell/extensions/%{extension_uuid}
-%endif
 /usr/share/gnome-shell/search-providers/org.example.DistributedDesktops1.ini
 /usr/share/applications/org.example.DistributedDesktops1.desktop
 /usr/share/dbus-1/services/org.example.DistributedDesktops1.service

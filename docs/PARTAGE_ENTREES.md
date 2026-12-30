@@ -1,10 +1,10 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.23
+# Clavier et souris entre le Dell et l’Acer · 0.12.24
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le même RPM complet 0.12.23 sur chaque poste compatible, puis rouvrez les sessions. Autre installation possible avec le RPM compagnon et le ZIP ensemble. Ne superposez pas les deux RPM.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.24](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez l’appairage de contrôle SSH habituel avec une identité d’hôte connue et une route LAN directe. Le profil sortant du Dell doit avoir au moins un droit. Sur l’Acer, `distributed-desktops input-peers` doit proposer l’identifiant du Dell. Une clé gérée par l’appairage Ordinateurs, restreinte à son adresse source et à la commande de contrôle, ainsi qu’un profil entrant avec droits sont requis. Une clé SSH générique ne suffit pas. Ne modifiez pas les droits pour donner un accès permanent à la saisie.
 3. Vérifiez la présence de Bubblewrap (`/usr/bin/bwrap`), des portails GNOME InputCapture et RemoteDesktop et de [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0). Le moteur est une dépendance externe facultative des paquets. Cette version de l’extension accepte uniquement la version du protocole testée. N’ouvrez pas le port UDP 4242. N’exécutez pas une autre instance de Lan Mouse en parallèle.
 4. Pour les machines Linux x86_64 dépourvues du moteur, le bloc suivant installe le binaire amont dans votre répertoire utilisateur. Il vérifie l’empreinte publiée avec cette version et refuse de remplacer un fichier existant. La recherche privilégie le PATH du compagnon puis ~/.local/bin. Ne lancez pas le démon vous-même.

@@ -54,6 +54,17 @@ class VerificationTests(unittest.TestCase):
                 self.assertRaisesRegex(SystemExit, "switch"):
             verify.cli(Path("cli"))
 
+    def test_user_zip_and_pending_update_shadow_system_extension(self):
+        with TemporaryDirectory() as tmp, patch.dict(os.environ, {"XDG_DATA_HOME": tmp}):
+            verify.check_user_extensions()
+            for sub in ("extensions", "extension-updates"):
+                folder = Path(tmp) / "gnome-shell" / sub / verify.extension_id()
+                folder.mkdir(parents=True)
+                with self.assertRaisesRegex(SystemExit, "Copie utilisateur"):
+                    verify.check_user_extensions()
+                self.assertTrue(folder.is_dir())
+                folder.rmdir()
+
     def test_bad_digest_prevents_install(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "test.rpm"

@@ -1,4 +1,6 @@
-# État de la recette · 0.12.23
+# État de la recette · 0.12.24
+
+La 0.12.24 unifie la distribution DNF. Installation neuve, mise à jour du RPM complet et remplacement du compagnon 0.12.23 testés sous DNF5 dans trois racines temporaires avec une copie de la base RPM, sans dépôts, scripts ni déclencheurs système. Chaque cas laisse un seul paquet avec extension et service. Aucun changement de la session réelle.
 
 Le partage clavier et souris sans vidéo a passé les essais avec Lan Mouse 0.12.0 et des périphériques simulés. La recette physique sur le Dell et l’Acer reste ouverte. [Procédure et limites](docs/PARTAGE_ENTREES.md).
 

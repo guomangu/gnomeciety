@@ -1,18 +1,17 @@
 # Distribution privée
 
-La version 0.12.23 suggère Bubblewrap. Lan Mouse reste un binaire externe facultatif. Vérifier les deux modules Python du [partage sans vidéo](../docs/PARTAGE_ENTREES.md) dans le paquet.
+`make package` construit uniquement le RPM `distributed-desktops` pour l’architecture courante. Le manifeste `dist/SHA256SUMS` référence ce seul fichier. Les anciennes versions déjà présentes dans dist restent des archives. Le ZIP contrôlé reste dans build pour la préparation du store. DNF remplace les paquets compagnon antérieurs à 0.12.24. Le test d’archive vérifie cette règle, charge le schéma de l’extension depuis le compagnon et contrôle les composants du paquet. `make check-rpm` signale aussi une copie utilisateur prioritaire ou en attente. Voir [installation et migration](../README.fr.md#installation-avec-dnf).
 
-Pour la 0.12.22, le RPM suggère Remmina et les modules du portail et de la visionneuse. Ces dépendances facultatives sont à contrôler avant un partage. Le contrôle du RPM complet vérifie la présence de window_share.py.
+Lan Mouse reste une dépendance facultative du [partage sans vidéo](../docs/PARTAGE_ENTREES.md). Bubblewrap, Remmina et les composants vidéo sont suggérés par le RPM.
 
-`make package` lit l’UUID dans les métadonnées, contrôle le ZIP puis construit deux RPM privés incompatibles entre eux. Choisir le RPM complet pour la recette habituelle ou la variante `distributed-desktops-companion` avec une extension installée séparément. La variante embarque son propre schéma dans libexec. Le contrôle extrait les deux RPM, vérifie leurs commandes et charge le schéma du compagnon sans accès au bureau. Le manifeste couvre les trois fichiers. `make install-rpm` reste réservé à la variante complète.
 [Contrôle du ZIP avec publication.py](../docs/PUBLICATION.md) avant diffusion. Le mode `--public` signale les décisions de publication en attente.
 
 
-build.py prépare build/usr et le ZIP dans build avant copie vers dist par make package. Le spec empaquette cet arbre via make package.
+build.py prépare build/usr et le ZIP dans build. Le spec empaquette cet arbre via make package.
 user.py installe séparément sous ~/.local avec contrôle des empreintes. make dry-run affiche les chemins.
 smoke.py exerce le cycle utilisateur dans un HOME temporaire. build et dist sont régénérables et ignorés par Git.
 
-Le binaire Rust impose un RPM de l’architecture locale à partir de 0.2.0. Le manifeste SHA256SUMS cible le RPM courant et le ZIP. Le test utilisateur exerce check-host en simulation. session.py exécute le service construit et sa CLI en simulation sous dbus-run-session avec HOME et XDG temporaires. Lancer make check-session sur une machine autorisant les sockets Unix. Ce test indépendant de make check échoue explicitement si le courtier ne démarre pas.
+Le binaire Rust impose un RPM de l’architecture locale à partir de 0.2.0. Le test utilisateur exerce check-host en simulation. session.py exécute le service construit et sa CLI en simulation sous dbus-run-session avec HOME et XDG temporaires. Lancer make check-session sur une machine autorisant les sockets Unix. Ce test indépendant de make check échoue explicitement si le courtier ne démarre pas.
 
 distributed-desktops-pair est installé à côté du lanceur avec un lien dans bin. Le mode client crée un profil de lecture. Le mode host vérifie l’empreinte saisie localement avant ajout d’une entrée SSH limitée. pair_smoke.py teste deux répertoires personnels temporaires et une clé éphémère, sans serveur. Le RPM 0.4.0 couvre les deux rôles.
 

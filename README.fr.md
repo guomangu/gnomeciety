@@ -1,5 +1,41 @@
 # Installer sur Ultramarine 45, GNOME 51 sous Wayland
 
+## Installation avec DNF
+
+Sur chaque poste Ultramarine 45 x86_64 sous GNOME 51, téléchargez le même RPM. Depuis son dossier, fermez les partages en cours puis lancez cette commande pour installer ou mettre à jour Ordinateurs.
+
+```sh
+sudo dnf install ./distributed-desktops-0.12.24-1.um45.x86_64.rpm
+```
+
+Fermez puis rouvrez la session GNOME. Activez **Ordinateurs** dans Extensions si nécessaire. Le RPM installe ensemble l’extension, le service utilisateur, le compagnon et les outils d’appairage. Les permissions et les profils restent personnels. Les applications optionnelles, dont Lan Mouse, restent distinctes. Le RPM privé est non signé. Vérifiez sa provenance et son empreinte.
+
+**Migration depuis le compagnon seul.** DNF remplace automatiquement `distributed-desktops-companion` des versions précédentes. Si vous aviez aussi installé le ZIP dans votre compte, sa copie peut masquer celle du système. Sauvegardez uniquement cette extension personnelle hors des dossiers GNOME Shell avant la reconnexion. Le bloc suivant déplace les éventuelles copies active et en attente dans un dossier de sauvegarde unique, sans toucher aux profils ni aux réglages. Ignorez cette étape si vous aviez uniquement le RPM complet.
+
+```sh
+(
+    set -eu
+    uuid=distributed-desktops@example.org
+    data="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell"
+    backup=
+    for sub in extensions extension-updates
+    do
+        path="$data/$sub/$uuid"
+        if test -e "$path" || test -L "$path"
+        then
+            if test -z "$backup"
+            then
+                backup=$(mktemp -d "$HOME/Ordinateurs-sauvegarde.XXXXXXXX")
+                echo "$backup"
+            fi
+            mv -- "$path" "$backup/$sub"
+        fi
+    done
+)
+```
+
+## Installation depuis les sources
+
 Dans les exemples, Dell désigne le poste d’affichage et Acer le poste distant. Remplacer les noms, comptes, adresses et interfaces fictifs par ceux des deux postes. Lancer les commandes du projet à la racine du dépôt.
 
 [Assistant GNOME, mise à jour et premier lancement Waypipe](docs/ASSISTANT.md)
@@ -28,7 +64,7 @@ Rust et Cargo compilent la sonde native hors ligne avec le verrou Cargo.lock. Le
 
 Pour disposer des [deux choix du catalogue](docs/ASSISTANT.md#bureau-isolé-par-application), mettre à jour le compagnon et l’extension du poste d’affichage, puis fermer et rouvrir la session GNOME. Vérifier que les deux versions affichées dans **Mon identité** sont identiques.
 
-Pour activer la correction X11 du jeu isolé, [mettre à jour les deux postes en 0.12.23](docs/ASSISTANT.md#installer-le-même-rpm-sur-les-deux-postes), rouvrir les deux sessions GNOME et relancer le jeu en compatibilité accrue.
+Pour activer la correction X11 du jeu isolé, [mettre à jour les deux postes en 0.12.24](docs/ASSISTANT.md#installer-le-même-rpm-sur-les-deux-postes), rouvrir les deux sessions GNOME et relancer le jeu en compatibilité accrue.
 
 ## Choisir un mode d’installation
 
@@ -36,13 +72,13 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.12.23-1*.rpm
+rpm -qpl dist/distributed-desktops-0.12.24-1*.rpm
 make install-rpm && make check-rpm
 ```
 
 make install-rpm utilise le RPM déjà construit pour cette version et cette architecture, vérifie son empreinte puis lance DNF avec les dépôts désactivés pour cette transaction et contrôle la version réellement exécutée. Si une dépendance manque, relancer avec `DD_DNF_ONLINE=1 make install-rpm` lorsque les dépôts sont disponibles. Si DNF annonce qu’une mise à jour en attente sera invalidée, terminer cette mise à jour avant de poursuivre pour la conserver. `make check-rpm` est en lecture seule. En cas d’erreur, voir [le contrôle des versions](docs/BASCULE.md#contrôle-des-versions). Après mise à jour d’un service actif, le redémarrer dans la session utilisateur.
 
-Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. L’archive ZIP seule nécessite un compagnon déjà accessible. Elle s’installe avec `gnome-extensions install dist/*.zip`.
+Pour une copie personnelle sans privilèges, lancer `make dry-run`, puis `make install-user`. Les fichiers vont sous ~/.local, modes 644 et 755 pour les exécutables. Vérifier que ~/.local/bin est dans le PATH de la session et du shell SSH distant. La mise à jour répète la même commande et refuse les fichiers modifiés. Le ZIP de préparation au store reste dans `build/`. Ne le superposez pas au RPM.
 
 Fermer et rouvrir la session de test après installation. Sur chaque poste
 

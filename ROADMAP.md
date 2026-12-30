@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.23_
+_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.24_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 

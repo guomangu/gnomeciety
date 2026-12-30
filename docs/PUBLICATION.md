@@ -2,12 +2,12 @@
 
 Voir aussi [l’audit de la version 0.12.21](AUDIT_PRODUCTION.md).
 
-Cible vérifiée le 29 décembre 2026 pour GNOME Shell 51. Le ZIP contient le code GJS, les métadonnées, le style, les traductions et le schéma XML. Le compagnon, ses dépendances et les profils restent séparés. Le RPM privé regroupe actuellement les deux composants. Depuis 0.12.21, la variante `distributed-desktops-companion` omet l’extension et conserve le schéma privé. Utiliser cette variante avec le ZIP. Ne pas superposer les deux RPM.
+Cible vérifiée le 29 décembre 2026 pour GNOME Shell 51. Le ZIP contient le code GJS, les métadonnées, le style, les traductions et le schéma XML. Le compagnon, ses dépendances et les profils restent séparés. Le [RPM unique](../README.fr.md#installation-avec-dnf) fournit les deux composants. Le ZIP sert uniquement à préparer le store. Utiliser une session de test dédiée pour éviter de masquer l’extension système. Revoir la fourniture du compagnon aux utilisateurs du store avant toute publication.
 
 Depuis la racine du projet, après `make package`, contrôler le fichier exact qui vient d’être construit.
 
 ```sh
-archive="dist/$(python3 -c 'import json; print(json.load(open("extension/metadata.json"))["uuid"])').shell-extension.zip"
+archive="build/$(python3 -c 'import json; print(json.load(open("extension/metadata.json"))["uuid"])').shell-extension.zip"
 python3 packaging/publication.py "$archive"
 python3 packaging/publication.py --public "$archive"
 ```
