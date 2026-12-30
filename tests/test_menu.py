@@ -780,6 +780,7 @@ class Activities {draw() {} clear() {} destroy() {}}
 const Main = {extensionManager: {connect(){return 1;}, lookup(){return null;}, disconnect(){}}, notify: (_title, message) => notifications.push(message)};
 class Extension {}
 class WorkspaceBridge {destroy(){}}
+class SessionRestore {destroy(){}}
 let vanish;
 Main.panel = {addToStatusArea() {}};
 const PanelMenu = {Button: class {menu = new Menu(); add_child() {} destroy(){}}};
