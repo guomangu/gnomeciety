@@ -1,5 +1,9 @@
 # Validation hors ligne
 
+`test_codex_display.py` vérifie la stabilisation de la fenêtre et le nettoyage en GJS. `bash tests/grid-lab.sh --vshell` teste le clic sur les pages 2, 1 et 3 sur deux sorties privées. Ajouter --no-cards pour le témoin ou omettre --vshell pour le Shell standard. Le banc emploie des lanceurs inertes et une copie facultative de V-Shell. Sous charge, lancer un seul banc à la fois.
+
+Pour le correctif Lan Mouse appliqué sur les sources 0.12.0, compiler depuis leur racine `rustc --edition 2021 --test input-capture/src/outer_edges.rs -o target/test-edge`, puis exécuter `target/test-edge`. Les tests de barrières ne simulent pas l’autorisation interactive de GNOME.
+
 `test_retired_display.py` exécute les modules GJS de retrait d’écran dans un modèle local de Mutter. Il simule le retour automatique des fenêtres avant le signal final, le retrait simultané, les écrans vides, la renumérotation, les échecs et une migration tardive du gestionnaire de mosaïque. Il contrôle aussi la permutation atomique des tuiles, le délai déjà programmé et les positions par écran de Dash to Panel. Lancer `PYTHONPATH=tests python3 -m unittest test_retired_display`.
 
 `PYTHONPATH=tests python3 -m unittest test_session_restore test_bus test_waypipe_restore` couvre les relances Waypipe après démarrage décalé, le verrouillage pendant une connexion, les profils isolés, les autorisations du Shell et les anciens pairs. Les échanges D-Bus passent par des tubes privés. SSH et les applications restent simulés.

@@ -122,7 +122,7 @@ et les applications détectées sans lancer de fenêtre. Une invitation
 Waypipe autorise un accès shell complet au compte de l’hôte. Ne l’accepter
 que si cet accès est voulu.
 
-`activities.js` affiche les cartes LAN dans la vue Activités avec `stylesheet.css`. Vérifier le focus, le défilement et la fermeture avant confirmation. `displays.js` lit la disposition Mutter à l’ouverture de la page et à chaque changement de moniteur. GNOME conserve le placement et sa confirmation. `errors.js` partage les explications entre le panneau, les préférences et la recherche.
+`activities.js` réserve les cartes LAN au sélecteur de fenêtres. La grille, la recherche et les transitions masquent le conteneur réactif. Tester les points de pagination via `bash tests/grid-lab.sh --vshell` depuis la racine. Vérifier le focus, le défilement et la fermeture avant confirmation. `displays.js` lit la disposition Mutter à l’ouverture de la page et à chaque changement de moniteur. GNOME conserve le placement et sa confirmation. `errors.js` partage les explications entre le panneau, les préférences et la recherche.
 
 `ScrollSection` borne la hauteur des listes chargées après ouverture et suit le focus des lignes. Tester la molette et les deux sens de pagination selon [la recette UX](../docs/AUDIT_UX.md). Dans `machines.js`, les profils occupent l’accueil. Identité et version disposent de leur page et les données de transport sont sous Diagnostic avancé.
 
@@ -137,6 +137,8 @@ Le panneau s’appuie sur `screens.js` pour les actions Écrans, sur `topology.j
 `displayResume.js` sonde jusqu’à trois postes en parallèle, sérialise les demandes et attend une nouvelle sortie unique. Après disparition, il compare la session distante au bout de douze secondes. `layoutMemory.js` compare les géométries avant restauration par `screens.js`. `displayLink.js` présente les accords séparés d’envoi et de réception. Aucun mot de passe ne passe par le Shell. Pour la navigation du catalogue, tester `ScrollSection` à la molette, au pavé tactile et au clavier selon [la recette](../docs/AUDIT_UX.md).
 
 Dans `ScrollSection`, seul le clavier révèle automatiquement la ligne active. Le focus peut aussi provenir du survol. `displayLink.js` confie le premier affichage à `fullscreen.js` pendant 15 secondes au plus, puis libère le suivi. L’activation GNOME ferme Activités et la demande de plein écran reste ponctuelle.
+
+`chatWindowScale.js` observe les seuls changements de moniteurs. Pour le client ChatGPT du Dell, il compare les cadres logiques après stabilisation, vérifie l’identité du principal et demande un rafraîchissement. Si Blur my Shell 81 gère déjà cette fenêtre, son propre calcul de géométrie est sollicité. Aucun changement permanent de ses préférences. Contrôler le délai et les annulations avec test_codex_display.py.
 
 Au retrait d’une sortie virtuelle, `retiredDisplay.js` suit les fenêtres par connecteur avant la réaffectation de Mutter. `parkWindows.js` les regroupe sur un bureau dédié sans l’activer. Vérifier qu’une sortie vide ne crée aucun bureau et que les autres fenêtres gardent leur bureau, y compris après les migrations différées du gestionnaire de tuiles.
 

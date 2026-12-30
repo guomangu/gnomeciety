@@ -8,9 +8,9 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-class CodexDisplayTests(unittest.TestCase):
+class ChatWindowScaleTests(unittest.TestCase):
     def test_screen_change(self):
-        code = (ROOT / 'extension/codexDisplay.js').read_text()
+        code = (ROOT / 'extension/chatWindowScale.js').read_text()
         body = '\n'.join(line for line in code.splitlines() if not line.startswith('import '))
         fit = (ROOT / 'extension/windowFit.js').as_uri()
         with tempfile.TemporaryDirectory() as tmp:
@@ -60,7 +60,7 @@ const Main = {overview:signals, layoutManager:{monitors:[monitor,{index:1}]},
 const global = {backend:{get_monitor_manager:()=>manager}, display:{...signals,
     get_primary_monitor:()=>0,get_monitor_scale:i=>i ? scale : 1,
     list_all_windows:()=>[win,{...win,get_wm_class:()=>'Other'}]}};
-const guard = new CodexDisplay();
+const guard = new ChatWindowScale();
 emit('monitors-changing');
 scale = 2.5;
 monitor.x = 1366;

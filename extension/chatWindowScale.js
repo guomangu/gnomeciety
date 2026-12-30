@@ -8,9 +8,11 @@ function candidate(win) {
     if (win.get_window_type() !== Meta.WindowType.NORMAL || win.get_transient_for() ||
         win.minimized || win.is_fullscreen() || win.is_override_redirect())
         return false;
+    // Electron includes its profile directory in the X11 instance. Match
+    // the application identity independently of the user's profile path.
     const instance = win.get_wm_class_instance();
     return win.get_client_type() === Meta.WindowClientType.X11
-        ? win.get_wm_class() === 'Chatgpt' && /^chatgpt \(.+\/\.config\/Codex\)$/.test(instance ?? '')
+        ? win.get_wm_class() === 'Chatgpt' && instance?.startsWith('chatgpt (') && instance.endsWith(')')
         : win.get_wm_class() === 'chatgpt' && instance === 'chatgpt';
 }
 
@@ -61,7 +63,7 @@ function repaint(win) {
         owner.update_size?.(win);
 }
 
-export class CodexDisplay {
+export class ChatWindowScale {
     pending = new Map();
     signals = [];
 

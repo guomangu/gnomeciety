@@ -173,6 +173,12 @@ Le compagnon réessaie les erreurs temporaires avec un délai croissant. Une ide
 
 Cette fonction relance les programmes. Les documents, le point de sauvegarde du jeu et les fenêtres internes de chaque application dépendent du programme. Les essais temporaires de désactivation de la dalle restent temporaires.
 
+### Codex sur un bureau à échelles différentes
+
+Le changement de résolution de la dalle peut modifier le facteur XWayland du bureau entier. Si ChatGPT est déjà ouvert, Ordinateurs tente de préserver son cadre sur le même moniteur principal. La taille logique est corrigée seulement si les deux dimensions suivent exactement la variation inverse d’échelle, à trois pixels physiques près. Le module respecte les changements de bureau, le déplacement manuel et les fenêtres maximisées. Il ne peut pas changer le moteur graphique d’une application en cours.
+
+Pour contourner la mise à l’échelle XWayland sur ce client, sauvegarder le travail, quitter toutes les fenêtres de ChatGPT puis ouvrir **Codex (Wayland)** dans la grille GNOME. Le lanceur fourni utilise le client local et son profil habituel. Une instance existante peut capter la demande et conserver son moteur initial. Pour revenir au choix de l’application, la quitter et utiliser le lanceur ChatGPT d’origine. La commande fit-codex déplace volontairement une fenêtre X11 vers la sortie virtuelle. Elle ne sert pas à stabiliser le moniteur principal.
+
 ### Fermer un écran virtuel
 
 Sur le poste qui étend son bureau, **Ordinateurs** repère les fenêtres de chaque sortie virtuelle avant son retrait. Après déconnexion de Remmina, ouvrir **Activités**. Les fenêtres de la sortie disparue sont regroupées à la fin des bureaux sans quitter le bureau courant. Chaque écran retiré qui contenait des fenêtres normales obtient son propre bureau. Les dialogues suivent leur fenêtre parente. Les fenêtres épinglées à tous les bureaux conservent leur choix. Aucun bureau supplémentaire n’est demandé pour une sortie vide ou un miroir.

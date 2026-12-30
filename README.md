@@ -1,5 +1,7 @@
 # Ordinateurs pour GNOME 51 · 0.12.38 expérimentale
 
+[Diagnostic de charge et essais multiécrans](STATUS.md) · [Tester le passage du pointeur](docs/PARTAGE_ENTREES.md) · [Codex sur le Dell](docs/ASSISTANT.md#codex-sur-un-bureau-à-échelles-différentes)
+
 [Retrait d’un écran virtuel](docs/ASSISTANT.md#fermer-un-écran-virtuel) · Ses fenêtres rejoignent un bureau dédié. Un écran vide ne crée aucun bureau. Voir [le diagnostic O-Tiling et Mutter](STATUS.md#fermeture-du-moniteur-virtuel--30-décembre-2026) et [le correctif natif séparé](packaging/README.md#mutter-512-sur-fedora-45).
 
 [Reprise multi-postes](docs/ASSISTANT.md#reprise-multi-postes) · Les applications Waypipe, les bureaux isolés et les écrans autorisés reprennent à l’ouverture de GNOME. Un poste absent peut rejoindre la session plus tard. Le choix du profil clavier et souris reste distinct.

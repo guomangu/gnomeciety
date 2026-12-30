@@ -2,6 +2,8 @@
 
 Le RPM Ordinateurs contient la gestion des fenêtres et de la barre virtuelle. Le [correctif expérimental de Mutter](packaging/README.md#mutter-512-sur-fedora-45) est distribué séparément pour le poste qui crée le moniteur virtuel.
 
+Pour vérifier la version, [tester le passage du pointeur](docs/PARTAGE_ENTREES.md) après ouverture des deux sessions. L’entrée **Codex (Wayland)** est disponible si le client ChatGPT est installé dans /usr/bin. Voir [le mode de démarrage](docs/ASSISTANT.md#codex-sur-un-bureau-à-échelles-différentes).
+
 ## Installation avec DNF
 
 Sur chaque poste Ultramarine 45 x86_64 sous GNOME 51, téléchargez le même RPM. Depuis son dossier, fermez les partages en cours puis lancez cette commande pour installer ou mettre à jour Ordinateurs.

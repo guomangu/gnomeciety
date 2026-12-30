@@ -4,7 +4,7 @@
 
 ## Préparer le moteur du RPM privé x86_64
 
-Le moteur privé est construit à partir des sources Lan Mouse 0.12.0 vérifiées et de `lan-mouse-portals.patch`. Le correctif demande la persistance InputCapture v2 dans le cache du profil et renouvelle les deux jetons avec des fichiers privés. Les sources originales, la licence, le correctif et le script de compilation accompagnent le binaire. La préparation requiert Rust, Cargo, patch et les dépendances du Cargo.lock amont. Seule cette préparation peut télécharger les dépendances. Le paquet se construit ensuite hors ligne.
+Le moteur privé est construit à partir des sources Lan Mouse 0.12.0 vérifiées et de `lan-mouse-portals.patch`. Le correctif découpe les barrières sur les bords exposés et contrôle les refus du portail. Vérifier les tests Rust de outer_edges.rs et les deux bancs d’entrées décrits dans [tests](../tests/README.md). Il demande la persistance InputCapture v2 dans le cache du profil et renouvelle les deux jetons avec des fichiers privés. Les sources originales, la licence, le correctif et le script de compilation accompagnent le binaire. La préparation requiert Rust, Cargo, patch et les dépendances du Cargo.lock amont. Seule cette préparation peut télécharger les dépendances. Le paquet se construit ensuite hors ligne.
 
 ```sh
 mkdir -p build/lan-mouse

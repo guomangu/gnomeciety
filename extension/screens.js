@@ -14,7 +14,7 @@ import {panelTrial} from './panelTrial.js';
 import {WindowRecovery} from './windowRecovery.js';
 import {RetiredDisplay} from './retiredDisplay.js';
 import {VirtualPanel} from './virtualPanel.js';
-import {CodexDisplay} from './codexDisplay.js';
+import {ChatWindowScale} from './chatWindowScale.js';
 import {layout} from './topology.js';
 
 const service = 'org.gnome.Mutter.DisplayConfig';
@@ -248,7 +248,7 @@ export class Screens {
         this.recovery = new WindowRecovery(settings);
         this.retired = new RetiredDisplay();
         this.virtualPanel = new VirtualPanel();
-        this.codexDisplay = new CodexDisplay();
+        this.chatWindowScale = new ChatWindowScale();
         this.Action = Action;
         this.item = new PopupMenu.PopupSubMenuMenuItem(_('Écrans'), true);
         this.item.icon.icon_name = 'video-display-symbolic';
@@ -678,7 +678,7 @@ export class Screens {
     destroy() {
         this.retired.destroy();
         this.virtualPanel.destroy();
-        this.codexDisplay.destroy();
+        this.chatWindowScale.destroy();
         this.recovery.clear();
         this.cancelObservation();
         this.memorySignals.forEach(id => this.settings.disconnect(id));

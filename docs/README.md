@@ -1,5 +1,7 @@
 # Guide des postes et dépannage
 
+[Codex et les facteurs d’échelle](ASSISTANT.md#codex-sur-un-bureau-à-échelles-différentes)
+
 [Retrait, O-Tiling et position de la barre virtuelle](ASSISTANT.md#fermer-un-écran-virtuel)
 
 [Reprise des écrans et des applications par ordinateur](ASSISTANT.md#reprise-multi-postes)

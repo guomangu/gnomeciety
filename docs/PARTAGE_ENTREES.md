@@ -4,6 +4,8 @@ Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle p
 
 [Étendre l’écran depuis le menu](ASSISTANT.md#transition-entre-le-partage-des-entrées-et-rdp) suspend ce partage avant de créer la sortie virtuelle. Après fermeture de Remmina, la reprise automatique reste limitée au profil sélectionné.
 
+Si le Dell finit de démarrer avant l’Acer, conserver un seul profil émetteur sur le Dell et attendre l’ouverture puis le déverrouillage de l’Acer. Si le bureau étendu s’ouvre automatiquement, le partage des entrées vers le bureau local de l’Acer est suspendu pour la durée de cette connexion. Fermer le bureau étendu pour retrouver le bureau local de l’Acer. Attendre la reprise du profil sélectionné ou utiliser **Relancer maintenant**. Les autorisations GNOME peuvent rester enregistrées pendant la suspension.
+
 ## Préparer les deux postes
 
 1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.38](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
@@ -16,7 +18,7 @@ Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle p
 2. Laissez l’extension active et la session de l’Acer déverrouillée. La réception démarre à la demande et affiche le nom du poste associé. Aucune action dans le menu de l’Acer n’est nécessaire.
 3. Sur le Dell, choisissez **Ordinateurs → Acer → Partager clavier et souris**. La fenêtre **Placer le poste distant** montre en bleu la disposition locale. Faites glisser la tuile verte du côté où vous voyez l’Acer ou utilisez les boutons Gauche, Droite, Haut et Bas. Cliquez sur **Démarrer le partage**. Fermer la fenêtre annule le choix. Le plan représente la direction du passage, sans créer de moniteur Mutter. La taille de la tuile est symbolique. Le choix porte sur le bord du bureau entier. Il ne délimite pas un segment particulier d’un écran.
 4. Si GNOME demande une autorisation, vérifiez-la sur le poste concerné. Lan Mouse demande la capture aussi sur l’Acer pour gérer le bord de retour. Il peut inclure le tactile dans la demande de capture. Les périphériques demandés pour l’émulation sont le clavier et le pointeur. Aucune image n’est demandée. Annulez en cas de demande inattendue. Après 90 secondes de préparation inachevée, recommencez depuis le Dell.
-5. Attendez **Partage prêt** sur les deux postes. Cette indication confirme l’activation du moteur. Vérifiez ensuite le franchissement dans deux éditeurs vides. Franchissez le bord inverse pour revenir. Le clavier dans la barre supérieure signale une session, y compris l’attente. Il ne garantit pas la position du curseur.
+5. Sur le Dell, **Tester le passage** indique le bord configuré. Sur l’Acer, **En attente du pointeur** indique que le moteur est armé. Franchissez une partie extérieure du bord, hors jonction entre écrans locaux. **Passage détecté** confirme la première entrée signalée par le récepteur avec les deux postes mis à jour. Ce témoin ne garantit pas la livraison de chaque saisie. Vérifiez le clavier dans deux éditeurs vides. Franchissez le bord inverse pour revenir. Le clavier dans la barre supérieure signale une session, y compris l’attente. Il ne garantit pas la position du curseur.
 
 ## Si le clic semble sans effet
 
@@ -64,7 +66,7 @@ Les pauses entre deux essais sont de 2, 4 puis 8 secondes, en plus du temps de c
 
 Dès que le partage est prêt avec une identité vérifiée, le Dell peut récupérer la liaison après une rupture SSH, une mise en veille ou un redémarrage de l’Acer, même pour un partage lancé à la main. Le pointeur revient sur le Dell. Le menu affiche **Reconnexion au poste…**. Le Dell attend le réseau puis une session GNOME ouverte et déverrouillée sur l’Acer. Il ne réveille pas la machine et ne la déverrouille pas. GNOME peut redemander son accord si le portail ne restaure pas l’autorisation.
 
-Une fois **Partage prêt** affiché, franchissez à nouveau le bord choisi. Le nouveau canal ne rejoue aucune saisie de l’ancien. Un arrêt volontaire sur l’un des postes met fin au partage. L’option de démarrage automatique sert à retrouver le profil quand le Dell lui-même redémarre.
+Une fois **Tester le passage** affiché, franchissez à nouveau le bord choisi. Le nouveau canal ne rejoue aucune saisie de l’ancien. Un arrêt volontaire sur l’un des postes met fin au partage. L’option de démarrage automatique sert à retrouver le profil quand le Dell lui-même redémarre.
 
 **Si l’identité a changé**, vérifiez la clé de contrôle et l’adresse autorisée sur le récepteur, puis le profil réseau et les clés SSH connues sur l’émetteur. Refaire une session manuelle et enregistrer à nouveau le profil seulement après vérification. L’enregistrement côté Dell exige une entrée locale dans ~/.ssh/known_hosts. Ne désactivez pas le contrôle de la clé d’hôte.
 
