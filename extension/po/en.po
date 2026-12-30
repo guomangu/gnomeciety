@@ -1424,3 +1424,36 @@ msgstr "Input sharing is paused while the desktop is extended."
 
 msgid "Annuler la reprise du partage"
 msgstr "Cancel resuming input sharing"
+
+msgid "Application ouverte"
+msgstr "Application open"
+
+msgid "Réouverture en cours"
+msgstr "Reopening"
+
+msgid "Nouvelle tentative prévue"
+msgstr "Will retry"
+
+msgid "Reprise suspendue"
+msgstr "Restoration paused"
+
+msgid "Vérifiez les accès puis relancez manuellement"
+msgstr "Check access and launch manually"
+
+msgid "État de reprise inconnu"
+msgstr "Unknown restoration status"
+
+msgid "Reprendre les sessions au démarrage"
+msgstr "Restore sessions at startup"
+
+msgid "Reprise des applications Waypipe"
+msgstr "Restore Waypipe applications"
+
+msgid "Aucune application à reprendre"
+msgstr "No applications to restore"
+
+msgid "Oublier sans fermer"
+msgstr "Forget without closing"
+
+msgid "Impossible de confirmer l’oubli de cette application."
+msgstr "Could not confirm removal from the list of applications to restore."

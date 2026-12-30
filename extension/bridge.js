@@ -6,6 +6,9 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 const RUNTIME_VERSION = '0.12.34';
 
 const xml = `<node><interface name="org.example.DistributedDesktops1.Bridge1">
+  <method name="SessionReady">
+    <arg direction="out" type="b"/>
+  </method>
   <method name="DisplayTransition">
     <arg direction="out" type="b"/>
   </method>
@@ -90,6 +93,17 @@ export class WorkspaceBridge {
                 this.ids.set(space, GLib.uuid_string_random());
             return space;
         });
+    }
+
+    SessionReadyAsync(_args, invocation) {
+        let ready = false;
+        try {
+            this._activeSession();
+            ready = true;
+        } catch {
+            // An unavailable logind proxy is not proof of an unlocked session.
+        }
+        invocation.return_value(new GLib.Variant('(b)', [ready]));
     }
 
     DisplayTransitionAsync(_args, invocation) {

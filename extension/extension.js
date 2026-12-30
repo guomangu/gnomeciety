@@ -1,3 +1,4 @@
+import {SessionRestore} from './sessionRestore.js';
 import {InputShare} from './inputShare.js';
 import {IsolatedBounds} from './isolatedBounds.js';
 import {IsolatedScale} from './isolatedScale.js';
@@ -257,6 +258,8 @@ export default class Computers extends Extension {
             this.settings.get_boolean('overview-cards'));
         const options = new PopupMenu.PopupSubMenuMenuItem(_('Options'), true);
         options.icon.icon_name = 'preferences-system-symbolic';
+        this.sessionRestore = new SessionRestore(this.settings, options.menu, NavigationItem,
+            ScrollSection, clean, bus, path, iface);
         this.inputShare.options(options.menu, this.settings, !this.lockPause, NavigationItem, this.pendingInput);
         this.lockPause = false;
         this.pendingInput = null;
@@ -1226,6 +1229,8 @@ export default class Computers extends Extension {
 
     disable() {
         this.lockPause = Boolean(Main.sessionMode?.isLocked || Main.sessionMode?.currentMode === 'unlock-dialog');
+        this.sessionRestore?.destroy();
+        this.sessionRestore = null;
         this.pendingInput = this.lockPause ? this.inputShare?.pendingStartup() : null;
         this.inputShare?.destroy();
         this.inputShare = null;
