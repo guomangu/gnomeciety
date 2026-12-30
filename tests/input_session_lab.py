@@ -5,6 +5,7 @@ import select
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 root = Path(__file__).resolve().parents[1]
@@ -16,6 +17,15 @@ def endpoint(role):
     # All three child processes inherit a unique scratch home. No real SSH.
     if role == 'peer':
         os.environ.update(DD_PEER_ID='sender', SSH_CONNECTION='192.168.99.1 1024 192.168.99.2 22')
+        if (tmp / 'cut-once').exists():
+            # Abrupt exit closes the actual pipes and the peer socket. Keep
+            # the separately launched receiver alive until it observes EOF.
+            def disconnect():
+                while not (tmp / 'cut-now').exists():
+                    time.sleep(.02)
+                (tmp / 'cut-once').unlink()
+                os._exit(255)
+            threading.Thread(target=disconnect, daemon=True).start()
         if not (tmp / 'full').exists():
             return share.backend.peer()
         with (tmp / 'received').open('wb') as log:
@@ -142,6 +152,30 @@ def lab(binary):
                 receiver.stdin.close()
                 assert receiver.wait(2) == 0
                 sender.wait(3)
+        (tmp / 'cut-once').touch()
+        with start('receive', incoming) as first:
+            expect(first, 'STANDBY')
+            with start('send', outgoing) as sender:
+                for proc in (sender, first):
+                    expect(proc, 'PORTAL')
+                    expect(proc, 'ARMED')
+                expect(first, 'ENTERED')
+                (tmp / 'cut-now').touch()
+                expect(sender, 'RECONNECT')
+                assert not (tmp / 'cut-once').exists()
+                first.wait(3)
+                with start('receive', incoming) as second:
+                    expect(second, 'STANDBY')
+                    for proc in (sender, second):
+                        expect(proc, 'PORTAL')
+                        expect(proc, 'ARMED')
+                    expect(second, 'ENTERED')
+                    assert sender.profile == outgoing
+                    second.stdin.close()
+                    assert second.wait(2) == 0
+                    sender.wait(3)
+                    assert not sender.stdout.read(), 'receiver stop replayed the session'
+        print('Transport loss recovered with one sender, receiver stop respected')
         with start('send', '0' * 64) as stale:
             expect(stale, 'STALE')
             assert stale.wait(2) == 1
