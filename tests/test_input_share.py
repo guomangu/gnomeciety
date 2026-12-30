@@ -258,6 +258,68 @@ class InputTests(unittest.TestCase):
             keys.return_value = ['changed']
             self.assertNotEqual(original, profiles.binding(config, 'target', 'right', None))
 
+    def test_pending_sleep_prevents_acceptance(self):
+        with patch('os.write') as write:
+            self.assertEqual(share.relay(Mock(), lambda: True), 75)
+            write.assert_called_once_with(1, b'WAIT\n')
+
+    def test_power_watch_latches_and_unsubscribes(self):
+        from dd import input_power
+        from gi.repository import Gio, GLib
+        for signal in ('PrepareForSleep', 'PrepareForShutdown'):
+            bus = Mock()
+            bus.signal_subscribe.side_effect = [1, 2]
+            bus.call_sync.return_value = GLib.Variant('(a{sv})', ({},))
+            with patch.object(Gio, 'bus_get_sync', return_value=bus), input_power.power_watch() as interrupted:
+                callbacks = {c.args[2]: c.args[6] for c in bus.signal_subscribe.call_args_list}
+                for flag, expected in [(False, False), (True, True), (False, True)]:
+                    callbacks[signal](None, None, None, None, signal, GLib.Variant('(b)', (flag,)), None)
+                    self.assertEqual(interrupted(), expected)
+            self.assertEqual([c.args[0] for c in bus.signal_unsubscribe.call_args_list], [1, 2])
+
+    def test_power_event_exits_peer_with_retry_status(self):
+        with patch('os.write') as write, patch.object(share.select, 'select', return_value=([0], [], [])):
+            self.assertEqual(share.relay(Mock(), Mock(side_effect=[False, True])), 75)
+            write.assert_called_once_with(1, share.ACCEPT)
+
+    def test_only_armed_sender_recovers_lost_transport(self):
+        for lines, result, expected in [
+                (b'', 255, False), (b'ARMED\n', 255, True), (b'ARMED\n', 75, True),
+                (b'ARMED\n', 0, False), (b'ARMED\n', 1, False),
+                (b'ARMED\n', None, False), (b'ARMED\nLINK_TIMEOUT\n', None, True),
+                (b'ARMED\nLINK_TIMEOUT\n', 0, False), (b'LINK_TIMEOUT\n', 75, False)]:
+            with self.subTest(lines=lines, result=result):
+                ssh, child = Mock(), Mock()
+                if result is None:
+                    ssh.wait.side_effect = share.sp.TimeoutExpired('ssh', .4)
+                else:
+                    ssh.wait.return_value = result
+                child.stderr.read.side_effect = [lines, b'']
+                with patch.object(share.select, 'select', return_value=([child.stderr], [], [])), \
+                        patch('builtins.print'):
+                    self.assertIs(share.monitor(child, ssh, lambda: True), expected)
+                    child.stderr.read.side_effect = [lines, b'']
+                    self.assertFalse(share.monitor(child, None, lambda: True))
+
+    def test_stop_has_priority_over_reconnect(self):
+        child = Mock()
+        with patch.object(share.select, 'select', return_value=([0, child.stderr], [], [])):
+            with self.assertRaises(InterruptedError):
+                share.monitor(child, Mock(), lambda: True)
+        child.stderr.read.assert_not_called()
+
+    def test_heartbeat_loss_reports_only_armed_sender(self):
+        for side, armed in [('left', True), ('receive', True), ('left', False)]:
+            session = engine.Session(side, Mock(), Mock())
+            session.confirmed = armed
+            with patch.object(engine, 'status') as status, patch.object(os, 'set_blocking'), \
+                    patch.object(engine.time, 'monotonic', side_effect=[0, 5]), self.assertRaises(TimeoutError):
+                session.run()
+            if side == 'left' and armed:
+                status.assert_called_once_with('LINK_TIMEOUT')
+            else:
+                status.assert_not_called()
+
     def test_only_preportal_retry_is_allowed(self):
         from contextlib import nullcontext
         with patch.object(share, 'link', side_effect=[ValueError('NOT_READY'),

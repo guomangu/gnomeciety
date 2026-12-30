@@ -28,6 +28,9 @@ def endpoint(role):
             threading.Thread(target=disconnect, daemon=True).start()
         if not (tmp / 'full').exists():
             return share.backend.peer()
+        from contextlib import nullcontext
+        from dd import input_power
+        input_power.power_watch = lambda: nullcontext((tmp / 'sleep-now').exists)
         with (tmp / 'received').open('wb') as log:
             def wake(peer, pin):
                 assert peer == 'sender'
@@ -220,9 +223,22 @@ def lab(binary):
                 assert time.monotonic() < deadline
                 time.sleep(.05)
             assert sender.profile == outgoing
+            (tmp / 'boot').write_text('SESSION_LOCKED')
+            (tmp / 'sleep-now').touch()
+            expect(sender, 'RECONNECT')
+            (tmp / 'sleep-now').unlink()
+            expect(sender, 'WAIT_UNLOCK')
+            (tmp / 'boot').unlink()
+            expect(sender, 'PORTAL')
+            expect(sender, 'ARMED')
+            deadline = time.monotonic() + 5
+            while 'ENTERED' not in (tmp / 'received').read_text().splitlines():
+                assert time.monotonic() < deadline
+                time.sleep(.05)
+            assert sender.profile == outgoing
             sender.stdin.close()
             assert sender.wait(3) == 0
-        print('Delayed boot and unlock reached ENTERED with one sender')
+        print('Delayed boot, sleep and unlock reached ENTERED with one sender')
 
 
 if __name__ == '__main__':

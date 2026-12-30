@@ -26,6 +26,9 @@ REPLIES = {b'WAIT\n': 'NOT_READY', b'LOCKED\n': 'SESSION_LOCKED',
 WAIT_STATES = {'NOT_READY': 'RETRY', 'ROUTE_MISMATCH': 'RETRY',
                'REMOTE_BRIDGE': 'WAIT_GNOME', 'SESSION_LOCKED': 'WAIT_UNLOCK'}
 MAX_RETRY_DELAY = 8
+# Exit status of our forced peer command, distinct from an intentional EOF.
+PEER_POWER_CHANGE = 75
+SSH_DISCONNECTED = 255
 
 
 def transport_pending(error):
@@ -129,21 +132,32 @@ def peer():
                     pin != pair_keys.control_binding(identity, full=True)):
                 os.write(1, b'DENIED\n')
                 return 1
-        os.write(1, ACCEPT)
-        channel.settimeout(.5)
-        while True:
-            ready = select.select([0, channel], [], [], 3)[0]
-            if not ready:
-                return 1
-            for fd in ready:
-                block = os.read(0, 65536) if fd == 0 else channel.recv(65536)
-                if not block:
-                    return 0
-                if fd == 0:
-                    channel.sendall(block)
-                else:
-                    sys.stdout.buffer.write(block)
-                    sys.stdout.buffer.flush()
+        from .input_power import power_watch
+        with power_watch() as interrupted:
+            return relay(channel, interrupted)
+
+
+def relay(channel, interrupted):
+    if interrupted():
+        os.write(1, b'WAIT\n')
+        return PEER_POWER_CHANGE
+    os.write(1, ACCEPT)
+    channel.settimeout(.5)
+    while True:
+        ready = select.select([0, channel], [], [], 3)[0]
+        if interrupted():
+            return PEER_POWER_CHANGE
+        if not ready:
+            return 1
+        for fd in ready:
+            block = os.read(0, 65536) if fd == 0 else channel.recv(65536)
+            if not block:
+                return 0
+            if fd == 0:
+                channel.sendall(block)
+            else:
+                sys.stdout.buffer.write(block)
+                sys.stdout.buffer.flush()
 
 
 def engine(binary, side, simulate=False, profile=None):
@@ -225,7 +239,7 @@ def link(identity, side, validate=lambda: True, resume=False):
             finally:
                 Path(path).unlink(missing_ok=True)
             with conn:
-                yield conn, conn, lambda: conn.shutdown(socket.SHUT_RDWR)
+                yield conn, conn, lambda: conn.shutdown(socket.SHUT_RDWR), None
     else:
         host = core.config()['hosts'].get(identity)
         if not host or host.get('wan_enabled') or not host['permissions']:
@@ -255,7 +269,7 @@ def link(identity, side, validate=lambda: True, resume=False):
                         raise ValueError('NOT_READY')
             if answer != ACCEPT:
                 raise ValueError('REFUSED')
-            yield ssh.stdout, ssh.stdin, ssh.terminate
+            yield ssh.stdout, ssh.stdin, ssh.terminate, ssh
 
 
 @contextmanager
@@ -274,7 +288,7 @@ def worker(cmd, reader, writer, close):
 
 @contextmanager
 def connect(identity, side, validate, resume):
-    # Only repeat pre-portal failures. Never replay an accepted interaction.
+    # Retry transient failures only while establishing a fresh transport.
     last_status = None
     delay = 2
     with ExitStack() as stack:
@@ -363,47 +377,88 @@ def _run(identity, side, resume, preset, paired):
                         pin == pair_keys.control_binding(identity, full=full))
             return before['hosts'].get(identity) == current['hosts'].get(identity)
 
+        reconnecting = False
+
         def before_attempt():
             if not validate():
                 return False
             # A machine may be offline for hours. Recheck the saved identity
             # before waking its GNOME session, even when the route just returned.
-            if resume and side != 'receive':
+            if (resume or reconnecting) and side != 'receive':
                 try:
                     current_binding = input_profiles.binding(before, identity, side, None)
                 except (OSError, ValueError, sp.TimeoutExpired):
                     raise ValueError('STALE') from None
-                if current_binding != resume:
+                if current_binding != binding:
                     raise ValueError('STALE')
             return True
 
-        with connect(identity, side, before_attempt, resume is not None) as (reader, writer, close):
-            if not validate():
-                return 1
-            if binding:
-                if input_profiles.binding(before, identity, side, pin) != binding:
-                    print('STALE', flush=True)
+        delay = 2
+        while True:
+            started = time.monotonic()
+            with connect(identity, side, before_attempt, bool(resume or reconnecting)) as channel:
+                if not validate():
                     return 1
-                print('PROFILE ' + binding, flush=True)
-            print('PORTAL', flush=True)
-            cmd = engine(binary, side, profile=binding)
-            with worker(cmd, reader, writer, close) as proc:
-                pending = b''
-                check = time.monotonic()
-                while True:
-                    ready = select.select([0, proc.stderr], [], [], .4)[0]
-                    if 0 in ready:
-                        return 0
-                    if proc.stderr in ready:
-                        block = proc.stderr.read(4096)
-                        if not block or len(pending) > 4096:
-                            return 1
-                        pending += block
-                        while b'\n' in pending:
-                            line, pending = pending.split(b'\n', 1)
-                            if line in (b'ARMED', b'ENTERED'):
-                                print(line.decode(), flush=True)
-                    if time.monotonic() >= check:
-                        if not validate():
-                            return 1
-                        check = time.monotonic() + 1
+                if binding:
+                    if input_profiles.binding(before, identity, side, pin) != binding:
+                        print('STALE', flush=True)
+                        return 1
+                    print('PROFILE ' + binding, flush=True)
+                print('PORTAL', flush=True)
+                cmd = engine(binary, side, profile=binding)
+                reader, writer, close, ssh = channel
+                with worker(cmd, reader, writer, close) as proc:
+                    if not monitor(proc, ssh, validate):
+                        return 1
+            # Both workers and the old SSH transport are gone. No queued
+            # keyboard events, datagrams or old process handles are reused.
+            if not binding or side == 'receive' or not validate():
+                return 1
+            reconnecting = True
+            print('RECONNECT', flush=True)
+            if time.monotonic() - started >= MAX_RETRY_DELAY:
+                delay = 2
+            if select.select([0], [], [], delay)[0]:
+                raise InterruptedError
+            delay = min(MAX_RETRY_DELAY, delay * 2)
+
+
+def interrupted_link(ssh, timed_out):
+    """An explicit peer stop, refusal or local engine error is terminal."""
+    try:
+        code = ssh.wait(timeout=.4)
+    except sp.TimeoutExpired:
+        # SSH can remain established long after the remote computer sleeps.
+        return timed_out
+    return code in (SSH_DISCONNECTED, PEER_POWER_CHANGE)
+
+
+def monitor(proc, ssh, validate):
+    """Return True only for a transport loss after both engines were armed."""
+    pending = b''
+    armed = False
+    timed_out = False
+    check = time.monotonic()
+    while True:
+        ready = select.select([0, proc.stderr], [], [], .4)[0]
+        if 0 in ready:
+            raise InterruptedError
+        if proc.stderr in ready:
+            block = proc.stderr.read(4096)
+            if not block:
+                return bool(armed and ssh is not None and interrupted_link(ssh, timed_out))
+            pending += block
+            if len(pending) > 4096:
+                return False
+            while b'\n' in pending:
+                line, pending = pending.split(b'\n', 1)
+                if line == b'LINK_TIMEOUT':
+                    timed_out = True
+                if line == b'ARMED':
+                    armed = True
+                if line in (b'ARMED', b'ENTERED'):
+                    print(line.decode(), flush=True)
+        if time.monotonic() >= check:
+            if not validate():
+                return False
+            check = time.monotonic() + 1

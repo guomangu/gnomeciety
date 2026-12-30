@@ -152,6 +152,8 @@ class Session:
             now = time.monotonic()
             limit = TIMEOUT if self.confirmed else SETUP_TIMEOUT
             if now - last > limit or (not self.confirmed and now - start > 90):
+                if self.confirmed and self.sender:
+                    status('LINK_TIMEOUT')
                 raise TimeoutError
             if now >= tick:
                 token = os.urandom(8)
