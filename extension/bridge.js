@@ -193,7 +193,9 @@ export class WorkspaceBridge {
             const cards = this._spaces().map((space, i) => [
                 this.ids.get(space), `${_('Bureau')} ${i + 1}`,
                 space === this.manager.get_active_workspace(),
-                space.list_windows().filter(w => !w.skip_taskbar).length,
+                // On primary-only layouts, secondary windows belong to every
+                // workspace, including the empty trailing one.
+                space.list_windows().filter(w => !w.skip_taskbar && !w.is_on_all_workspaces()).length,
             ]);
             invocation.return_value(new GLib.Variant('(sta(ssbu))',
                 [this.session, this.revision, cards]));
