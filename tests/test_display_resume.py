@@ -102,11 +102,76 @@ resume.observe(resume.connectors.slice(2));
 sessions.set('d',GLib.uuid_string_random());
 time += 13;
 await tick();
-check(!resume.records.has('c') && calls.join('')==='cdeabd','normal close and reboot');
+check(resume.records.has('c') && calls.join('')==='cdeabd','first close probe and reboot');
 resume.observe([...resume.connectors,'Meta-72']);
 check(shell.screens.peerKey('Meta-72') === 'd'.repeat(64), 'rebinding');
+time += 31;
+await tick();
+check(!resume.records.has('c') && calls.join('')==='cdeabd','confirmed close without relaunch');
 resume.observe([...resume.connectors,'Meta-99']);
 check(!resume.canAdd('c'), 'unknown output');
+resume.destroy();
+""")
+
+    def test_receiver_reboot_after_old_session_probe_and_ssh_outage(self):
+        self.simulate(REBOOT + """
+await tick(11);
+check(!probes, 'premature probe');
+await tick(1);
+check(probes === 1 && data.length === 1 && !calls, 'old session still shutting down');
+error = 'SSH_REFUSED';
+await tick(30);
+error = 'SESSION_LOCKED';
+await tick(61);
+check(probes === 3 && data.length === 1 && !calls, 'keep intent while booting');
+error = null;
+await tick(61);
+check(data.length === 1 && !calls, 'interruption invalidates old close confirmation');
+session = GLib.uuid_string_random();
+await tick(31);
+await tick(2);
+check(calls === 1 && data[0][2] === old, 'one request pending monitor confirmation');
+resume.observe(['Meta-9']);
+await tick(120);
+check(calls === 1 && data[0][2] === session && shell.screens.peerKey('Meta-9') === pin,
+    'new session and output saved once');
+resume.destroy();
+""")
+
+    def test_lock_pause_keeps_close_and_duplicate_guards(self):
+        self.simulate(REBOOT + """
+await tick(12);
+await lockCycle();
+await tick(31);
+check(probes === 2 && data.length === 1 && !calls, 'no launch after local unlock');
+session = GLib.uuid_string_random();
+unknown = true;
+await tick(31);
+check(calls === 1 && data.length === 1, 'request lost after dispatch');
+await lockCycle();
+await tick(61);
+check(calls === 1, 'never replay uncertain launch after unlock');
+resume.destroy();
+""")
+
+    def test_forget_and_denial_stop_display_restore(self):
+        for reason in ('forget', 'DENIED', 'HOST_KEY_CHANGED', 'IDENTITY_CHANGED'):
+            with self.subTest(reason=reason):
+                self.simulate(REBOOT + f"const reason = '{reason}';" + """
+await tick(12);
+session = GLib.uuid_string_random();
+if (reason === 'forget') {
+    time += 31;
+    resume.tick();
+    check(probes === 2, 'forget while probe pending');
+    resume.forget('pc');
+} else {
+    error = reason;
+}
+await tick(31);
+error = null;
+await tick(120);
+check(!calls && !data.length && !resume.records.size, 'must not revive a stopped profile');
 resume.destroy();
 """)
 
@@ -140,3 +205,48 @@ resume.destroy();
             with self.assertRaisesRegex(ValueError, 'PROFILE_CHANGED'):
                 display_link.start('10.1.2.3', saved_only=True)
             start.assert_not_called()
+
+
+REBOOT = """
+const Main = {sessionMode:{currentMode:'user', isLocked:false}};
+const old = GLib.uuid_string_random(), pin = 'f'.repeat(64);
+let data = [], session = old, time = 0, error = null, probes = 0, calls = 0, unknown = false;
+const shell = {settings:{get_boolean:()=>true,connect(){},disconnect(){},
+    get_value:()=>new GLib.Variant('a(sss)',data), set_value:(_,v)=>{data=v.deepUnpack();return true;}},
+    screens:{serial:7,observe(){},connectors:[],virtual:false,
+        rdp:{get_boolean:()=>true,get_string:()=> 'extend'}},cancel:{is_cancelled:()=>false}};
+const link = {shell, draw(){}, targets:[['pc']], async connect(id,record) {
+    check(id === 'pc' && record.pin === pin, 'wrong target');
+    calls++;
+    if (unknown) throw Error('UNKNOWN_OUTCOME');
+    resume.requested(id,{pin,session,state:'START_REQUESTED'},resume.connectors);
+}};
+function load() {
+    const ctrl = new DisplayResume(link, async args => {
+        probes++;
+        check(args.join() === ['display-probe','pc',pin].join(), 'probe without pin');
+        if (error) throw Error(error);
+        return {pin,session};
+    });
+    ctrl.now = () => time;
+    return ctrl;
+}
+let resume = load();
+async function tick(seconds) {
+    time += seconds;
+    resume.tick();
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+}
+async function lockCycle() {
+    Main.sessionMode.isLocked = shell.lockPause = true;
+    resume.destroy();
+    resume = load();
+    const count = probes;
+    await tick(60);
+    check(probes === count, 'no probes while locked');
+    Main.sessionMode.isLocked = shell.lockPause = false;
+}
+resume.requested('pc',{pin,session,state:'START_REQUESTED'},[]);
+resume.observe(['Meta-0']);
+resume.observe([]);
+"""
