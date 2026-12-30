@@ -264,7 +264,8 @@ export default class Computers extends Extension {
         this.gameRights = [];
         this.gamePointer = new GamePointer(this.settings, win => this.matchesGame(win));
         this.isolatedPointer = new IsolatedPointer(this.settings,
-            (pid, done) => this.identifyIsolatedGame(pid, done));
+            (pid, done) => this.identifyIsolatedClient(pid, done, 'IsIsolatedPointerClient'),
+            (pid, capture, done) => this.setIsolatedPointer(pid, capture, done));
         this.isolatedBounds = new IsolatedBounds((pid, done) => this.identifyIsolatedClient(pid, done));
         this.isolatedScale = new IsolatedScale((pid, done) => this.identifyIsolatedClient(pid, done),
             () => Boolean(this.restoreRequest), this.isolatedBounds,
@@ -595,12 +596,30 @@ export default class Computers extends Extension {
     }
 
     identifyIsolatedGame(pid, done) {
-        this.identifyIsolatedClient(pid, done, true);
+        this.identifyIsolatedClient(pid, done, 'IsIsolatedGameClient');
     }
 
-    identifyIsolatedClient(pid, done, gameOnly = false) {
+    setIsolatedPointer(pid, capture, done) {
         const token = this.cancel;
-        const method = gameOnly ? 'IsIsolatedGameClient' : 'IsIsolatedClient';
+        // A final release must survive the extension cancelling its work.
+        Gio.DBus.session.call(bus, path, iface, 'SetIsolatedPointer',
+            new GLib.Variant('(ub)', [pid, capture]), new GLib.VariantType('(s)'),
+            Gio.DBusCallFlags.NO_AUTO_START, 1500, capture ? token : null, (conn, result) => {
+                let status;
+                try {
+                    [status] = conn.call_finish(result).deepUnpack();
+                } catch (error) {
+                    // A timeout may hide a successful capture. Never blindly toggle.
+                    status = error.matches?.(Gio.DBusError, Gio.DBusError.UNKNOWN_METHOD)
+                        ? 'unavailable' : 'error';
+                }
+                if (this.cancel === token && !token.is_cancelled())
+                    done(status);
+            });
+    }
+
+    identifyIsolatedClient(pid, done, method = 'IsIsolatedClient') {
+        const token = this.cancel;
         Gio.DBus.session.call(bus, path, iface, method,
             new GLib.Variant('(u)', [pid]), new GLib.VariantType('(b)'),
             Gio.DBusCallFlags.NO_AUTO_START, 1500, token, (conn, result) => {
@@ -609,7 +628,7 @@ export default class Computers extends Extension {
                     [owned] = conn.call_finish(result).deepUnpack();
                 } catch (error) {
                     // Earlier companions can only attest isolated games.
-                    if (!gameOnly && this.cancel === token && !token.is_cancelled() &&
+                    if (method !== 'IsIsolatedGameClient' && this.cancel === token && !token.is_cancelled() &&
                         error.matches?.(Gio.DBusError, Gio.DBusError.UNKNOWN_METHOD)) {
                         this.identifyIsolatedGame(pid, done);
                         return;
@@ -947,11 +966,30 @@ export default class Computers extends Extension {
                                     };
                                     const canShare = rights => rights.includes('window.share') &&
                                         rights.includes('view.open');
+                                    const target = safeTarget(permissions);
+                                    let pointer = null;
+                                    let captureRequested = false;
+                                    if (target === 'app-isolated' && permissions.includes('app.pointer')) {
+                                        pointer = new PopupMenu.PopupSwitchMenuItem(
+                                            _('Capturer la souris en mode isolé'), false);
+                                        pointer.connect('toggled', (_row, state) => captureRequested = state);
+                                        results.addMenuItem(pointer);
+                                        wrapLabel(label(results, _('Avec « Jeux · retenir la souris », lance une nouvelle session. Cliquez pour capturer, appuyez sur Super pour libérer.')));
+                                    }
                                     let existing = false;
                                     if (canShare(permissions)) {
                                         const share = new PopupMenu.PopupSwitchMenuItem(
                                             _('Fenêtre déjà ouverte uniquement'), false);
-                                        share.connect('toggled', (_row, state) => existing = state);
+                                        share.connect('toggled', (_row, state) => {
+                                            existing = state;
+                                            if (pointer) {
+                                                pointer.setSensitive(!existing);
+                                                if (existing) {
+                                                    captureRequested = false;
+                                                    pointer.setToggleState(false);
+                                                }
+                                            }
+                                        });
                                         results.addMenuItem(share);
                                         wrapLabel(label(results, _('Si une fenêtre est détectée, choisissez-la sur le poste distant. Lecture seule, sans relancer l’application.')));
                                     }
@@ -959,6 +997,8 @@ export default class Computers extends Extension {
                                         if (sent || !ready())
                                             return;
                                         sent = true;
+                                        const mirrorOnly = existing;
+                                        const capture = target === 'app-isolated' && !mirrorOnly && captureRequested;
                                         const progress = label(results, _('Demande en cours…'));
                                         wrapLabel(progress);
                                         const update = message => {
@@ -973,19 +1013,22 @@ export default class Computers extends Extension {
                                                 return update(_('Droits ou réseau modifiés'));
                                             if (target !== 'current' && safeTarget(rights) !== target)
                                                 return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
-                                            if (canShare(permissions) && (existing || !supportsGame(permissions))) {
+                                            if (capture) {
+                                                if (!rights.includes('app.pointer'))
+                                                    return update(_('Capture indisponible. Rouvrez la liste des applications.'));
+                                                target = 'app-isolated-pointer';
+                                            } else if (canShare(permissions) && (mirrorOnly || !supportsGame(permissions))) {
                                                 if (!canShare(rights))
                                                     return update(_('Droits ou réseau modifiés'));
                                                 const mode = target === 'current' ? 'direct' : 'isolated';
                                                 if (mode === 'isolated' && !rights.includes('app.isolated'))
                                                     return update(_('Le mode isolé n’est plus disponible sur ce poste.'));
-                                                target = (existing ? 'window-' : 'prefer-') + mode;
+                                                target = (mirrorOnly ? 'window-' : 'prefer-') + mode;
                                             }
                                             this.run('Launch', '(sssss)', [id, app, profile, target], update);
                                         }, code => update(describeError(new Error(code), _)));
                                     };
                                     results.addMenuItem(new NavigationItem(_('Normal · Waypipe'), () => launch('current')));
-                                    const target = safeTarget(permissions);
                                     const safeTitle = _('Compatibilité accrue · plein écran isolé sans MangoHud');
                                     if (target) {
                                         const safe = new NavigationItem(safeTitle, () => launch(target));
