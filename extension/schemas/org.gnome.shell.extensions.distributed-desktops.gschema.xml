@@ -1,5 +1,6 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.distributed-desktops" path="/org/gnome/shell/extensions/distributed-desktops/">
+    <key name="restore-sessions" type="b"><default>true</default></key>
     <key name="input-presets" type="a(sss)"><default>[]</default></key>
     <key name="input-startup" type="s"><default>''</default></key>
     <key name="share" type="b"><default>false</default></key>
