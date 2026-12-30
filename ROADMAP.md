@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T06:21:40+01:00_
+_Dernière mise à jour : 2026-12-30T06:29:15+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -12,8 +12,8 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - 0.12.19 sur Dell, débordement même à l’arrêt. Après installation 0.12.20 et reconnexion, valider le placement initial puis les transferts physiques avec le jeu et les trois sorties. Vérifier si X11 rejoint le mode Wayland.
 - [-] **Publication GNOME Extensions** (`BLOCKED` — 2026-12-29T23:39:54+01:00)
   - Contrôle ZIP sans marqueurs de recette réussi. Reprendre avec licence compatible, UUID et identité D-Bus contrôlés, URL de support et distribution autonome du compagnon. Voir docs/PUBLICATION.md.
-- [ ] **Capture au clic, libération Super et réglages du jeu** (`IN_PROGRESS` — 2026-12-30T06:21:40+01:00)
-  - Capture native du pointeur, routage des surfaces et diagnostic en compatibilité accrue. Recette Borderlands 2 requise pour confirmer la jouabilité.
+- [ ] **Capture au clic, libération Super et réglages du jeu** (`IN_PROGRESS` — 2026-12-30T06:29:15+01:00)
+  - Quatre workers intégrés. Deux captures et libérations GNOME avec remplacement de surface. Banc natif KWin vers SDL par Waypipe en validation, puis RPM et essai matériel.
 - [-] **Adapter le jeu distant à la taille logique de la sortie isolée** (`BLOCKED` — 2026-12-30T00:44:15+01:00)
   - 0.12.19 suspend le redimensionnement si X11 et Wayland divergent. Jeu fermé et vidéo 1920 × 1080 rétablie avec sauvegarde. Reprendre après validation souris et accord pour déployer sur l’Acer. Vérifier la resynchronisation de la racine et le format du jeu.
 - [-] **Clavier et souris sans vidéo** (`BLOCKED` — 2026-12-30T05:47:49+01:00)
