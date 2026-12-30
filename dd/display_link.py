@@ -56,22 +56,31 @@ def transition_pending():
         raise ValueError("BRIDGE_ERROR") from exc
 
 
-def probe(host, expected=None):
-    """Identify this endpoint before pausing an unrelated active input share."""
+def _pin(host):
     from . import backend, input_profiles
     config = core.config()
     backend.require_display_host(config["hosts"].get(host))
     try:
-        pin = input_profiles.binding(config, host, "display", None)
+        return input_profiles.binding(config, host, "display", None)
     except subprocess.TimeoutExpired:
         raise ValueError("HOST_OFFLINE") from None
-    if expected is not None and expected != pin:
-        raise ValueError("IDENTITY_CHANGED")
+
+
+def _probe_session(host, pin):
+    from . import backend
     reply = backend.call(host, dict(v=1, op="workspaces.list", id=secrets.token_hex(16)))
     session = reply.get("session")
     if not isinstance(session, str) or not re.fullmatch("[0-9a-f-]{36}", session):
         raise ValueError("BRIDGE_ERROR")
     return {"pin": pin, "session": session}
+
+
+def probe(host, expected=None):
+    """Identify this endpoint before pausing an unrelated active input share."""
+    pin = _pin(host)
+    if expected is not None and expected != pin:
+        raise ValueError("IDENTITY_CHANGED")
+    return _probe_session(host, pin)
 
 
 def request(host, sync=False, *, remember=False, restore_pin=None, alongside=False):
@@ -83,6 +92,7 @@ def request(host, sync=False, *, remember=False, restore_pin=None, alongside=Fal
         if not acquired or (virtual_active() and not alongside):
             return {"state": "BUSY"}
         data = {}
+        retry_pin = None
         q = dict(v=1, op="display.connect", id=secrets.token_hex(16))
         if restore_pin is not None:
             if sync:
@@ -90,12 +100,23 @@ def request(host, sync=False, *, remember=False, restore_pin=None, alongside=Fal
             data = probe(host, restore_pin)
             q["restore"] = True
         elif remember:
+            pin = None
             try:
-                data = probe(host)
-            except (ValueError, OSError, subprocess.TimeoutExpired):
-                # Manual launch stays available when the identity cannot be saved.
-                pass
+                pin = _pin(host)
+                data = _probe_session(host, pin)
+            except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+                # A newly booted peer may only become ready during the manual request.
+                if str(exc) in {"HOST_OFFLINE", "SSH_REFUSED", "ROUTE_MISMATCH", "SESSION_LOCKED",
+                                "SESSION_BUS_UNAVAILABLE", "SHELL_UNAVAILABLE", "BRIDGE_UNAVAILABLE",
+                                "BRIDGE_TIMEOUT", "BRIDGE_ERROR"}:
+                    retry_pin = pin
         response = backend.call(host, q, sync_rdp=sync)
+        if retry_pin and response["state"] in ("START_REQUESTED", "WAITING"):
+            # Only re-read identity and session. Never resend display.connect.
+            try:
+                data = probe(host, retry_pin)
+            except (ValueError, OSError, subprocess.TimeoutExpired):
+                pass  # Keep the manual result without saving an unverified target.
         return {"state": response["state"], **data}
 
 
