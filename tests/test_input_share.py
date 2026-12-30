@@ -159,6 +159,55 @@ class InputTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             session.receive(b'F', fp.encode())
 
+    def test_entry_report_requires_authorized_device_and_first_ping_capability(self):
+        fp = 'ab:' * 31 + 'ab'
+        for first in (engine.ENTER_CAP, b'12345678'):
+            with self.subTest(first=first), patch.object(engine, 'status') as status:
+                receiver = engine.Session('receive', Mock(), Mock())
+                receiver.receive(b'P', first)
+                receiver.receive(b'P', engine.ENTER_CAP)
+                self.assertEqual(list(engine.unpack(receiver.out)),
+                                 [(b'A', first), (b'A', engine.ENTER_CAP)])
+                receiver.receive(b'F', fp.encode())
+                receiver.receive(b'R', b'')
+                receiver.event({'EmulationStatus': 'Enabled', 'CaptureStatus': 'Enabled'})
+                receiver.event({'AuthorizedUpdated': {fp: 'session'}})
+                event = {'DeviceEntered': {'fingerprint': fp}}
+                with self.assertRaises(ValueError):
+                    receiver.event(event)
+                receiver.receive(b'C', b'')
+                with self.assertRaises(ValueError):
+                    receiver.event({'DeviceEntered': {'fingerprint': 'different'}})
+                with self.assertRaises(ValueError):
+                    receiver.receive(b'E', b'')
+                status.assert_called_once_with('ARMED')
+                status.reset_mock()
+                receiver.event(event)
+                receiver.event(event)
+                status.assert_called_once_with('ENTERED')
+                expected = [(b'R', b'')]
+                if first == engine.ENTER_CAP:
+                    expected.append((b'E', b''))
+                self.assertEqual(list(engine.unpack(receiver.out)), expected)
+
+    def test_sender_requires_explicit_entry_after_activation(self):
+        sender = engine.Session('left', Mock(), Mock())
+        sender.event({'PublicKeyFingerprint': 'ab:' * 31 + 'ab'})
+        sender.event({'EmulationStatus': 'Enabled', 'CaptureStatus': 'Enabled'})
+        sender.receive(b'R', b'')
+        with self.assertRaises(ValueError):
+            sender.receive(b'E', b'')
+        with patch.object(engine, 'status') as status:
+            sender.event({'State': [0, {}, {'active': True}]})
+            status.assert_called_once_with('ARMED')
+            status.reset_mock()
+            with self.assertRaises(ValueError):
+                sender.receive(b'E', b'unexpected')
+            sender.receive(b'E', b'')
+            with self.assertRaises(ValueError):
+                sender.receive(b'E', b'')
+            status.assert_called_once_with('ENTERED')
+
     def test_lost_heartbeat(self):
         session = engine.Session('receive', Mock(), Mock())
         with patch.object(engine.time, 'monotonic', side_effect=[0, 4.1]), \
@@ -300,6 +349,20 @@ class InputTests(unittest.TestCase):
                     self.assertIs(share.monitor(child, ssh, lambda: True), expected)
                     child.stderr.read.side_effect = [lines, b'']
                     self.assertFalse(share.monitor(child, None, lambda: True))
+
+    def test_scheduled_setup_retries_only_confirmed_transport_loss(self):
+        for code in (255, 75, 0, 1, None):
+            with self.subTest(code=code):
+                ssh, child = Mock(), Mock()
+                if code is None:
+                    ssh.wait.side_effect = share.sp.TimeoutExpired('ssh', .4)
+                else:
+                    ssh.wait.return_value = code
+                child.stderr.read.return_value = b''
+                with patch.object(share.select, 'select', return_value=([child.stderr], [], [])):
+                    self.assertEqual(share.monitor(child, ssh, lambda: True, resume=True),
+                                     code in (255, 75))
+                    self.assertFalse(share.monitor(child, None, lambda: True, resume=True))
 
     def test_stop_has_priority_over_reconnect(self):
         child = Mock()

@@ -139,6 +139,32 @@ for (const outcome of ['success', 'waiting', 'failure', 'timeout', 'revoked', 'c
     Main.sessionMode.isLocked = false;
     share.destroy();
 }
+for (const outcome of ['restart', 'removed', 'cancel', 'virtual']) {
+    const {share} = fixture();
+    share.profiles = () => [profile];
+    share.start(...profile, true);
+    share.session.ready = true;
+    share.restartSender(share.session);
+    advance(3000);
+    check(!share.session && events.join() === 'input-share,eof', 'restart before exit');
+    exit();
+    if (outcome === 'removed')
+        share.profiles = () => [];
+    if (outcome === 'cancel')
+        share.stop();
+    if (outcome === 'virtual')
+        share.setVirtual(true);
+    advance(1999);
+    check(!share.session, 'manual restart before stabilization');
+    advance(5000);
+    if (outcome === 'restart') {
+        check(share.session?.pin === pin && !share.session.automatic &&
+            events.join() === 'input-share,eof,exit,input-share', 'manual restart did not use saved preset');
+    } else {
+        check(!share.session && events.join() === 'input-share,eof,exit', 'unsafe restart: ' + outcome);
+    }
+    share.destroy();
+}
 const {share} = fixture();
 share.setVirtual(null);
 share.schedule(profile);

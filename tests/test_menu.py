@@ -132,14 +132,19 @@ share.start('acer', 'right', null, false, false, true);
 for (line of ['PROFILE ' + binding, 'PORTAL']) onRead();
 check(!saved.length, 'unconfirmed profile saved');
 for (line of ['ARMED','ARMED']) onRead();
+check(share.session.ready && !share.session.entered && share.stopRow.label.text.includes('Tester le passage'),
+    'activation mistaken for pointer entry');
+line = 'ENTERED'; onRead();
+check(share.session.entered && share.stopRow.label.text.includes('Passage détecté'), 'entry not confirmed');
 check(saved.length === 1 && saved[0].join() === ['acer','right',binding,true].join(), 'save after ARMED');
 navigate();
 const sameChild = share.session.proc;
 line = 'RECONNECT'; onRead();
-check(!share.session.ready && !share.session.connected && share.icon.visible, 'stale flags');
+check(!share.session.ready && !share.session.entered && !share.session.connected && share.icon.visible,
+    'stale flags');
 check(share.stopRow.label.text.includes('Reconnexion'), 'missing reconnect status');
 for (line of ['WAIT_GNOME', 'PORTAL', 'ARMED']) onRead();
-check(share.session.ready && share.session.connected && share.session.proc === sameChild,
+check(share.session.ready && !share.session.entered && share.session.connected && share.session.proc === sameChild,
     'replaced sharing process');
 check(saved.length === 1, 'reconnect repeated opt-in');
 Main.sessionMode.currentMode = 'unlock-dialog';
