@@ -12,7 +12,7 @@ EXT = ROOT / "extension"
 class RetiredDisplayTests(unittest.TestCase):
     def simulate(self, scenario):
         source = [f"import {{parkWindows}} from '{(EXT / 'parkWindows.js').as_uri()}';", MODEL]
-        for name in ('tilingGuard', 'retiredDisplay'):
+        for name in ('tilingTopology', 'tilingGuard', 'retiredDisplay'):
             source.extend(line for line in (EXT / f'{name}.js').read_text().splitlines()
                           if not line.startswith('import '))
         with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
@@ -21,6 +21,60 @@ class RetiredDisplayTests(unittest.TestCase):
             result = subprocess.run(["gjs", "-m", script], timeout=5, capture_output=True,
                                     text=True, env={"HOME": tmp, "PATH": "/usr/bin"})
             self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_tiling_permutation_is_atomic(self):
+        self.simulate("""
+const a = [0, 4], b = [1, 2], oldSlot = [2, 0];
+const forks = [0, 1, 2].map(monitor => ({monitor}));
+const forest = {toplevel:new Map([[0, [1, a]], [1, [2, b]]]), forks};
+class Rectangle {
+    static from_meta(rect) {return rect;}
+    width = 640;
+    height = 480;
+}
+const owner = {displays: [0, new Map()], auto_tiler:{forest},
+    monitors:{iter:() => [[1,a], [2,b], [3,oldSlot]]}, monitor_work_area:() => new Rectangle()};
+const before = new Map([['DP',0], ['eDP',1], ['Meta-0',2]]);
+const after = new Map([['eDP',0], ['DP',1]]);
+Main.layoutManager.monitors = [{index:0,width:640,height:480}];
+check(!alignTiling(owner,before,after,1) && a[0] === 0 && !owner.displays[1].size, 'partial layout');
+Main.layoutManager.monitors.push({index:1,width:640,height:480});
+let cancelled = false;
+GLib.MainContext = {default: () => ({find_source_by_id: id => id === 9 ?
+    {destroy: () => {cancelled = true;}} : null})};
+owner._timeouts = {displays_updating: 9};
+owner.displays[1] = new Map([[0, {}], [1, {}]]);
+check(alignTiling(owner,before,after,1), 'alignment');
+check(cancelled && owner._timeouts.displays_updating === null, 'pending migration');
+check(a.join() === '1,4' && b.join() === '0,2' && oldSlot[0] === 2, 'shared storage');
+check(forks.map(f => f.monitor).join() === '1,0,1' && forks[0].on_primary_display, 'trees');
+check(owner.displays[0] === 1 && owner.displays[1].size === 2, 'cache');
+const topology = new TilingTopology();
+topology.sync({state:1, metadata:{version:33}});
+check(!topology.changed(before, after), 'unknown version');
+topology.destroy();
+""")
+
+    def test_panel_precedence_and_cleanup(self):
+        module = (EXT / 'virtualPanel.js').read_text()
+        helpers = module[module.index("const key ="):module.index("export class VirtualPanel")]
+        self.simulate(helpers + """
+const row = (name, serial, primary=false) => [0,0,1,0,primary,[[name,'V','',serial]]];
+const rows = [row('DP','1',true),row('Meta-0','2'),row('Meta-1','2'),
+    row('Meta-2','3'),row('Meta-3','4'),row('Meta-4','')];
+let positions = {'V-1':'TOP', 'V-3':'BOTTOM', '4':'LEFT'}, writes = 0;
+const settings = {get_string:k => k === key ? JSON.stringify(positions) : 'BOTTOM',
+    is_writable:() => true, set_string:(k,v) => {positions=JSON.parse(v); writes++; return true;}};
+let owned = reconcilePanels(settings, rows, new Set());
+check(owned.size === 2 && positions['V-2'] === 'TOP' && positions['Meta-1'] === 'TOP', 'duplicate');
+owned = reconcilePanels(settings, rows, owned);
+check(writes === 1 && positions['V-3'] === 'BOTTOM' && positions[4] === 'LEFT', 'explicit');
+positions['V-2'] = 'RIGHT';
+owned = reconcilePanels(settings, [], owned);
+check(!owned.size && positions['V-2'] === 'RIGHT' && !positions['Meta-1'], 'respect edits');
+positions = {'V-1':'BOTTOM'};
+check(!reconcilePanels(settings, rows, owned).size && writes === 2, 'primary bottom');
+""")
 
     def test_only_former_residents_follow_removed_output(self):
         self.simulate("""

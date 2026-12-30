@@ -51,3 +51,19 @@ La vérification du RPM et de l’installation contrôle les modules de placemen
 Préparer gcc-c++, kwin-devel 6.8.4, kwayland-devel, qt6-qtbase-devel, qt6-qtdeclarative-devel, kf6-kconfig-devel, libepoxy-devel, libglvnd-devel, libxcb-devel et wayland-devel sur Fedora 45 x86_64. Lancer une fois `python3 packaging/build_pointer.py --fetch` pour obtenir et vérifier par SHA-256 l’en-tête privé KDE. Le répertoire généré build/kwin reste exclu de Git. DD_KWIN_SDK permet de choisir un préfixe de développement alternatif.
 
 `make package` recompile ensuite hors ligne le [module privé](../native/README.md). Le RPM embarque les sources et dépend des bibliothèques de KWin, KWayland et Qt. Le ZIP GNOME ne contient pas le module. L’installation utilisateur sans RPM emploie le repli clavier. Valider avec le [banc KWin](../tests/kwin/README.md).
+
+## Mutter 51.2 sur Fedora 45
+
+Le correctif local [mutter-51.2-bounds.patch](mutter-51.2-bounds.patch) concerne la bibliothèque du compositeur sur le poste qui étend son bureau. Il vérifie l’appartenance du moniteur à la liste courante par identité avant le calcul des dimensions Wayland. Si la sortie a disparu, utiliser la cible valide de Mutter ou omettre les dimensions facultatives. Aucune assertion supprimée.
+
+Base GPL-2.0-or-later, [SRPM Fedora 51.2-1.fc45](https://download.fedoraproject.org/pub/fedora/linux/updates/45/Everything/source/tree/Packages/m/mutter-51.2-1.fc45.src.rpm) vérifié par RPM le 30 décembre 2026, SHA-256 `3ae6e28c3a604ae8bde3a6574411bc655b926409e3bff72aafdb9d26e1b1de90`. Le SRPM local reprend la spécification avec Release 1.fc45.dd1 et Patch0 nommé monitor-bounds.patch appliqué par %autosetup. Reconstruction sur une machine Fedora 45 de développement disposant des dépendances du SRPM, avec deux tâches de compilation simultanées au plus
+
+```sh
+cd dist/mutter-51.2-dd1
+sha256sum -c SHA256SUMS
+nice -n 15 rpmbuild --rebuild --define '_smp_build_ncpus 2' --define '_lto_cflags %{nil}' --define 'debug_package %{nil}' mutter-51.2-1.fc45.dd1.src.rpm
+```
+
+Le dossier de distribution contient les deux RPM binaires x86_64 et noarch, les sources complètes et leur manifeste. Ces RPM locaux non signés restent séparés de `make package`. Pour la recette, privilégier [le chargement privé](../tests/rdp/README.md#comparaison-de-mutter) qui ne remplace rien. La validation ne couvre ni les pilotes physiques ni toute la suite de Mutter. Ne pas écraser une version plus récente.
+
+Sur un poste de recette en 51.2-1.fc45 uniquement, prévoir une console de secours et conserver les RPM Fedora officiels correspondants. L’installation éventuelle se fait hors session graphique après sauvegarde du travail, en une transaction DNF avec les deux fichiers locaux. Contrôler la transaction avant validation. Pour revenir à Fedora, réinstaller ensemble les deux versions officielles par `dnf downgrade` depuis les fichiers conservés ou utiliser une mise à jour officielle plus récente. Vérifier après réouverture par `rpm -q mutter mutter-common`.

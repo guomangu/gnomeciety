@@ -1,19 +1,36 @@
-# État de la recette · 0.12.36
+# État de la recette · 0.12.37
 
 ## Fermeture du moniteur virtuel · 30 décembre 2026
 
-Avec les bureaux limités à l’écran principal, [Mutter 51.2](https://github.com/GNOME/mutter/blob/51.2/src/core/window.c#L5337-L5368) replace sur le bureau actif les fenêtres qui cessent d’être visibles sur tous les bureaux. [O-Tiling](https://github.com/oliwebd/o-tiling) 2.13.00, version installée 32, réattribue ensuite ses arbres avec un délai. Les essais du [banc privé](tests/rdp/README.md) ont reproduit la collision sans le correctif, avec une fenêtre venue du moniteur retiré et une fenêtre locale toutes deux sur le bureau 0.
+Le Dell chargeait bien Ordinateurs 0.12.36 et les RPM Mutter 51.2-1.fc45. Pendant le retrait réel à 12 h 44, le journal montre des erreurs d’allocation d’acteurs, de dimensions du viewport et de rétroéclairage. Il ne contient pas la paire d’assertions du banc à cet instant. Des erreurs de V-Shell existent aussi hors retrait. Aucun lien causal établi entre ces messages, les assertions reproduites et une fermeture de session.
 
-| Configuration du banc | Retrait vide | Retrait avec deux fenêtres GTK |
+### Deux mécanismes distincts
+
+La pile GDB du Shell privé passe par `on_monitors_changed_internal`, `meta_window_update_for_monitors_changed`, `meta_window_move_resize_internal`, `meta_window_wayland_move_resize_internal`, `meta_window_get_work_area_for_logical_monitor` puis `meta_workspace_get_work_area_for_monitor`. Dans les sources 51.2, [Mutter choisit la cible](https://github.com/GNOME/mutter/blob/51.2/src/core/window.c#L4210-L4250) avant de terminer le changement du moniteur courant. [Wayland](https://github.com/GNOME/mutter/blob/51.2/src/wayland/meta-window-wayland.c#L558-L575) demande alors [les limites de la fenêtre](https://github.com/GNOME/mutter/blob/51.2/src/core/window.c#L8211-L8234) à partir de l’ancien objet. Le numéro n’est plus valide. Le [correctif natif](packaging/README.md#mutter-512-sur-fedora-45) vérifie les objets avant tout accès et conserve les assertions de Mutter.
+
+Avec O-Tiling et deux fenêtres GTK sur la sortie retirée, le témoin Fedora donne six assertions sur le numéro et six sur la zone de travail. Même scénario avec la bibliothèque du RPM local chargée dans le Shell privé, zéro pour ces deux signatures. Le contrôle des cartes mémoire confirme la bibliothèque utilisée. Cette comparaison porte sur libmutter et conserve les autres bibliothèques système. L’extension seule ne remplace pas libmutter.
+
+[O-Tiling](https://github.com/oliwebd/o-tiling) 32, version 2.13.00, programme une migration entière quand le nombre de sorties varie, même pour les arbres des sorties conservées. Le banc a enregistré un déplacement tardif environ 4,5 s après le rangement, puis une correction qui masquait le défaut à la lecture des seules positions finales. L’adaptateur 0.12.37 actualise la correspondance par connecteur avant que le gestionnaire ne décide de déplacer ces arbres. Les différences d’ordre des signaux sont testées par simulation. Aucune preuve qu’un seul ordre explique tous les incidents physiques.
+
+### Contrôle des fenêtres et de la barre
+
+[Banc GNOME 51 privé](tests/rdp/README.md) avec écrans locaux simulés, flux PipeWire et vraies fenêtres GTK. L’observation commence après préparation des deux bureaux locaux. Un essai intermédiaire a échoué dès cette préparation, avant création du flux. Le pilote place maintenant la fenêtre secondaire avant de séparer les bureaux et exige leur indépendance avant connexion.
+
+| Configuration | Retrait vide | Retrait de deux fenêtres |
 | --- | --- | --- |
-| GNOME 51.2, bureaux fixes | 4 → 4 bureaux | 4 → 5, fenêtres sur le bureau d’index 4 |
-| GNOME 51.2, bureaux dynamiques et O-Tiling | 3 → 3 bureaux | 3 → 4, fenêtres sur le bureau d’index 2, dernier bureau vide |
+| Bureaux fixes | 4 → 4 | 4 → 5 |
+| O-Tiling et bureaux dynamiques sur le principal | 3 → 3 | 3 → 4 |
+| Deux écrans locaux et un écran ajouté, O-Tiling | 3 → 3 | 3 → 4, bureau actif conservé |
 
-Après 6,2 secondes, les fenêtres locales étaient toujours sur leurs bureaux d’origine, le bureau actif inchangé. Les quatre fenêtres avaient chacune une seule tuile sur le bon bureau. Sur le bureau vide restant, une application témoin a reçu 1 248 × 656 pixels pour 1 280 × 688 disponibles. Le banc active ce dernier bureau uniquement après vérification du bureau courant. Aucun réglage du compte réel modifié.
+Avec [Dash to Panel 74](https://github.com/home-sweet-gnome/dash-to-panel/blob/master/src/panelSettings.js), l’identifiant d’une nouvelle sortie peut manquer dans les positions enregistrées. La valeur de repli du schéma est BOTTOM. Deux exécutions finales consécutives avec Dash to Panel ont vérifié BOTTOM puis TOP sur la barre réelle du Shell privé, quatre connexions au total, ainsi que la suppression des entrées temporaires. Sur le dernier bureau vide, la fenêtre témoin a reçu 1 248 × 640 sur 1 280 × 672 disponibles. Les scénarios ne reproduisent ni les changements d’échelle de la dalle Dell ni toutes les extensions du compte. Après les contrôles, la désactivation puis la fermeture du Shell jetable produisent encore des diagnostics critiques GLib sur des gestionnaires de signaux absents et GJS sur la destruction d’acteurs pendant le ramasse-miettes. Leur origine exacte reste à isoler. La recette sur les postes physiques reste ouverte.
 
-Des assertions libmutter sur un index de moniteur disparu et sa zone de travail persistent avec O-Tiling, avec ou sans le correctif. Le report du rangement à la boucle suivante ne les supprime pas. Aucune fermeture de Shell observée pendant ces essais. L’appelant exact reste à identifier. La recette utilise un écran virtuel PipeWire réel et une copie temporaire d’O-Tiling. La liaison Remmina Dell–Acer reste à vérifier sur les machines.
+### Charge du Dell
 
-Sur main, 519 tests Python dont 7 scénarios GJS de retrait, 10 Rust, 9 contrôles d’emballage, démarrage clavier et souris, trois cycles RDP/EIS, `make package check-session` réussis. RPM privé non signé, extraction, empreinte et simulation de mise à niveau sur une copie de la base RPM sans scripts ni contrôle de place. Dell en 0.12.35 au contrôle.
+Échantillons de trois secondes, huit processeurs logiques. Charge globale obtenue par différences de /proc/stat, services via les deltas usage_usec de cpu.stat divisés par la durée et le nombre de processeurs. Pendant la compilation locale de Mutter à sept tâches, 92,2 % occupés dont 87,32 % dans le groupe hébergeant la compilation et l’application, 0,184 % dans GNOME Shell, 0,286 % dans GNOME Remote Desktop et moins de 0,01 % dans distributed-desktops.service. Après compilation, charge globale de 3,1 % et groupe de compilation à 0,55 %. Le groupe contient plusieurs processus. Ces mesures n’isolent pas une extension au sein de Shell et ne capturent pas exactement l’instant du 99 % signalé. Aucun motif mesuré pour réduire la cadence de capture en jeu. Préférer deux tâches de compilation en basse priorité.
+
+### Distribution
+
+521 tests Python, 10 Rust, 9 contrôles d’emballage, session privée, démarrage des entrées et de Waypipe, trois transitions EIS avec PipeWire. RPM Ordinateurs 0.12.37 et paire de RPM Mutter privés non signés, empreintes contrôlées et transaction combinée simulée sur copie de la base RPM sans exécuter les scripts. Aucun déploiement. Reprendre avec une session de test sur le Dell, vérifier les versions chargées, les échelles 100 % et 250 %, deux connexions Acer, les bureaux et les journaux de rendu.
 
 ## Reprise par ordinateur au 30 décembre 2026
 

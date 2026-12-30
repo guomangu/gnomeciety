@@ -1,0 +1,24 @@
+--- a/src/core/window.c
++++ b/src/core/window.c
+@@ -8214,7 +8214,21 @@
+ {
+   MetaLogicalMonitor *main_monitor;
+
++  MetaMonitorManager *manager =
++    meta_backend_get_monitor_manager (backend_from_window (window));
++  GList *monitors = meta_monitor_manager_get_logical_monitors (manager);
++
++  /* A Wayland resize during hotplug may need configure bounds before
++   * window->monitor has caught up with the new logical monitors. The old
++   * number may have disappeared or now refer to a different monitor. */
+   main_monitor = meta_window_get_main_logical_monitor (window);
++  if (main_monitor && !g_list_find (monitors, main_monitor))
++    {
++      main_monitor = window->target_monitor;
++      if (!main_monitor || !g_list_find (monitors, main_monitor))
++        return FALSE;
++    }
++
+   if (main_monitor)
+     {
+       MtkRectangle work_area;

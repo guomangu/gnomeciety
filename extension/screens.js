@@ -13,6 +13,7 @@ import {plan} from './placement.js';
 import {panelTrial} from './panelTrial.js';
 import {WindowRecovery} from './windowRecovery.js';
 import {RetiredDisplay} from './retiredDisplay.js';
+import {VirtualPanel} from './virtualPanel.js';
 import {layout} from './topology.js';
 
 const service = 'org.gnome.Mutter.DisplayConfig';
@@ -245,6 +246,7 @@ export class Screens {
         this.settings = settings;
         this.recovery = new WindowRecovery(settings);
         this.retired = new RetiredDisplay();
+        this.virtualPanel = new VirtualPanel();
         this.Action = Action;
         this.item = new PopupMenu.PopupSubMenuMenuItem(_('Écrans'), true);
         this.item.icon.icon_name = 'video-display-symbolic';
@@ -425,6 +427,7 @@ export class Screens {
         // A Shell reload is not a new attachment. Track short disconnects too.
         if (state) {
             const current = virtualConnectors(state);
+            this.virtualPanel.update(state[2]);
             if (!current || this.signature === undefined || !this.settings.get_boolean('remember-layout'))
                 this.signature = current;
         }
@@ -672,6 +675,7 @@ export class Screens {
 
     destroy() {
         this.retired.destroy();
+        this.virtualPanel.destroy();
         this.recovery.clear();
         this.cancelObservation();
         this.memorySignals.forEach(id => this.settings.disconnect(id));

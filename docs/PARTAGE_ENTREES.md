@@ -1,4 +1,4 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.36
+# Clavier et souris entre le Dell et l’Acer · 0.12.37
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
@@ -6,7 +6,7 @@ Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle p
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.36](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.37](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez que le Dell utilise la route LAN directe et que l’Acer lui a déjà accordé le lancement d’applications avec les clés de contrôle et Waypipe de l’appairage Ordinateurs. Un simple accès au catalogue ou une clé SSH générique ne suffit pas. Cette vérification ne lance aucune application Waypipe.
 3. Le RPM x86_64 inclut [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) dans le dossier privé du compagnon. Bubblewrap est requis par DNF. N’ouvrez pas le port UDP 4242 et ne démarrez pas Lan Mouse séparément. La commande `which lan-mouse` peut ne rien afficher. Pour vérifier la copie intégrée, utilisez `/usr/libexec/distributed-desktops/lan-mouse -V`. Le ZIP seul ne fournit pas le moteur.
 

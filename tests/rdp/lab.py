@@ -14,20 +14,27 @@ from gi.repository import Gio, GLib
 
 if len(sys.argv) == 1 or sys.argv[1] in ('--windows', '--tiler', '--dell'):
     mode = sys.argv[1] if len(sys.argv) > 1 else ''
+    native = os.getenv("DD_LAB_MUTTER_DIR", "")
+    strict = bool(native) or mode in ("--dell", "--tiler")
     tiler = "o-tiling@oliwebd.github.com"
+    panel = "dash-to-panel@jderose9.github.com" if mode == '--dell' and os.getenv("DD_LAB_PANEL") == "1" else ""
     with tempfile.TemporaryDirectory(prefix="dd-rdp.") as home:
         os.mkdir(home + "/run", 0o700)
         if mode in ('--tiler', '--dell'):
             source = Path.home() / '.local/share/gnome-shell/extensions' / tiler
             shutil.copytree(source, Path(home, '.local/share/gnome-shell/extensions', tiler))
+        if panel:
+            shutil.copytree(source.parent / panel, Path(home, '.local/share/gnome-shell/extensions', panel))
         result = sp.run(
             ["dbus-run-session", "--", "python3", "-u", __file__, "private"],
             timeout=85 if mode == '--dell' else 65,
-            stderr=sp.PIPE if mode == '--dell' else None,
+            stderr=sp.PIPE if strict else None,
             env=dict(
                 HOME=home,
                 DD_HOME=home,
+                DD_LAB_MUTTER_DIR=str(Path(native).resolve()) if native else "",
                 DD_WINDOWS=mode,
+                DD_LAB_PANEL=panel,
                 GTK_A11Y='none',
                 GSK_RENDERER='cairo',
                 XDG_RUNTIME_DIR=home + "/run",
@@ -38,16 +45,18 @@ if len(sys.argv) == 1 or sys.argv[1] in ('--windows', '--tiler', '--dell'):
                 GIO_USE_VFS="local",
             ),
         )
-        if mode == '--dell':
+        if strict:
             sys.stderr.buffer.write(result.stderr)
             errors = [line for line in result.stderr.splitlines()
                       if b'assertion' in line and
                       (b'meta_workspace_get_work_area_for_monitor' in line or
                        b'meta_monitor_manager_get_logical_monitor_from_number' in line)]
             if errors:
-                sys.exit(f"FAIL Dell: {len(errors)} invalid monitor assertions")
+                sys.exit(f"FAIL {mode}: {len(errors)} invalid monitor assertions")
+            if b"Extension lab@example.org: Error:" in result.stderr:
+                sys.exit("FAIL private extension error")
             if not result.returncode:
-                print('PASS windows --dell')
+                print('PASS Shell', mode)
         sys.exit(result.returncode)
 home = os.environ["DD_HOME"]
 if not (
@@ -234,10 +243,12 @@ if windows:
         enabled.insert(0, 'o-tiling@oliwebd.github.com')
     elif windows == '--dell':
         enabled.append('o-tiling@oliwebd.github.com')
+    if os.getenv("DD_LAB_PANEL"):
+        enabled.append(os.environ["DD_LAB_PANEL"])
     for key in ("dynamic-workspaces", "workspaces-only-on-primary"):
         sp.run(["gsettings", "set", "org.gnome.mutter", key,
                 "true" if windows in ("--tiler", "--dell") else "false"], check=True)
-    for name in ("retiredDisplay", "parkWindows", "tilingGuard"):
+    for name in ("retiredDisplay", "parkWindows", "tilingGuard", "tilingTopology", "virtualPanel"):
         shutil.copyfile(Path("extension", name + ".js"), ext / (name + ".js"))
     shutil.copyfile(Path(__file__).with_name("windows.js"), ext / "extension.js")
 else:
@@ -259,6 +270,10 @@ sp.run(
 try:
     start("pipewire")
     start("wireplumber")
+    native = os.environ["DD_LAB_MUTTER_DIR"]
+    shell_env = os.environ.copy()
+    if native:
+        shell_env["LD_LIBRARY_PATH"] = native
     shell = start(
         "gnome-shell",
         "--headless",
@@ -267,12 +282,16 @@ try:
         "--wayland-display=wayland-rdp",
         "--virtual-monitor=1280x720",
         *(["--virtual-monitor=1024x768"] if windows == '--dell' else []),
+        env=shell_env,
     )
     limit = time.monotonic() + (75 if windows == "--dell" else 55)
     count = 0
     def await_flag(name):
         marker = Path(home, name)
         while time.monotonic() < limit and shell.poll() is None:
+            if native and marker.exists():
+                loaded = Path(f"/proc/{shell.pid}/maps").read_text()
+                assert native + "/libmutter-51.so." in loaded, "wrong Mutter loaded"
             if Path(home, "failed").exists():
                 raise RuntimeError("Window verification failed")
             if marker.exists():
@@ -285,7 +304,7 @@ try:
         for cycle in ('empty', 'occupied'):
             display(lambda: await_flag(cycle + '-ready'))
             await_flag(cycle + '-checked')
-        if windows != '--dell':
+        if windows == "--windows" and not native:
             print('PASS windows', windows)
         sys.exit(0)
     while time.monotonic() < limit and shell.poll() is None:

@@ -1,6 +1,6 @@
 # Guide des postes et dépannage
 
-[Fermeture d’un écran virtuel avec O-Tiling](ASSISTANT.md#fermer-un-écran-virtuel)
+[Retrait, O-Tiling et position de la barre virtuelle](ASSISTANT.md#fermer-un-écran-virtuel)
 
 [Reprise des écrans et des applications par ordinateur](ASSISTANT.md#reprise-multi-postes)
 

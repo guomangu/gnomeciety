@@ -1,6 +1,8 @@
 // Disposable Shell only. Monitor 0 simulates the primary laptop panel.
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {VirtualPanel} from './virtualPanel.js';
+import St from 'gi://St';
 import Meta from 'gi://Meta';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -98,12 +100,20 @@ export default class Windows extends Extension {
             this.tiler = ext;
         }
         console.log('PREFS', Meta.prefs_get_dynamic_workspaces(), Meta.prefs_get_workspaces_only_on_primary());
+        const panelId = GLib.getenv('DD_LAB_PANEL');
+        if (panelId) {
+            const panel = Main.extensionManager.lookup(panelId);
+            const {SETTINGS} = await import(panel.dir.get_child('extension.js').get_uri());
+            SETTINGS.set_boolean('multi-monitors', true);
+            SETTINGS.set_string('panel-positions', '{"0":"TOP","1":"TOP"}');
+            this.panel = new VirtualPanel();
+            this.settings = SETTINGS;
+            await sleep(700);
+        }
         const local = await window('local-first');
         await sleep(700);
         const other = await window('local-second');
         await sleep(700);
-        other.change_workspace(wm.get_workspace_by_index(1));
-        await sleep(850);
         const errors = [];
         const residents = [local, other];
         if (dell) {
@@ -117,12 +127,39 @@ export default class Windows extends Extension {
             await sleep(1400);
             residents.push(secondary);
         }
+        // Finish setting up the sticky secondary before separating local
+        // workspaces. O-Tiling may still be handling its first monitor move.
+        other.change_workspace(wm.get_workspace_by_index(1));
+        await sleep(1300);
         const remote = dell ? 2 : 1;
+        check(local.get_workspace() !== other.get_workspace(), 'initial workspace setup failed');
+        let unwatch = dell ? watchLocal('attach', residents, [], errors) : null;
         flag('ready');
         for (const cycle of ['empty', 'occupied']) {
             while (Main.layoutManager.monitors.length !== remote + 1)
                 await sleep(80);
             await sleep(dell ? 5300 : 3600);
+            if (this.panel) {
+                const service = 'org.gnome.Mutter.DisplayConfig';
+                const rows = await new Promise((resolve, reject) => Gio.DBus.session.call(service, '/org/gnome/Mutter/DisplayConfig',
+                    service, 'GetCurrentState', null, null, Gio.DBusCallFlags.NONE, 2000, null, (bus, result) => {
+                        try {
+                            resolve(bus.call_finish(result).deepUnpack()[2]);
+                        } catch (error) {
+                            reject(error);
+                        }
+                    }));
+                // Both permanent headless outputs stand in for physical displays.
+                for (const i of [0, 1])
+                    rows[i][5][0][0] = 'DP-' + i;
+                const remotePanel = () => global.dashToPanel.panels.find(p => p.monitor.index === remote);
+                check(remotePanel()?.getPosition() === St.Side.BOTTOM, 'missing default bottom panel');
+                await this.panel.update(rows);
+                await sleep(950);
+                check(remotePanel()?.getPosition() === St.Side.TOP, 'virtual panel not at top');
+                console.log('PANEL', cycle, 'BOTTOM -> TOP');
+            }
+            unwatch?.();
             const incoming = [];
             if (cycle === 'occupied') {
                 for (const name of ['incoming-one', 'incoming-two']) {
@@ -155,6 +192,11 @@ export default class Windows extends Extension {
             while (Main.layoutManager.monitors.length !== remote)
                 await sleep(80);
             await sleep(dell ? 7600 : 6200);
+            if (this.panel) {
+                await this.panel.update([]);
+                check(Object.keys(JSON.parse(this.settings.get_string('panel-positions'))).length === 2,
+                    'temporary panel override left behind');
+            }
             stop?.();
             if (dell)
                 check(residents[2].get_monitor() === 1, 'secondary displaced');
@@ -206,10 +248,19 @@ export default class Windows extends Extension {
             }
             if (cycle === 'occupied')
                 check(!errors.length, errors.join(', '));
+            if (cycle === 'occupied' && this.tiler) {
+                // Unload third-party Shell actors before the private stage is destroyed.
+                global.settings.set_strv('enabled-extensions', []);
+                await sleep(650);
+            }
+            if (dell && cycle === 'empty')
+                unwatch = watchLocal('reattach', residents, [], errors);
             flag(cycle + '-checked');
         }
     }
     disable() {
+        this.panel?.destroy();
+        this.panel = null;
         this.tracker?.destroy();
         this.tracker = null;
     }

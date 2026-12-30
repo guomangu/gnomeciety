@@ -17,7 +17,7 @@ export class TilingGuard {
     signals = [];
     timers = new Set();
 
-    arm(assignments, minimized = new Set()) {
+    arm(assignments, minimized = new Set(), migrate = true) {
         this.destroy();
         if (!assignments.size || !active())
             return;
@@ -47,6 +47,8 @@ export class TilingGuard {
         };
         const ready = GLib.get_monotonic_time() + 1800000;
         for (const [win, workspace] of assignments) {
+            if (!migrate && !minimized.has(win))
+                continue;
             if (!workspace || win.get_workspace() !== workspace || win.is_on_all_workspaces())
                 continue;
             windows.set(win, {workspace, monitor: win.get_monitor(), time: win.get_user_time()});
@@ -61,8 +63,10 @@ export class TilingGuard {
         if (!windows.size)
             return;
         const delay = Math.min(20000, 3000 + 500 * windows.size);
-        for (const ws of new Set(Array.from(windows.values(), w => w.workspace)))
-            Main.wm.keepWorkspaceAlive(ws, delay + 500);
+        if (migrate) {
+            for (const ws of new Set(Array.from(windows.values(), w => w.workspace)))
+                Main.wm.keepWorkspaceAlive(ws, delay + 500);
+        }
         listen(global.display, 'grab-op-begin', release);
         listen(Main.overview, 'window-drag-begin', release);
         listen(Main.extensionManager, 'extension-state-changed', (_manager, extension) => {
@@ -86,7 +90,13 @@ export class TilingGuard {
             }
         };
         // O-Tiling also unminimizes on workspace-changed, asynchronously.
-        later(250, () => reconcile(false));
+        later(250, () => {
+            reconcile(false);
+            if (!migrate)
+                this.destroy();
+        });
+        if (!migrate)
+            return;
         later(delay, () => {
             reconcile(true);
             if (!windows.size)

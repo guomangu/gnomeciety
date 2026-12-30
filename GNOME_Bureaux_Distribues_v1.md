@@ -13,7 +13,7 @@ Chaque bureau isolé suit la définition, le format et l’échelle de sa propre
 
 À l’ouverture de chaque session GNOME, reprendre indépendamment les applications Waypipe normales ou isolées, les extensions d’écran et les dispositions enregistrées. L’ordre de démarrage des ordinateurs est libre. Trois postes autorisés sur cinq doivent fonctionner pendant l’absence des autres, puis les deux derniers les rejoindre sans doublons ni nouvelle attribution de droits. Conserver le choix explicite du profil clavier et souris, permettre l’oubli et respecter une fermeture volontaire.
 
-Lors du retrait d’un écran virtuel, regrouper ses fenêtres sur un nouveau bureau dédié sans activer ce bureau ni perturber ceux des autres écrans. L’écran vide ne doit créer aucun bureau. Préserver le fonctionnement de la mosaïque O-Tiling, y compris sur les bureaux jusqu’ici vides.
+Lors du retrait d’un écran virtuel, regrouper ses fenêtres sur un nouveau bureau dédié sans activer ce bureau ni perturber ceux des autres écrans. L’écran vide ne doit créer aucun bureau. Préserver le fonctionnement de la mosaïque O-Tiling, y compris sur les bureaux jusqu’ici vides. Surveiller aussi les déplacements transitoires au branchement. Conserver la barre en haut sur les nouvelles sorties virtuelles si le principal est ainsi configuré, en respectant les choix par écran. Mesurer séparément la charge de Shell et des tâches de construction avant toute optimisation.
 
 Exemple de recette de bout en bout :
 

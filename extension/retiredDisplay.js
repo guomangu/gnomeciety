@@ -1,3 +1,4 @@
+import {TilingTopology} from './tilingTopology.js';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {parkWindows} from './parkWindows.js';
@@ -9,6 +10,8 @@ export class RetiredDisplay {
     constructor() {
         this.manager = global.backend.get_monitor_manager();
         this.guard = new TilingGuard();
+        this.tiling = new TilingTopology();
+        this.indices = new Map();
         this.signals = [];
         this.connectors = new Map();
         this.owners = new WeakMap();
@@ -62,19 +65,25 @@ export class RetiredDisplay {
     update(outputs) {
         if (!outputs?.length || !this.manager)
             return;
+        const indices = new Map();
         const present = new Set();
         const next = new Map();
         for (const {names} of outputs) {
             for (const name of names)
                 present.add(name);
             // A mirror is not a separate desktop with its own residents.
-            if (names.length !== 1 || !/^Meta-\d+$/.test(names[0]))
+            if (names.length !== 1)
                 continue;
             const index = this.manager.get_monitor_for_connector(names[0]);
             if (index < 0)
                 return;
-            next.set(index, names[0]);
+            indices.set(names[0], index);
+            if (/^Meta-\d+$/.test(names[0]))
+                next.set(index, names[0]);
         }
+        const aligned = indices.size === outputs.length &&
+            this.tiling.changed(this.indices, indices);
+        this.indices = indices;
         const removed = new Map();
         for (const name of this.connectors.values()) {
             if (!present.has(name))
@@ -125,7 +134,7 @@ export class RetiredDisplay {
             }
         }
         // Even an empty output can cause the tiler to migrate other windows.
-        this.guard.arm(assignments, minimized);
+        this.guard.arm(assignments, minimized, !aligned);
     }
 
     destroy() {
@@ -134,6 +143,7 @@ export class RetiredDisplay {
         this.signals.length = 0;
         this.manager = this.frozen = null;
         this.connectors.clear();
+        this.tiling.destroy();
         this.guard.destroy();
     }
 }
