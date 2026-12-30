@@ -106,6 +106,31 @@ class WaypipeSessions(unittest.TestCase):
                 with patch.object(slot, "stop_requested", True):
                     self.assertFalse(sessions.owns_isolated_client(202))
 
+    def test_pointer_grant_requires_live_explicit_session(self):
+        for app, mode, allowed in (("steam.desktop", "app-pointer", True),
+                                   ("steam.desktop", "app", False),
+                                   ("steam.desktop", True, False),
+                                   ("Borderlands 2.desktop", True, True),
+                                   ("Borderlands 2.desktop", "app", False),
+                                   ("unknown.desktop", False, False)):
+            with (self.subTest(app=app, mode=mode), patch.object(sessions, "_slots", {}),
+                  sessions.reserve("test", app) as slot,
+                  patch.object(sessions, "_compositor_child", return_value=True) as trusted,
+                  patch.object(os.path, "samefile", return_value=True)):
+                child = Mock(pid=101, returncode=None)
+                slot.attach(child, isolated=mode)
+                self.assertEqual(sessions.owns_isolated_pointer(202), allowed)
+                if mode == "app-pointer":
+                    self.assertTrue(sessions.owns_isolated_client(202))
+                    self.assertFalse(sessions.owns_isolated_game(202))
+                for field, value in (("stop_requested", True), ("deadline", 1)):
+                    with patch.object(slot, field, value):
+                        self.assertFalse(sessions.owns_isolated_pointer(202))
+                with patch.object(child, "returncode", 0):
+                    self.assertFalse(sessions.owns_isolated_pointer(202))
+                trusted.return_value = False
+                self.assertFalse(sessions.owns_isolated_pointer(202))
+
     def test_capability_protected_kwin_needs_current_helper_attestation(self):
         parents = {303: 202, 202: 101, 404: 101}
         binaries = {"/proc/101/exe": "/usr/bin/dbus-run-session",

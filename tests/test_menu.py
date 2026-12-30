@@ -221,9 +221,64 @@ Gio.DBus.session.call = (_bus, _path, _iface, method, arg, _type, flags, _ms, to
 shell.isolatedScale.identify(801, value=>answers.push(value));
 shell.isolatedPointer.identify(801, value=>answers.push(value));
 shell.identifyIsolatedGame(801, value=>answers.push(value));
-check(probes.join() === 'IsIsolatedClient,IsIsolatedGameClient,IsIsolatedGameClient', 'wrong scope '+probes);
+check(probes.join() === 'IsIsolatedClient,IsIsolatedPointerClient,IsIsolatedGameClient', 'wrong scope '+probes);
 check(answers.join() === 'true,false,false', 'access leaked from resize '+answers);
 """)
+
+    def test_native_capture_only_falls_back_for_missing_method(self):
+        self.run_menu(SCENARIO + """
+const replies = [], methods = [];
+Gio.DBusCallFlags = {NO_AUTO_START:1};
+Gio.DBusError = {UNKNOWN_METHOD:1};
+let unknown = true;
+Gio.DBus.session.call = (_bus, _path, _iface, method, arg, _type, flags, _ms, token, reply) => {
+    methods.push(method);
+    check(flags === 1 && token === shell.cancel, 'unexpected activation');
+    if (method === 'SetIsolatedPointer')
+        check(arg.deepUnpack().join() === '800,true', 'unexpected action');
+    reply({call_finish:()=>{
+        if (method === 'IsIsolatedGameClient')
+            return new GLib.Variant('(b)', [true]);
+        throw {matches:(_domain, code)=> unknown && code === 1};
+    }}, {});
+};
+shell.isolatedPointer.identify(800, value=>replies.push(value));
+shell.setIsolatedPointer(800, true, value=>replies.push(value));
+unknown = false;
+shell.isolatedPointer.identify(800, value=>replies.push(value));
+shell.setIsolatedPointer(800, true, value=>replies.push(value));
+check(replies.join() === 'true,unavailable,false,error', 'unsafe fallback '+replies);
+check(methods.filter(m=>m==='IsIsolatedGameClient').length === 1, 'replayed failed probe');
+""")
+
+    def test_pointer_switch_is_launch_scoped_and_excludes_mirrors(self):
+        for mode, expected in (("default", "prefer-isolated"), ("capture", "app-isolated-pointer"),
+                               ("mirror", "window-isolated"), ("normal", "prefer-direct"),
+                               ("revoked", None)):
+            with self.subTest(mode=mode):
+                self.run_menu(SCENARIO + ALL_MODES +
+                              "rights.push('window.share','view.open','app.pointer');" +
+                              LAUNCH_SETUP.replace("org.gnome.Calculator.desktop", "steam.desktop") +
+                              """
+const pointer = results.find('Capturer la souris');
+check(pointer && !pointer.state, 'capture must be explicit');
+if ('MODE' !== 'default') pointer.toggle();
+if ('MODE' === 'mirror') {
+    results.find('Fenêtre déjà ouverte').toggle();
+    check(!pointer.state && pointer.sensitive === false, 'capture enabled on a mirror');
+}
+if ('MODE' === 'revoked') rights.splice(rights.indexOf('app.pointer'), 1);
+const baseCall = shell.call;
+shell.call = (method, sig, args, reply) => {
+    if (method === 'Launch') {
+        check(args[3] === 'TARGET', 'unexpected mode '+args[3]);
+        launches++;
+        reply('launch');
+    } else baseCall(method, sig, args, reply);
+};
+results.find('MODE' === 'normal' ? normal : safe).activate();
+check(launches === ('MODE' === 'revoked' ? 0 : 1), 'failed revalidation');
+""".replace('MODE', mode).replace('TARGET', str(expected)))
 
     def test_remmina_profile_is_not_an_active_view(self):
         self.run_menu(SCENARIO + """
@@ -764,6 +819,8 @@ const PopupMenu = {
     PopupMenuItem: Item,
     PopupSwitchMenuItem: class extends Item {
         constructor(text, state) { super(text); this.state = state; }
+        setSensitive(value) { this.sensitive = value; }
+        setToggleState(value) { this.state = value; }
         toggle() { this.state = !this.state; this.toggled(this, this.state); }
     },
     PopupSubMenuMenuItem: class extends Item {menu = new Menu();},

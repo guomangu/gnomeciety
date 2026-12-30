@@ -3,7 +3,7 @@ import os
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from gi.repository import Gio, GioUnix, GLib
 
@@ -30,6 +30,7 @@ class SessionTest(unittest.TestCase):
         self.server, self.client = connection(a, d), connection(c, b)
         self.manager = Manager(self.server)
         self.addCleanup(self.manager.pool.shutdown)
+        self.addCleanup(self.manager.pointer_pool.shutdown)
         for iface in Gio.DBusNodeInfo.new_for_xml(XML).interfaces:
             registration = self.server.register_object(
                 PATH, iface, self.manager.dispatch, None, None)
@@ -108,6 +109,50 @@ class SessionTest(unittest.TestCase):
             generic.assert_not_called()
             self.assertEqual(self.call("IsWaypipeClient", "(u)", 99), (True,))
 
+    def test_pointer_sender_must_own_shell_name(self):
+        from dd.service import shell_sender
+        bus = Mock()
+        bus.call_sync.return_value = GLib.Variant("(s)", (":1.12",))
+        self.assertFalse(shell_sender(bus, "org.gnome.Shell"))
+        bus.call_sync.assert_not_called()
+        self.assertTrue(shell_sender(bus, ":1.12"))
+        args = bus.call_sync.call_args.args
+        self.assertEqual(args[3], "GetNameOwner")
+        self.assertEqual(args[4].unpack(), ("org.gnome.Shell",))
+        bus.call_sync.return_value = GLib.Variant("(s)", (":1.14",))
+        self.assertFalse(shell_sender(bus, ":1.12"))
+
+    def test_pointer_opt_in_requires_shell_and_is_local(self):
+        args = ("acer", "steam.desktop", "auto", "app-isolated-pointer", "capture")
+        with patch("dd.backend.call", return_value={"state": "START_REQUESTED"}) as remote:
+            with self.assertRaisesRegex(GLib.Error, "DENIED"):
+                self.call("Launch", "(sssss)", *args)
+            remote.assert_not_called()
+            with patch("dd.service.shell_sender", return_value=True):
+                operation, = self.call("Launch", "(sssss)", *args)
+                self.assertEqual(self.status(operation), ("DONE", "START_REQUESTED"))
+                remote.assert_called_once_with("acer", dict(v=1, id="capture", op="app.prepare",
+                    app="steam.desktop", profile="auto"), isolated="app-pointer")
+
+    def test_native_capture_checks_sender_and_pointer_ownership(self):
+        native = Mock()
+        with (patch.dict("sys.modules", {"dd.native_pointer": native}),
+              patch("dd.waypipe_sessions.owns_isolated_pointer", side_effect=lambda pid: pid == 42)):
+            self.assertEqual(self.call("IsIsolatedPointerClient", "(u)", 42), (True,))
+            self.assertEqual(self.call("IsIsolatedPointerClient", "(u)", 43), (False,))
+            self.assertEqual(self.call("SetIsolatedPointer", "(ub)", 42, True), ("denied",))
+            with patch("dd.service.shell_sender", return_value=True):
+                self.assertEqual(self.call("SetIsolatedPointer", "(ub)", 43, True), ("denied",))
+                native.request.assert_not_called()
+                for capture, response in ((True, "pending"), (False, "free"), (True, "bad")):
+                    native.request.return_value = response
+                    result = self.call("SetIsolatedPointer", "(ub)", 42, capture)
+                    self.assertEqual(result, ("error" if response == "bad" else response,))
+                    native.request.assert_called_once_with(42, capture)
+                    native.request.reset_mock()
+                native.request.side_effect = TimeoutError()
+                self.assertEqual(self.call("SetIsolatedPointer", "(ub)", 42, True), ("error",))
+
     def test_game_modes_require_launch_permission(self):
         hosts = {"play": {"name": "Play", "permissions": ["app.prepare"]},
                  "browse": {"name": "Browse", "permissions": ["catalog.list"]}}
@@ -132,6 +177,8 @@ class SessionTest(unittest.TestCase):
                     self.assertEqual("game.isolated" in rights["play"], available)
                     self.assertEqual("app.isolated" in rights["play"], available)
                     self.assertEqual("app.safe" in rights["play"], available)
+                    self.assertEqual("app.pointer" in rights["play"], available)
+                    self.assertNotIn("app.pointer", rights["browse"])
                     self.assertNotIn("app.safe", rights["browse"])
                     self.assertNotIn("app.isolated", rights["browse"])
                     self.assertIn("game.modes", rights["play"])

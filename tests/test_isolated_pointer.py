@@ -19,9 +19,10 @@ const surface = (width, reactive = true) => signals({x:0, y:0, width, height:600
     constructor:{$gtype:{name:'MetaSurfaceActorWayland'}}});
 const base = surface(800), child = surface(800), decoration = surface(100), off = surface(800,false);
 const layers = [base, child, decoration, off];
-const container = {constructor:{$gtype:{name:'MetaSurfaceContainerActorWayland'}},
-    get_children:()=>layers};
-win.get_compositor_private = () => ({get_children:()=>[container]});
+const container = signals({constructor:{$gtype:{name:'MetaSurfaceContainerActorWayland'}},
+    get_children:()=>layers});
+const actor = signals({get_children:()=>[container]});
+win.get_compositor_private = () => actor;
 start((_pid,done)=>done(false));
 check(child.reactive, 'unverified window changed');
 finish();
@@ -56,6 +57,133 @@ click();
 check(!late.reactive, 'late layer missed');
 finish();
 check(child.reactive && late.reactive && !off.reactive, 'disable failed to restore');
+""")
+
+    def test_subsurface_replacement_and_allocation_without_click(self):
+        self.run_policy("""
+const layer = width => signals({x:0, y:0, width, height:600, reactive:true,
+    constructor:{$gtype:{name:'MetaSurfaceActorWayland'}}});
+const base = layer(800), first = layer(800), second = layer(400);
+const layers = [base, first];
+const container = signals({constructor:{$gtype:{name:'MetaSurfaceContainerActorWayland'}},
+    get_children:()=>layers});
+const actor = signals({get_children:()=>[container]});
+win.get_compositor_private = () => actor;
+start();
+click();
+setTitle(lockedTitle);
+step(0);
+check(!first.reactive, 'initial layer still accepts input');
+layers.pop();
+container.emit('child-removed', first);
+check(first.reactive, 'detached layer not restored');
+layers.push(second);
+container.emit('child-added', second);
+check(second.reactive, 'partial layer suppressed');
+second.width = 800;
+second.emit('notify::allocation');
+check(!second.reactive, 'replacement took pointer focus');
+base.width = 900;
+base.emit('notify::allocation');
+check(second.reactive, 'base growth ignored');
+base.width = 800;
+base.emit('notify::allocation');
+check(!second.reactive, 'base shrink ignored');
+checkToggles(1);
+finish();
+check(second.reactive, 'replacement not restored on disable');
+""")
+
+    def test_native_click_and_super_do_not_emit_keyboard_events(self):
+        self.run_policy("""
+const requests = [];
+start(undefined, (p, capture, done) => {
+    check(p === pid, 'unexpected compositor');
+    requests.push(capture);
+    done('pending');
+});
+click();
+setTitle(lockedTitle);
+step(0, 80);
+click();
+step(M.SUPER_MASK);
+setTitle(freeTitle);
+step(0, 80);
+check(requests.join() === 'true,false', 'unexpected native actions '+requests);
+checkToggles(0);
+finish();
+""")
+
+    def test_super_preempts_pending_native_capture_and_discards_old_reply(self):
+        self.run_policy("""
+const requests = [];
+start(undefined, (_pid, capture, done) => requests.push({capture, done}));
+click();
+step(M.SUPER_MASK, 3);
+check(requests.length === 2 && requests[0].capture && !requests[1].capture,
+    'release did not preempt pending capture');
+requests[1].done('free');
+requests[0].done('unavailable');
+step(0, 130);
+checkToggles(0);
+click();
+check(requests.length === 3 && requests[2].capture, 'stale reply blocked recapture');
+finish();
+""")
+
+    def test_native_state_without_english_hint_never_sends_ctrl(self):
+        self.run_policy("""
+title = 'KDE Wayland Compositor WL-1';
+const requests = [];
+start(undefined, (_pid, capture, done) => {
+    requests.push(capture);
+    done(capture ? 'locked' : 'free');
+});
+click(); click();
+step(M.MOD4_MASK);
+step(0);
+click();
+check(requests.join() === 'true,false,true', 'failed native state '+requests);
+finish();
+start(undefined, (_pid, _capture, done) => done('unavailable'));
+click(); step(0, 120);
+checkToggles(0);
+finish();
+""")
+
+    def test_native_fallback_requires_explicit_unavailability_and_same_focus(self):
+        self.run_policy("""
+for (const result of ['denied', 'error', 'unexpected', 'unavailable']) {
+    start(undefined, (_pid, _capture, done) => done(result));
+    click();
+    step(0, 100);
+    if (result !== 'unavailable')
+        checkToggles(0);
+    else
+        check(sent.length > 0, 'missing legacy capture');
+    finish();
+}
+sent.length = 0;
+let reply;
+start(undefined, (_pid, _capture, done) => {reply = done;});
+click();
+focus = null;
+display.emit('notify::focus-window');
+reply('unavailable');
+step(0, 100);
+checkToggles(0);
+finish();
+""")
+
+    def test_known_compositor_registering_after_three_seconds(self):
+        self.run_policy("""
+const started = now;
+start((_pid, done) => done(now - started > 3_000_000));
+step(0, 400);
+checkToggles(0);
+click();
+checkToggles(1);
+finish();
 """)
 
     def test_dynamic_output_and_unknown_capture_scope(self):
@@ -360,9 +488,9 @@ function signals(extra = {}) {
     return {...extra,
         connect(name, cb) { listeners.set(++nextId, {obj:this, name, cb}); return nextId; },
         disconnect(id) { check(listeners.delete(id), 'invalid disconnect'); },
-        emit(name) {
+        emit(name, ...args) {
             for (const l of [...listeners.values()])
-                if (l.obj === this && l.name === name) l.cb(this);
+                if (l.obj === this && l.name === name) l.cb(this, ...args);
         },
     };
 }
@@ -419,8 +547,8 @@ function checkToggles(n) {
     check(sent.length === n*2 && sent.every((v,i)=>v===1-i%2),
         'expected '+n+' right-Control pairs, got '+sent);
 }
-function start(identify = (p,done)=>done(p===808)) {
-    controller = new IsolatedPointer(settings, identify);
+function start(identify = (p,done)=>done(p===808), native = undefined) {
+    controller = new IsolatedPointer(settings, identify, native);
     step(mask, 2);
 }
 function finish() {
