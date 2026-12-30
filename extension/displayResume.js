@@ -7,6 +7,11 @@ const validId = value => /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$/.test(value);
 const pinOK = value => /^[0-9a-f]{64}$/.test(value);
 const sessionOK = value => /^[0-9a-f-]{36}$/.test(value);
 
+// Remmina can close well before the peer's Shell exits during logout.
+// Require two positive readings of the old session, separated in time.
+const CLOSE_GRACE = 12;
+const CLOSE_RECHECK = 30;
+
 export class DisplayResume {
     constructor(link, run) {
         this.link = link;
@@ -24,6 +29,13 @@ export class DisplayResume {
         this.watch = settings.connect('changed::restore-sessions', () => this.reload());
         screens.peerKey = name => this.active.get(name)?.pin;
         this.reload();
+        // The Shell can disable and reload us while a disconnect is under
+        // investigation. Never turn that lock cycle into a fresh launch.
+        for (const [id, saved] of this.previous?.guards ?? []) {
+            const record = this.records.get(id);
+            if (record?.pin === saved.pin && record.session === saved.session)
+                this.jobs.set(id, saved.job);
+        }
         this.observe(screens.connectors);
         this.timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 3, () => {
             this.tick();
@@ -80,8 +92,8 @@ export class DisplayResume {
         for (const [name, record] of this.active) {
             if (!names.includes(name)) {
                 this.active.delete(name);
-                // Give a logout time to finish before probing a vanished peer.
-                this.jobs.set(record.id, {due: this.now() + 12, checkClose: true});
+                if (this.records.has(record.id))
+                    this.jobs.set(record.id, {due: this.now() + CLOSE_GRACE, checkClose: true});
             }
         }
         this.confirm();
@@ -168,8 +180,13 @@ export class DisplayResume {
                 return;
             if (reply.pin !== pin || !sessionOK(reply.session))
                 return this.forget(id);
-            if (job.checkClose && record.session === reply.session)
-                return this.forget(id);
+            if (job.checkClose && record.session === reply.session) {
+                if (job.confirmClose)
+                    return this.forget(id);
+                job.confirmClose = true;
+                job.due = this.now() + CLOSE_RECHECK;
+                return;
+            }
             if (job.attempted === reply.session) {
                 job.due = this.now() + 60;
                 return;
@@ -186,18 +203,32 @@ export class DisplayResume {
         } catch (error) {
             if (!current())
                 return;
-            if (['IDENTITY_CHANGED', 'DENIED', 'UNKNOWN_HOST'].includes(error.message))
+            if (['IDENTITY_CHANGED', 'HOST_KEY_CHANGED', 'DENIED', 'UNKNOWN_HOST'].includes(error.message))
                 return this.forget(id);
-            if (['HOST_OFFLINE', 'SSH_REFUSED', 'ROUTE_MISMATCH'].includes(error.message))
-                job.checkClose = false;
+            // Failure proves neither a reboot nor a voluntary close. Recheck
+            // the old session from scratch, even after a network interruption.
+            job.confirmClose = false;
             job.delay = Math.min(60, (job.delay || 2) * 2);
             job.due = this.now() + job.delay;
         }
     }
 
     destroy() {
-        if (this.link.shell.lockPause && this.active.size && this.link.shell.screens.serial !== undefined)
-            this.link.shell.sleepingDisplays = {serial: this.link.shell.screens.serial, active: this.active};
+        if (this.link.shell.lockPause) {
+            const guards = new Map();
+            for (const [id, record] of this.records) {
+                const job = this.jobs.get(id);
+                const pending = this.pending?.record;
+                const attempted = pending?.id === id ? pending.session : job?.attempted;
+                if (job?.checkClose || attempted) {
+                    guards.set(id, {...record, job: {due: job?.due ?? 0,
+                        checkClose: job?.checkClose, attempted}});
+                }
+            }
+            const serial = this.link.shell.screens.serial;
+            this.link.shell.sleepingDisplays = {serial, guards,
+                active: serial === undefined ? new Map() : this.active};
+        }
         this.destroyed = true;
         this.settings.disconnect(this.watch);
         GLib.Source.remove(this.timer);
