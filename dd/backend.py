@@ -331,6 +331,9 @@ def ssh_error(stderr):
 
 
 async def _exchange(args, q, sync=None):
+    # Until hello completes, no display request could have reached the peer.
+    # Once written, a missing reply is ambiguous and must not start Remmina twice.
+    display_sent = False
     proc = await asyncio.create_subprocess_exec(
         'ssh', *args, 'distributed-desktops', 'peer', '--stdio',
         stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.PIPE, limit=LIMIT, env=dict(os.environ, LC_ALL='C'))
@@ -349,18 +352,25 @@ async def _exchange(args, q, sync=None):
                     proc.stdin.write(_line(dict(q, rdp=rdp_sync.outgoing(*sync))))
                 else:
                     proc.stdin.write(_line(request))
+                display_sent = request is q and q['op'] == 'display.connect'
                 await proc.stdin.drain()
                 raw = await proc.stdout.readline()
                 if not raw:
+                    if display_sent:
+                        raise ValueError('UNKNOWN_OUTCOME')
                     raise ValueError(ssh_error(await proc.stderr.read(8192)))
+                invalid = 'UNKNOWN_OUTCOME' if display_sent else 'INVALID_MESSAGE'
                 if len(raw) > LIMIT or not raw.endswith(b'\n'):
-                    raise ValueError('INVALID_MESSAGE')
-                reply = json.loads(raw.decode('utf8'))
+                    raise ValueError(invalid)
+                try:
+                    reply = json.loads(raw.decode('utf8'))
+                except (ValueError, RecursionError):
+                    raise ValueError(invalid) from None
                 if (request.get('restore_probe') and isinstance(reply, dict)
                         and reply.get('error') == 'INVALID_MESSAGE'):
                     raise ValueError('PEER_UPGRADE_REQUIRED')
                 if not isinstance(reply, dict) or reply.get('id') != request['id'] or reply.get('v') != 1:
-                    raise ValueError('INVALID_MESSAGE')
+                    raise ValueError(invalid)
                 if reply.get('ok') is not True:
                     code = reply.get('error')
                     raise ValueError(code if isinstance(code, str) and re.fullmatch('[A-Z_]{2,48}', code)
@@ -385,6 +395,10 @@ async def _exchange(args, q, sync=None):
                     if q['op'] not in caps:
                         raise ValueError('DENIED')
             return reply
+    except (TimeoutError, ConnectionError):
+        if q['op'] == 'display.connect':
+            raise ValueError('UNKNOWN_OUTCOME' if display_sent else 'HOST_OFFLINE') from None
+        raise
     finally:
         proc.stdin.close()
         if proc.returncode is None:
@@ -602,6 +616,7 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             return {'ok': True, 'viewId': 'sim-' + request['id'], 'simulated': True}
         return core.simulate(host_id, request)
     preparing_restore = False
+    preparing_display = op == 'display.connect'
     try:
         if op == 'view.open':
             return _view(h, request)
@@ -624,6 +639,7 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
         if op == 'app.prepare':
             reservation = waypipe_sessions.reserve(host_id, request['app'], request.get('restart_steam', False))
         with reservation as slot:
+            preparing_display = False
             if sync_rdp and op == 'display.connect':
                 response = asyncio.run(_exchange(ssh, request, (host_id, h)))
             else:
@@ -675,8 +691,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 kind, 'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
             return {'ok': True, 'state': 'WINDOW_REQUESTED' if mirror else 'START_REQUESTED'}
     except (TimeoutError, sp.TimeoutExpired, ConnectionError):
-        # Before ticket redemption no application could have started.
-        if preparing_restore:
+        # No application before ticket redemption and no display before SSH.
+        if preparing_restore or preparing_display:
             raise ValueError('HOST_OFFLINE') from None
         raise ValueError('UNKNOWN_OUTCOME' if op in ('app.prepare', 'workspace.activate', 'display.connect')
                          else 'HOST_OFFLINE') from None
