@@ -2,6 +2,7 @@
 from ipaddress import IPv4Address
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import subprocess
@@ -20,22 +21,31 @@ def address(raw):
     return str(ip)
 
 
-def eis_crashed():
-    """A previous fatal GNOME seat teardown makes a new virtual output unsafe."""
+def virtual_active():
+    """Only active logical outputs count. Headless Mutter can be entirely virtual."""
+    from . import backend
+    name = "org.gnome.Mutter.DisplayConfig"
     try:
-        result = subprocess.run(
-            ["/usr/bin/journalctl", "--user", "-b", "_COMM=gnome-shell", "--no-pager",
-             "-o", "cat", "-n", "1", "--grep=eis_seat_destroy.*device list not empty"],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=2)
-        return b"eis_seat_destroy" in result.stdout and b"device list not empty" in result.stdout
-    except (OSError, subprocess.TimeoutExpired):
-        return False
+        _, _, logical, _ = backend._session_bus().call_sync(
+            name, "/org/gnome/Mutter/DisplayConfig", name, "GetCurrentState",
+            None, None, Gio.DBusCallFlags.NO_AUTO_START, 1500, None).unpack()
+        outputs = [bool(re.fullmatch(r"Meta-\d+", spec[0]))
+                   for row in logical for spec in row[5]]
+    except (GLib.Error, ValueError, IndexError, TypeError) as exc:
+        raise ValueError("BRIDGE_ERROR") from exc
+    return any(outputs) and not all(outputs)
 
 
 def request(host, sync=False):
-    from . import backend
-    response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)), sync_rdp=sync)
-    return {"state": response["state"]}
+    from . import backend, input_share
+    # Reject unauthorized hosts before probing local session state. backend.call
+    # rechecks the live config immediately before the network operation.
+    backend.require_display_host(core.hosts().get(host))
+    with input_share.seat_lock() as acquired:
+        if not acquired or virtual_active():
+            return {"state": "BUSY"}
+        response = backend.call(host, dict(v=1, op="display.connect", id=secrets.token_hex(16)), sync_rdp=sync)
+        return {"state": response["state"]}
 
 
 def origin():

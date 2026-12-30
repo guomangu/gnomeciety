@@ -496,6 +496,12 @@ def close(view_id):
     raise ValueError('MANUAL_DISCONNECT')
 
 
+def require_display_host(host):
+    if (not host or host.get('wan_enabled') or host.get('simulated')
+            or 'workspaces.list' not in host['permissions']):
+        raise ValueError('DENIED')
+
+
 def call(host_id, request, *, sync_rdp=False, isolated=False):
     core.validate(request)
     if 'isolated_game' in request:
@@ -515,9 +521,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
             raise ValueError('INVALID_REQUEST')
         if not game_isolation.available(require_xwls=not application or request['app'] == 'steam.desktop'):
             raise ValueError('BACKEND_MISSING')
-    if op == 'display.connect' and (not h or h.get('wan_enabled') or h.get('simulated')
-                                    or 'workspaces.list' not in h['permissions']):
-        raise ValueError('DENIED')
+    if op == 'display.connect':
+        require_display_host(h)
     if op == 'pair.request' and (not h or h.get('wan_enabled') or h.get('simulated')
                                  or not inbox.eligible(h['permissions'])):
         raise ValueError('DENIED')

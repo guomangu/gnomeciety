@@ -49,6 +49,24 @@ def runtime():
     return directory
 
 
+@contextmanager
+def seat_lock():
+    """Serialize both directions of input sharing and outgoing display requests."""
+    fd = os.open(runtime() / 'dd-input.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+            raise ValueError('DENIED')
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield False
+        else:
+            yield True
+    finally:
+        os.close(fd)
+
+
 def incoming():
     for peer, grants in core.config().get('peer_permissions', {}).items():
         if grants:
@@ -343,8 +361,14 @@ def run(identity, side, resume=None, preset=None, paired=None):
 def _run(identity, side, resume, preset, paired):
     if os.getenv('DD_SIMULATE') == '1' or side not in (*SIDES, 'receive'):
         raise ValueError
-    with (runtime() / 'dd-input.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    from . import display_link
+    with seat_lock() as acquired:
+        # The production engine binds the runtime bus into its sandbox even
+        # when a CLI caller has dropped DBUS_SESSION_BUS_ADDRESS.
+        has_bus = (runtime() / 'bus').is_socket() or os.getenv('DBUS_SESSION_BUS_ADDRESS')
+        if not acquired or (has_bus and display_link.virtual_active()):
+            print('BUSY', flush=True)
+            return 1
         try:
             binary = check_engine()
         except ValueError as exc:

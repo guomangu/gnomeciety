@@ -145,8 +145,6 @@ def run(a):
         return rdp_sync.consent(a.host, a.action)
     if a.cmd in ("extend-display", "screen-client"):
         from . import display_link
-        if a.cmd == "extend-display" and display_link.eis_crashed():
-            return {"state": "EIS_CRASH"}
         return (display_link.request(a.host, a.sync_rdp) if a.cmd == "extend-display"
                 else display_link.start(a.address))
     if a.cmd == "display-access":

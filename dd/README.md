@@ -209,7 +209,7 @@ Le signal SearchLaunchFailed transmet le code d’échec d’un lancement issu d
 
 ## Extension RDP
 
-`extend-display ID` transmet une demande unique via le canal de contrôle LAN. `display_link.py` prend la source dans SSH_CONNECTION et appelle ConnectDisplay sur le pont déverrouillé. Après accord, le Shell démarre `screen-client` localement pour joindre le profil Remmina correspondant ou ouvrir une URI RDP. Plusieurs profils correspondants imposent une sélection manuelle.
+`extend-display ID` vérifie le pair LAN puis prend le même verrou exclusif `dd-input.lock` que les deux sens de Lan Mouse. Le verrou couvre le contrôle des sorties actives de Mutter, la synchronisation RDP éventuelle et l’envoi de la demande. Un verrou occupé ou une sortie Meta active avec une sortie physique renvoie `BUSY`. Le Shell gère l’attente après la réponse distante. Les sessions entièrement virtuelles restent utilisables pour les bancs. `display_link.py` prend la source dans SSH_CONNECTION et appelle ConnectDisplay sur le pont déverrouillé. Après accord, le Shell démarre `screen-client` localement pour joindre le profil Remmina correspondant ou ouvrir une URI RDP. Plusieurs profils correspondants imposent une sélection manuelle.
 
 ## Jeu et débit
 
@@ -257,4 +257,4 @@ Par défaut, la commande du jeu 49520 demande une fenêtre 1280 × 720 sans écr
 
 `game_display.py` synchronise uniquement les quatre champs vidéo de SystemSettings sur demande locale persistante du poste qui exécute le jeu et pour les deux profils explicites. Préfixe Proton standard 49520 uniquement, sauvegarde initiale dans `~/.local/state/distributed-desktops/WillowEngine-before-profiles.ini.bak`. Sans fichier compatible, le profil peut être ignoré (absent) ou refusé (malformé). Le lancement générique ne synchronise rien.
 
-Le transport local de [capture native](../native/README.md) est dans native_pointer.py. La commande extend-display vérifie dans display_link.py la signature fatale eis_seat_destroy du Shell pour le démarrage courant. EIS_CRASH interrompt la commande avant synchronisation et connexion. Journal illisible ou absent, la détection reste indisponible. Test avec test_display_link.py.
+Le transport local de [capture native](../native/README.md) est dans native_pointer.py. Tester la transition vers RDP sans ouvrir de connexion réelle avec `test_display_link.py` et `test_input_share.py`.
