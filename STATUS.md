@@ -1,4 +1,16 @@
-# État de la recette · 0.12.38
+# État de la recette · 0.12.39
+
+## Redémarrage du poste distant · 30 décembre 2026
+
+Le Dell est resté ouvert, RPM 0.12.38. Le journal local indique le retrait du moniteur virtuel à 17 h 00 min 29 s puis la déconnexion d’une socket EIS à 17 h 01 min 42 s. Reprise des sessions et mémorisation de la disposition activées. Un profil de disposition correspond à l’identité de l’Acer, aucune liaison dans restore-displays et profil d’entrée gauche sélectionné conforme à l’identité locale. L’absence de liaison explique l’absence de nouvelle demande d’écran. Ces relevés ne déterminent ni la cause exacte de son effacement ni le code de sortie du canal SSH au moment de la perte des entrées.
+
+Le test de redémarrage reproduit une réponse de l’ancienne session après disparition de l’écran, suivie d’une coupure SSH puis du retour de GNOME verrouillé. La version antérieure oubliait la liaison dès la première réponse identique. Deux réponses espacées de trente secondes sont maintenant nécessaires à partir de la première sonde après douze secondes. Une erreur intermédiaire remet la vérification à zéro. Une nouvelle session valide déclenche une seule demande et la nouvelle sortie confirme la liaison. Une réponse perdue après envoi reste incertaine et bloque une nouvelle ouverture automatique pour cette session.
+
+Côté entrées, le récepteur cesse immédiatement de transférer les événements et distingue la fermeture normale d’un signal tardif de [logind](https://www.freedesktop.org/software/systemd/man/latest/org.freedesktop.login1.html) (interface login1.Manager, consultée le 30 décembre 2026). Une topologie inconnue et un démarrage lent n’équivalent plus à un refus. Les sondes réutilisent la lecture de Mutter en cours. Les tests couvrent le verrouillage pendant la suspension, l’identité modifiée, le profil retiré et l’arrêt volontaire.
+
+Validation sur main avec 544 tests Python, 10 Rust et 9 contrôles complémentaires. Démarrage du Shell privé et trois cycles RDP réussis. Le banc Lan Mouse a confirmé le passage avec le même émetteur après coupure et déverrouillage simulés. RPM extrait, empreinte et simulation de mise à jour vérifiées. Paquet non signé, non installé.
+
+Limites à contrôler lors de la [recette sur les deux postes](docs/ASSISTANT.md#redémarrage-du-seul-poste-distant). Une fermeture propre sans perte SSH ni signal d’alimentation dans les 1,8 seconde demeure un arrêt pour les entrées. Une ancienne session qui répond encore aux deux sondes peut être interprétée comme une fermeture volontaire. L’historique des dispositions ne constitue pas un accord de reconnexion. Réenregistrer l’extension d’écran une fois depuis le menu si la liaison est absente.
 
 ## Processeur et démarrage du 30 décembre 2026
 

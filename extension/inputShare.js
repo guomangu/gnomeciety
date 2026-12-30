@@ -23,6 +23,16 @@ export class InputShare {
     }
 
     receive(id, pin) {
+        // During login the bridge can be exported before Mutter answers.
+        // Report a transient state, without granting or opening a portal.
+        if (!this.destroyed && !this.session && !this.layout && !this.draining &&
+            !this.transition && !this.waitDisplay && !this.virtual &&
+            (this.virtual === null || this.settle) &&
+            GLib.get_monotonic_time() >= (this.cooldown ?? 0)) {
+            if (this.virtual === null)
+                this.checkDisplays?.();
+            return 'REMOTE_BRIDGE';
+        }
         if (this.displayBlocked())
             return 'BUSY';
         if (this.session) {
@@ -68,21 +78,31 @@ export class InputShare {
             this.schedule(selected);
     }
 
-    schedule(selected) {
+    schedule(selected, retry = 0) {
         this.cancelStartup();
         this.scheduledPin = selected[2];
         if (this.virtual)
             this.showSuspension(selected[0], true);
-        this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
+        else if (retry) {
+            this.stopRow.label.text = _('Annuler la reprise du partage') + ' · ' + selected[0];
+            this.stopRow.visible = true;
+        }
+        this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, retry || 1500, () => {
             const valid = this.sameProfile(selected) && !this.session;
-            if (valid && this.blocked())
+            if (valid && this.blocked()) {
+                if (this.virtual === null)
+                    this.checkDisplays?.();
                 return GLib.SOURCE_CONTINUE;
+            }
             this.startup = 0;
             this.scheduledPin = null;
             if (!this.session && !this.resumeProfile)
                 this.stopRow.visible = false;
-            if (valid)
+            if (valid) {
                 this.start(...selected, true);
+                if (this.session)
+                    this.session.retry = retry;
+            }
             return GLib.SOURCE_REMOVE;
         });
     }
@@ -97,6 +117,8 @@ export class InputShare {
             if (selected?.[2] === state.pin && selected[0] === state.id && selected[1] === state.side)
                 return state.pin;
         }
+        if (this.resumeProfile && this.sameProfile(this.resumeProfile))
+            return this.resumeProfile[2];
         return this.scheduledPin ?? null;
     }
 
@@ -488,7 +510,8 @@ export class InputShare {
                     this.start(...retry);
                 else if (profile && this.sameProfile(profile))
                     this.start(...profile, true);
-            }
+            } else if (!this.destroyed && !this.session && profile && this.sameProfile(profile))
+                this.schedule(profile);
             this.refreshProfiles?.();
             return GLib.SOURCE_REMOVE;
         });
@@ -503,7 +526,7 @@ export class InputShare {
         if (this.blocked())
             return Main.notify(title, _('Déverrouillez la session locale.'));
         this.cancelStartup();
-        const state = this.session = {id, side, pin, automatic, paired, saveStartup, entered: false};
+        const state = this.session = {id, side, pin, automatic, paired, saveStartup, retry: 0, entered: false};
         try {
             state.signal = Main.sessionMode.connect('updated', () => {
                 if (this.session === state && this.blocked()) {
@@ -562,6 +585,14 @@ export class InputShare {
                     state.connected = true;
                 if (line === 'NOT_READY' || line === 'REMOTE_BRIDGE')
                     return this.stop(_('Vérifiez la version et l’activation de l’extension sur le poste distant.'));
+                // Local seat contention precedes PORTAL. REMOTE_BUSY and
+                // refusal remain final, even for a saved profile.
+                if (line === 'BUSY' && state.automatic && !state.connected && !state.ready &&
+                    state.side !== 'receive' && this.sameProfile([state.id, state.side, state.pin])) {
+                    this.stop();
+                    this.schedule([state.id, state.side, state.pin], Math.min(60000, state.retry * 2 || 2000));
+                    return;
+                }
                 if (line === 'BUSY')
                     return this.stop(_('Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes.'));
                 if (line === 'REMOTE_BUSY')

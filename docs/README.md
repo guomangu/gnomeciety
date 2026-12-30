@@ -1,5 +1,7 @@
 # Guide des postes et dépannage
 
+[Redémarrage du seul poste distant](ASSISTANT.md#redémarrage-du-seul-poste-distant)
+
 [Codex et les facteurs d’échelle](ASSISTANT.md#codex-sur-un-bureau-à-échelles-différentes)
 
 [Retrait, O-Tiling et position de la barre virtuelle](ASSISTANT.md#fermer-un-écran-virtuel)

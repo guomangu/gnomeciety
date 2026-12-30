@@ -1,4 +1,4 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.38
+# Clavier et souris entre le Dell et l’Acer · 0.12.39
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
@@ -8,7 +8,7 @@ Si le Dell finit de démarrer avant l’Acer, conserver un seul profil émetteur
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.38](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.39](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez que le Dell utilise la route LAN directe et que l’Acer lui a déjà accordé le lancement d’applications avec les clés de contrôle et Waypipe de l’appairage Ordinateurs. Un simple accès au catalogue ou une clé SSH générique ne suffit pas. Cette vérification ne lance aucune application Waypipe.
 3. Le RPM x86_64 inclut [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) dans le dossier privé du compagnon. Bubblewrap est requis par DNF. N’ouvrez pas le port UDP 4242 et ne démarrez pas Lan Mouse séparément. La commande `which lan-mouse` peut ne rien afficher. Pour vérifier la copie intégrée, utilisez `/usr/libexec/distributed-desktops/lan-mouse -V`. Le ZIP seul ne fournit pas le moteur.
 
@@ -63,6 +63,8 @@ Les pauses entre deux essais sont de 2, 4 puis 8 secondes, en plus du temps de c
 **Arrêter le partage** annule l’attente pour cette ouverture de session. **Désactiver le démarrage automatique** annule aussi les prochaines reprises. Un refus d’accès, une identité modifiée ou un poste occupé arrête les essais. Un refus du portail arrête également les essais.
 
 ### Si l’Acer redémarre ou se met en veille
+
+Si GNOME répond avant de connaître la disposition des écrans ou si le récepteur met du temps à créer sa socket, l’émetteur automatique attend. Un verrou local encore pris avant l’ouverture du portail déclenche des pauses croissantes de 2 à 60 secondes, annulables dans le menu. Un poste distant réellement occupé reste un arrêt. Voir la [recette du redémarrage distant](ASSISTANT.md#redémarrage-du-seul-poste-distant).
 
 Dès que le partage est prêt avec une identité vérifiée, le Dell peut récupérer la liaison après une rupture SSH, une mise en veille ou un redémarrage de l’Acer, même pour un partage lancé à la main. Le pointeur revient sur le Dell. Le menu affiche **Reconnexion au poste…**. Le Dell attend le réseau puis une session GNOME ouverte et déverrouillée sur l’Acer. Il ne réveille pas la machine et ne la déverrouille pas. GNOME peut redemander son accord si le portail ne restaure pas l’autorisation.
 

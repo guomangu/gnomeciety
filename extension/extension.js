@@ -408,6 +408,7 @@ export default class Computers extends Extension {
         this.screens = new Screens(controls, ScrollSection, NavigationItem, this.settings,
             () => this.gameWindows());
         this.screens.inputShare = this.inputShare;
+        this.inputShare.checkDisplays = () => this.screens.retryUnknown();
         this.link = new DisplayLink(this, menu, NavigationItem);
         this.link.resume = new DisplayResume(this.link, runDisplay);
         this.bridge.onDisplay = (peer, ip, automatic) => this.link.receive(peer, ip, automatic);

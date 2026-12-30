@@ -151,7 +151,7 @@ export class DisplayResume {
         if (!this.ready()) {
             if (this.enabled() && this.records.size && this.link.shell.screens.virtual === null &&
                 !Main.sessionMode.isLocked)
-                this.link.shell.screens.refresh();
+                this.link.shell.screens.retryUnknown();
             return;
         }
         let running = Array.from(this.jobs.values()).filter(j => j.running).length;

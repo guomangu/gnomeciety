@@ -473,7 +473,15 @@ export class Screens {
         }
     }
 
+    // The display and input controllers may both be waiting at login.
+    // Reuse the query so neither invalidates the other's slow D-Bus reply.
+    retryUnknown() {
+        if (this.virtual === null && !this.checking && !this.token.is_cancelled())
+            this.refresh();
+    }
+
     async refresh() {
+        this.checking = true;
         const seq = this.seq = {};
         let state;
         try {
@@ -483,6 +491,7 @@ export class Screens {
         }
         if (this.token.is_cancelled() || this.seq !== seq)
             return;
+        this.checking = false;
         // A Shell reload is not a new attachment. Track short disconnects too.
         if (state) {
             const current = virtualConnectors(state);

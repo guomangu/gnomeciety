@@ -91,6 +91,28 @@ open();
 check(!actions.length, 'locked');
 """)
 
+    def test_login_unknown_screen_state_reuses_pending_query(self):
+        self.simulate("""
+const screen = Object.create(Screens.prototype);
+let cancelled = false, calls = 0;
+screen.token = {is_cancelled: () => cancelled};
+screen.virtual = null;
+screen.refresh = () => { screen.checking = true; calls++; };
+screen.retryUnknown();
+screen.retryUnknown();
+check(calls === 1, 'overlapping input and display discovery');
+screen.checking = false;
+screen.retryUnknown();
+check(calls === 2, 'no second attempt');
+screen.checking = false;
+screen.virtual = false;
+screen.retryUnknown();
+screen.virtual = null;
+cancelled = true;
+screen.retryUnknown();
+check(calls === 2, 'query outside pending login');
+""")
+
     def test_connected_panel(self):
         self.simulate("""
 const _ = text => text;

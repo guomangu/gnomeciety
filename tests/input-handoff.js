@@ -173,3 +173,62 @@ share.setVirtual(true);
 advance(5000);
 check(!events.length && share.receive('peer', pin) === 'BUSY', 'startup on unknown or virtual display');
 share.destroy();
+
+for (const outcome of ['retry', 'cancel', 'removed', 'receiver-busy', 'manual', 'portal']) {
+    const {share: local} = fixture();
+    local.setVirtual(null);
+    let probes = 0;
+    local.checkDisplays = () => probes++;
+    check(local.receive('peer', pin) === 'REMOTE_BRIDGE' && probes === 1 && !events.length,
+        'GNOME startup classified as remote refusal');
+    local.setVirtual(false);
+    local.start(...profile, outcome !== 'manual');
+    function message(line) {
+        const state = local.session;
+        state.reader = {read_line_async(_p, _t, cb) {
+            state.reader = new Gio.DataInputStream();
+            cb({read_line_finish_utf8: () => [line]}, {});
+        }};
+        local.read(state);
+    }
+    if (outcome === 'portal')
+        message('PORTAL');
+    message(outcome === 'receiver-busy' ? 'REMOTE_BUSY' : 'BUSY');
+    if (outcome === 'cancel')
+        local.stopRow.activate();
+    if (outcome === 'removed')
+        local.selected = () => null;
+    advance(2001);
+    check(!local.session, 'reused busy supervisor');
+    exit();
+    advance(2000);
+    if (outcome === 'retry') {
+        check(local.session?.automatic && local.session.pin === pin, 'local busy lost startup');
+        message('BUSY');
+        exit();
+        advance(3999);
+        check(!local.session, 'retry without backoff');
+        advance(1);
+        check(local.session?.automatic, 'retry not scheduled');
+    } else {
+        check(!local.session && !local.pendingStartup(), 'unexpected retry ' + outcome);
+    }
+    local.destroy();
+}
+{
+    const {share: local} = fixture();
+    local.start(...profile, true);
+    local.session.ready = true;
+    local.setVirtual(true);
+    exit();
+    check(local.pendingStartup() === pin, 'lost suspended profile across lock');
+    local.setVirtual(false);
+    Main.sessionMode.isLocked = true;
+    advance(5000);
+    check(!local.session && local.pendingStartup() === pin, 'lost profile while settling');
+    Main.sessionMode.isLocked = false;
+    advance(1500);
+    check(local.session?.automatic, 'unlock failed to resume');
+    local.destroy();
+}
+check(!timers.size, 'timer leak');
