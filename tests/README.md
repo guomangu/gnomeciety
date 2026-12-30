@@ -1,5 +1,7 @@
 # Validation hors ligne
 
+`test_retired_display.py` exécute les modules GJS de retrait d’écran dans un modèle local de Mutter. Il simule le retour automatique des fenêtres avant le signal final, le retrait simultané, les écrans vides, la renumérotation, les échecs et une migration tardive du gestionnaire de mosaïque. Lancer `PYTHONPATH=tests python3 -m unittest test_retired_display`.
+
 `PYTHONPATH=tests python3 -m unittest test_session_restore test_bus test_waypipe_restore` couvre les relances Waypipe après démarrage décalé, le verrouillage pendant une connexion, les profils isolés, les autorisations du Shell et les anciens pairs. Les échanges D-Bus passent par des tubes privés. SSH et les applications restent simulés.
 
 `test_display_resume.py` vérifie arrivées décalées, changement de session, identité, profil Remmina et géométries partielles. Le [banc GNOME](rdp/README.md) exerce le passage de la capture aux reprises RDP.
