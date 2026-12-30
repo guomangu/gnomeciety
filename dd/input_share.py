@@ -432,7 +432,7 @@ def _run(identity, side, resume, preset, paired):
                 cmd = engine(binary, side, profile=binding)
                 reader, writer, close, ssh = channel
                 with worker(cmd, reader, writer, close) as proc:
-                    if not monitor(proc, ssh, validate):
+                    if not monitor(proc, ssh, validate, resume=bool(resume or reconnecting)):
                         return 1
             # Both workers and the old SSH transport are gone. No queued
             # keyboard events, datagrams or old process handles are reused.
@@ -457,8 +457,8 @@ def interrupted_link(ssh, timed_out):
     return code in (SSH_DISCONNECTED, PEER_POWER_CHANGE)
 
 
-def monitor(proc, ssh, validate):
-    """Return True only for a transport loss after both engines were armed."""
+def monitor(proc, ssh, validate, resume=False):
+    """Retry lost transport during setup only for a scheduled or resuming sender."""
     pending = b''
     armed = False
     timed_out = False
@@ -470,7 +470,10 @@ def monitor(proc, ssh, validate):
         if proc.stderr in ready:
             block = proc.stderr.read(4096)
             if not block:
-                return bool(armed and ssh is not None and interrupted_link(ssh, timed_out))
+                # Before ARMED, require an explicit SSH disconnect or peer
+                # power transition. Never retry a portal failure on silence.
+                return bool((armed or resume) and ssh is not None and
+                            interrupted_link(ssh, armed and timed_out))
             pending += block
             if len(pending) > 4096:
                 return False

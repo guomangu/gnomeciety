@@ -21,6 +21,9 @@ PULSE = .2
 TIMEOUT = .75
 SETUP_TIMEOUT = 4
 MAX_PACKET = 16384
+# Legacy peers echo any 8-byte P. Advertise entry reports once, separately
+# from the random liveness challenges. The echo is never evidence of life.
+ENTER_CAP = b'DDENTER1'
 
 
 def frame(kind, data=b''):
@@ -67,6 +70,8 @@ class Session:
         self.ready = self.remote = self.active = False
         self.fingerprint = None
         self.authorized = self.confirmed = False
+        self.entry_reports = None
+        self.entered = False
         self.enabled = set()
         self.out = bytearray()
         self.events = bytearray()
@@ -104,7 +109,17 @@ class Session:
                 self.out.extend(frame(b'C'))
                 status('ARMED')
         if 'DeviceEntered' in item:
-            status('ENTERED')
+            # Lan Mouse only emits this on the receiving daemon, after it
+            # authenticated the peer and acknowledged the first Enter.
+            if (self.sender or not self.confirmed or not self.authorized or
+                    not isinstance(item['DeviceEntered'], dict) or
+                    item['DeviceEntered'].get('fingerprint') != self.fingerprint):
+                raise ValueError
+            if not self.entered:
+                self.entered = True
+                if self.entry_reports:
+                    self.out.extend(frame(b'E'))
+                status('ENTERED')
         if 'IncomingDisconnected' in item:
             raise ValueError
         if len(self.enabled) == 2 and not self.ready and (
@@ -120,7 +135,11 @@ class Session:
                 self.request({'Activate': [0, True]})
 
     def receive(self, kind, data):
-        if kind == b'F' and not self.sender and not self.fingerprint:
+        if kind == b'P' and len(data) == 8:
+            if not self.sender and self.entry_reports is None:
+                self.entry_reports = data == ENTER_CAP and not self.confirmed
+            self.out.extend(frame(b'A', data))
+        elif kind == b'F' and not self.sender and not self.fingerprint:
             if not re.fullmatch(rb'(?:[0-9a-f]{2}:){31}[0-9a-f]{2}', data):
                 raise ValueError
             self.fingerprint = data.decode()
@@ -131,6 +150,9 @@ class Session:
         elif kind == b'C' and not data and self.active and not self.sender and not self.confirmed:
             self.confirmed = True
             status('ARMED')
+        elif kind == b'E' and not data and self.sender and self.confirmed and not self.entered:
+            self.entered = True
+            status('ENTERED')
         elif kind == b'D' and self.confirmed and data:
             if self.sender:
                 if not self.addr:
@@ -148,6 +170,9 @@ class Session:
         start = last = time.monotonic()
         tick = 0
         pending = {}
+        cap_echo = self.sender
+        if self.sender:
+            self.out.extend(frame(b'P', ENTER_CAP))
         while True:
             now = time.monotonic()
             limit = TIMEOUT if self.confirmed else SETUP_TIMEOUT
@@ -173,8 +198,8 @@ class Session:
                     return
                 self.incoming.extend(block)
                 for kind, data in unpack(self.incoming):
-                    if kind == b'P' and len(data) == 8:
-                        self.out.extend(frame(b'A', data))
+                    if kind == b'A' and cap_echo and data == ENTER_CAP:
+                        cap_echo = False
                     elif kind == b'A' and data in pending:
                         last = pending.pop(data)
                     else:
