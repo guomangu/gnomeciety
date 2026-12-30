@@ -256,7 +256,7 @@ export default class Computers extends Extension {
             this.settings.get_boolean('overview-cards'));
         const options = new PopupMenu.PopupSubMenuMenuItem(_('Options'), true);
         options.icon.icon_name = 'preferences-system-symbolic';
-        this.inputShare.options(options.menu, this.settings, !this.lockPause);
+        this.inputShare.options(options.menu, this.settings, !this.lockPause, NavigationItem);
         this.lockPause = false;
         options.menu.addMenuItem(this.overviewToggle);
         this.corner = new Corner();

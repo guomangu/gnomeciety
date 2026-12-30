@@ -60,7 +60,7 @@ def extension(root):
         require(file.is_file() and file.resolve().is_relative_to(root) and file.stat().st_size,
                 f"Module GNOME absent ou invalide ({name}).")
     require(not (folder / "gameFullscreen.js").exists(), "Ancien découpage du jeu encore présent.")
-    for name in ("game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_profiles.py"):
+    for name in ("game_isolation.py", "game_geometry.py", "window_share.py", "input_engine.py", "input_share.py", "input_profiles.py", "input_layout.py"):
         helper = root / "usr/libexec" / NAME / "dd" / name
         require(helper.is_file() and helper.resolve().is_relative_to(root) and helper.stat().st_size,
                 f"Module du compagnon absent ou invalide ({name}).")
@@ -105,6 +105,11 @@ def archive(path):
         require(binary.resolve().is_relative_to(root), "Lien du paquet hors du dossier extrait.")
         extension(root)
         lib = root / "usr/libexec" / NAME
+        import lan_mouse
+        motor = lan_mouse.verified(lib / "lan-mouse", lan_mouse.BINARY)
+        lan_mouse.verified(root / "usr/share/doc" / NAME / f"lan-mouse-{lan_mouse.VERSION}.tar.gz",
+                           lan_mouse.SOURCE)
+        require(output(motor, '-V').startswith('lan-mouse ' + lan_mouse.VERSION), "Moteur indisponible.")
         require(not (lib / "schemas").exists(), "Schéma privé dupliqué.")
         subprocess.run([sys.executable, "-c",
                         "from dd.shell_settings import settings; assert settings() is not None"],

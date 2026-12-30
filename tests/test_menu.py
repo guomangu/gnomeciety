@@ -24,18 +24,18 @@ menu25.find('Enregistrer').action();
 check(rows.length === 1 && !key, 'implicit consent');
 share.session = null;
 share.drawProfiles(menu25);
-menu25.items.find(item => item.menu).menu.find('Utiliser').action();
+menu25.find('Utiliser').action();
 check(key === profile, 'startup not saved');
 share.start = (...args) => calls.push(args);
 GLib.timeout_add = (_p,_ms,cb) => {idle=cb;return 44;};
 Main.sessionMode = {currentMode:'user'};
 Main.overview = {visible:true, connect(_event,cb){hidden=cb;return 23;},disconnect(){hidden=null;}};
-share.options(new Menu(), settings, true);
+share.options(new Menu(), settings, true, NavigationItem);
 idle();
 check(!hidden, 'must not wait for overview dismissal');
 check(calls.length === 1 && calls[0].join() === ['acer','right',profile,true].join(), 'wrong startup');
 share.drawProfiles(menu25);
-menu25.items.find(item => item.menu).menu.find('Oublier').action();
+menu25.find('Oublier').action();
 check(!key && rows.length === 0, 'left consent');
 rows = [['bad/host','left',profile], ['acer','invalid',profile]];
 key = profile;
@@ -86,9 +86,17 @@ const share = shell.inputShare;
 const calls = [];
 const saved = share.start;
 share.start = (id, side) => calls.push(id + '/' + side);
-const actions = menu.find('Partager clavier et souris').menu;
-for (const item of actions.items)
-    item.action?.();
+Gio.SubprocessFlags = {STDOUT_PIPE:1, STDERR_SILENCE:2};
+let choice;
+Gio.Subprocess = {new(args) {
+    check(args.join() === 'distributed-desktops,input-layout,acer,right', 'wrong placement target');
+    return {communicate_utf8_async(_in,_cancel,cb){cb(this, {});},
+        communicate_utf8_finish(){return [true, choice];}, get_successful(){return true;}};
+}};
+const action = menu.find('Partager clavier et souris');
+check(!action.menu, 'nested menu closes the host');
+for (choice of ['', 'invalid', 'left', 'right', 'top', 'bottom'])
+    action.action();
 check(calls.join() === 'acer/left,acer/right,acer/top,acer/bottom', 'invalid menu');
 rights[rights.indexOf('route:lan')] = 'route:wan';
 shell.refresh();

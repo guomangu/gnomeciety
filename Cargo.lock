@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "dd-preflight"
-version = "0.12.25"
+version = "0.12.26"

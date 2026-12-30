@@ -1,5 +1,7 @@
 # Compagnon utilisateur
 
+`input_layout.py` lit les moniteurs GTK et propose une position symbolique du poste distant. Il ne crée pas de sortie et n’ouvre aucune connexion. Son unique résultat accepté par le Shell est une des quatre directions.
+
 `input_profiles.py` lie les profils de reprise à la cible SSH. `input_share.py` applique une attente progressive annulable avant acceptation du canal. Une reprise en réception peut utiliser un cache de portail privé associé à cette seule configuration.
 
 `input_share.py` surveille une invitation locale à usage unique et la commande SSH de contrôle. `input_engine.py` adapte le protocole IPC de Lan Mouse 0.12.0 dans un espace réseau isolé. Les sessions actives attendent une réponse aux sondes sous 750 ms. Voir [le guide](../docs/PARTAGE_ENTREES.md).

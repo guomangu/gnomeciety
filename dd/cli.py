@@ -31,6 +31,7 @@ def parser():
         return p
 
     command("input-peers")
+    command("input-layout", "host", "initial")
     group = command("input-share", "host", "side").add_mutually_exclusive_group()
     group.add_argument("--resume")
     group.add_argument("--preset")
@@ -255,6 +256,9 @@ def main():
     a = parser().parse_args()
     from gi.repository import GLib
     try:
+        if a.cmd == "input-layout":
+            from . import input_layout
+            return input_layout.choose(a.host, a.initial)
         if a.cmd in ("input-peers", "input-share", "input-forget"):
             from . import input_share
             try:

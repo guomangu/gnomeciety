@@ -1,4 +1,6 @@
-# État de la recette · 0.12.25
+# État de la recette · 0.12.26
+
+Version privée 0.12.26 · La commande de partage ouvre directement le plan GTK. Test sous GNOME 51 isolé avec deux moniteurs virtuels et changement de côté. Le compagnon utilise en priorité la copie privée de Lan Mouse livrée dans le RPM. La liaison physique reste à valider.
 
 La 0.12.25 ajoute des profils de clavier et souris dans Options. Test de démarrage sur GNOME 51 isolé avec compagnon factice et aperçu initial, puis démarrage décalé des deux compagnons avec moteurs réels et saisie simulée. Aucun test d’autorisation réelle sur l’Acer. Voir [les limites de la reprise](docs/PARTAGE_ENTREES.md#enregistrer-et-démarrer-automatiquement).
 

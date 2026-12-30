@@ -1,4 +1,5 @@
 .PHONY: check-rpm install-rpm check-ui native build check check-session package install-user uninstall-user dry-run
+LAN_MOUSE_DIR ?= build/lan-mouse
 VERSION := $(shell python3 -c 'from dd import __version__; print(__version__)')
 RPMFILE = distributed-desktops-$(VERSION)-1$(shell rpm --eval '%{?dist}').$(shell uname -m).rpm
 UUID := $(shell python3 -c 'import json; print(json.load(open("extension/metadata.json"))["uuid"])')
@@ -32,6 +33,7 @@ check-session: build
 package: check
 	mkdir -p dist
 	python3 packaging/publication.py build/$(ZIP)
+	python3 packaging/lan_mouse.py "$(LAN_MOUSE_DIR)"
 	$(BUILD_RPM) packaging/distributed-desktops.spec
 	cp build/rpm/RPMS/$$(uname -m)/$(RPMFILE) dist/
 	python3 packaging/verify.py archive dist/$(RPMFILE)

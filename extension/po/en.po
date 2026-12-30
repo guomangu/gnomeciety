@@ -1340,3 +1340,48 @@ msgstr "Waiting for the computer"
 
 msgid "Nouvel essai réseau"
 msgstr "Retrying connection"
+
+msgid "Placer le poste distant"
+msgstr "Place the remote computer"
+
+msgid "Déplacez la tuile verte ou choisissez le côté où se trouve son écran. Seuls le clavier et la souris passent le bord."
+msgstr "Drag the green tile or choose the side where its screen is located. Only the keyboard and pointer cross the edge."
+
+msgid "Ici"
+msgstr "Here"
+
+msgid "← Gauche"
+msgstr "← Left"
+
+msgid "Droite →"
+msgstr "Right →"
+
+msgid "↑ Haut"
+msgstr "↑ Top"
+
+msgid "↓ Bas"
+msgstr "↓ Bottom"
+
+msgid "Sur le poste distant, ouvrez Ordinateurs → Recevoir clavier et souris et autorisez cet ordinateur."
+msgstr "On the remote computer, open Computers → Receive keyboard and mouse and allow this computer."
+
+msgid "Démarrer le partage"
+msgstr "Start sharing"
+
+msgid "Moteur indisponible. Vérifiez le RPM Ordinateurs et Bubblewrap sur les deux postes."
+msgstr "Engine unavailable. Check the Computers RPM and Bubblewrap on both computers."
+
+msgid "La fenêtre de placement est déjà ouverte"
+msgstr "The layout window is already open"
+
+msgid "Placement indisponible. Vérifiez la version du compagnon local."
+msgstr "Layout unavailable. Check the version of the local companion."
+
+msgid "Sur le poste distant, ouvrez Recevoir clavier et souris et autorisez cet ordinateur."
+msgstr "On the remote computer, open Receive keyboard and mouse and allow this computer."
+
+msgid "Vérifiez le câble et l’interface réseau du profil."
+msgstr "Check the cable and the network interface in the profile."
+
+msgid "Vérifiez l’appairage et les autorisations du poste distant."
+msgstr "Check pairing and permissions on the remote computer."

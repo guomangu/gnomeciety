@@ -208,11 +208,31 @@ def connect(identity, side, validate, resume):
         raise ValueError('REVOKED')
 
 
+def check_engine():
+    binary = Path(__file__).resolve().parents[1] / 'lan-mouse'
+    if not binary.is_file():
+        binary = Path(shutil.which('lan-mouse') or Path.home() / '.local/bin/lan-mouse')
+    if not os.access(binary, os.X_OK) or not os.access('/usr/bin/bwrap', os.X_OK):
+        raise ValueError('MISSING')
+    try:
+        version = sp.run([binary, '-V'], capture_output=True, timeout=3)
+    except (OSError, sp.TimeoutExpired):
+        raise ValueError('MISSING') from None
+    if version.returncode or not version.stdout.startswith(b'lan-mouse 0.12.0\n'):
+        raise ValueError('VERSION')
+    return binary
+
+
 def run(identity, side, resume=None, preset=None):
     try:
         return _run(identity, side, resume, preset)
     except InterruptedError:
         return 0
+    except ValueError as exc:
+        if str(exc) not in ('NOT_READY', 'ROUTE_MISMATCH', 'REFUSED', 'DENIED', 'REVOKED'):
+            raise
+        print(str(exc), flush=True)
+        return 1
 
 
 def _run(identity, side, resume, preset):
@@ -220,13 +240,10 @@ def _run(identity, side, resume, preset):
         raise ValueError
     with (runtime() / 'dd-input.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        binary = shutil.which('lan-mouse') or Path.home() / '.local/bin/lan-mouse'
-        if not Path(binary).is_file() or not Path('/usr/bin/bwrap').is_file():
-            print('MISSING', flush=True)
-            return 1
-        version = sp.run([binary, '-V'], capture_output=True, timeout=3)
-        if version.returncode or not version.stdout.startswith(b'lan-mouse 0.12.0\n'):
-            print('VERSION', flush=True)
+        try:
+            binary = check_engine()
+        except ValueError as exc:
+            print(str(exc), flush=True)
             return 1
         before = core.config()
         pin = pair_keys.control_binding(identity) if side == 'receive' else None

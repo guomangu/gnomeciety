@@ -39,6 +39,7 @@ if prefix == "/usr":
 
 lib = root / "libexec" / name
 copy(Path(name), lib / name)
+copy(ext / "locale/en/LC_MESSAGES/distributed-desktops.mo", lib / "locale/en/LC_MESSAGES/distributed-desktops.mo")
 copy(Path("target/release/dd-preflight"), lib / "dd-preflight")
 for src in Path("dd").glob("*.py"):
     copy(src, lib / src)

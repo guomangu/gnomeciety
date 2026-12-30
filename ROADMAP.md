@@ -1,10 +1,10 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.25_
+_Dernière mise à jour le 30 décembre 2026 · candidat privé 0.12.26_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
-- [-] **Clavier et souris sans vidéo** (`BLOCKED`) · Réaliser la [recette physique](docs/PARTAGE_ENTREES.md) avec Lan Mouse 0.12.0 sur les deux postes, l’acceptation des portails et un clavier de secours. Vérifier le retour par le bord opposé, la coupure avec une touche enfoncée et les dialogues de reprise après redémarrage des deux ordinateurs dans les deux ordres.
+- [-] **Clavier et souris sans vidéo** (`BLOCKED`) · Réaliser la [recette physique](docs/PARTAGE_ENTREES.md) avec Lan Mouse 0.12.0 sur les deux postes, l’acceptation des portails et un clavier de secours. Vérifier le plan graphique, la sélection de la tuile, le retour par le bord opposé, la coupure avec une touche enfoncée et les dialogues de reprise après redémarrage des deux ordinateurs dans les deux ordres.
 
 - [-] **Fenêtres existantes et RDP** (`BLOCKED`) · Reprendre avec les deux postes mis à jour, un utilisateur devant le portail de sélection et une cible RDP de test sans retour vidéo. Vérifier Steam actif, refus, partage, fermeture de la source et absence de deuxième instance. Les essais locaux utilisent une mire et une fiche fictive.
 

@@ -1,36 +1,26 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.25
+# Clavier et souris entre le Dell et l’Acer · 0.12.26
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.25](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.26](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez l’appairage de contrôle SSH habituel avec une identité d’hôte connue et une route LAN directe. Le profil sortant du Dell doit avoir au moins un droit. Sur l’Acer, `distributed-desktops input-peers` doit proposer l’identifiant du Dell. Une clé gérée par l’appairage Ordinateurs, restreinte à son adresse source et à la commande de contrôle, ainsi qu’un profil entrant avec droits sont requis. Une clé SSH générique ne suffit pas. Ne modifiez pas les droits pour donner un accès permanent à la saisie.
-3. Vérifiez la présence de Bubblewrap (`/usr/bin/bwrap`), des portails GNOME InputCapture et RemoteDesktop et de [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0). Le moteur est une dépendance externe facultative des paquets. Cette version de l’extension accepte uniquement la version du protocole testée. N’ouvrez pas le port UDP 4242. N’exécutez pas une autre instance de Lan Mouse en parallèle.
-4. Pour les machines Linux x86_64 dépourvues du moteur, le bloc suivant installe le binaire amont dans votre répertoire utilisateur. Il vérifie l’empreinte publiée avec cette version et refuse de remplacer un fichier existant. La recherche privilégie le PATH du compagnon puis ~/.local/bin. Ne lancez pas le démon vous-même.
-
-```sh
-(
-    set -eu
-    test "$(uname -m)" = x86_64
-    test ! -e "$HOME/.local/bin/lan-mouse"
-    test ! -L "$HOME/.local/bin/lan-mouse"
-    tmp=$(mktemp -d)
-    cd "$tmp"
-    curl -fL https://github.com/feschber/lan-mouse/releases/download/v0.12.0/lan-mouse-linux-x86_64 -o lan-mouse
-    echo '8dabc57f8e0de8776ba82145db4e13b244739c831c6822d46e429d16a78099ba  lan-mouse' | sha256sum -c -
-    install -Dm755 lan-mouse "$HOME/.local/bin/lan-mouse"
-    "$HOME/.local/bin/lan-mouse" -V
-)
-```
+3. Le RPM x86_64 inclut [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) dans le dossier privé du compagnon. Bubblewrap est requis par DNF. N’ouvrez pas le port UDP 4242 et ne démarrez pas Lan Mouse séparément. La commande `which lan-mouse` peut ne rien afficher. Pour vérifier la copie intégrée, utilisez `/usr/libexec/distributed-desktops/lan-mouse -V`. Le ZIP seul ne fournit pas le moteur.
 
 ## Démarrer
 
 1. Sur l’Acer, minimisez Remmina ou changez de bureau pour ne pas renvoyer la saisie vers le Dell. Fermez les autres clients de contrôle distant. Gardez un clavier physique de secours accessible.
 2. Sur l’Acer, choisissez **Ordinateurs → Recevoir clavier et souris → Autoriser une fois · identifiant du Dell**. Vérifiez cet identifiant. L’invitation dure 90 secondes et accepte une seule liaison.
-3. Sur le Dell, choisissez **Ordinateurs → Acer → Partager clavier et souris**, puis le côté physique de l’Acer, par exemple **Bord droit**. Les quatre directions sont proposées. Le choix porte sur le bord du bureau et non sur un numéro de moniteur. Les positions et dimensions sont demandées à GNOME par Lan Mouse.
+3. Sur le Dell, choisissez **Ordinateurs → Acer → Partager clavier et souris**. La fenêtre **Placer le poste distant** montre en bleu la disposition locale. Faites glisser la tuile verte du côté où vous voyez l’Acer ou utilisez les boutons Gauche, Droite, Haut et Bas. Cliquez sur **Démarrer le partage**. Fermer la fenêtre annule le choix. Le plan représente la direction du passage, sans créer de moniteur Mutter. La taille de la tuile est symbolique. Le choix porte sur le bord du bureau entier. Il ne délimite pas un segment particulier d’un écran.
 4. Acceptez les demandes GNOME sur les deux postes. Lan Mouse demande la capture aussi sur l’Acer pour gérer le bord de retour. Il peut inclure le tactile dans la demande de capture. Les périphériques demandés pour l’émulation sont le clavier et le pointeur. Aucune image n’est demandée. Annulez en cas de demande inattendue. Après 90 secondes de préparation inachevée, recommencez depuis l’Acer.
 5. Attendez **Partage prêt** sur les deux postes. Cette indication confirme l’activation du moteur. Vérifiez ensuite le franchissement dans deux éditeurs vides. Franchissez le bord inverse pour revenir. Le clavier dans la barre supérieure signale une session, y compris l’attente. Il ne garantit pas la position du curseur.
+
+## Si le clic semble sans effet
+
+- Contrôlez la version dans **Mon identité** et avec `distributed-desktops --version` sur chaque ordinateur. Fermez et rouvrez la session GNOME après une mise à jour. La version 0.12.25 utilisait deux sous-menus imbriqués dont l’ouverture pouvait refermer le menu du poste.
+- Pour tester uniquement la fenêtre depuis un terminal graphique, exécutez `distributed-desktops input-layout acer right` en remplaçant acer par l’identifiant local. La commande affiche la direction choisie et ne démarre aucun partage. Le bouton reste désactivé si le moteur manque.
+- Si l’Acer ne propose pas le Dell dans **Recevoir clavier et souris**, vérifiez l’appairage entrant sur l’Acer. Le nombre d’autorisations entrantes sur le Dell ne détermine pas si celui-ci peut contrôler l’Acer.
 
 ## Enregistrer et démarrer automatiquement
 

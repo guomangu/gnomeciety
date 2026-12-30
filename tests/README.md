@@ -1,5 +1,7 @@
 # Validation hors ligne
 
+Après préparation du moteur dans build/usr, lancer `bash tests/input_layout_lab.sh` pour tester le placement GTK dans GNOME isolé. Le profil fictif ne donne accès à aucun bureau réel.
+
 Après `make build`, exécuter `bash tests/input_startup.sh` avec GNOME 51 pour tester le démarrage du ZIP avec des réglages temporaires et un compagnon factice. Le laboratoire input_session_lab.py vérifie aussi le démarrage décalé, le refus d’un profil périmé et l’annulation pendant l’attente.
 
 Avec le binaire officiel 0.12.0 et Bubblewrap, lancer `python3 tests/input_lab.py /chemin/lan-mouse` puis `python3 tests/input_session_lab.py /chemin/lan-mouse`. Le premier laisse le canal muet, le second simule le transport SSH et utilise des profils temporaires. Les deux utilisent les périphériques synthétiques du moteur sans bus de session.

@@ -1,13 +1,15 @@
+# Keep the upstream stripped ELF byte-identical to its published SHA-256.
+%global __brp_strip_comment_note %{nil}
 Name: distributed-desktops
-Version: 0.12.25
+Version: 0.12.26
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
 Summary: Extension Ordinateurs et compagnon de session pour GNOME 51
-License: LicenseRef-Private
-Requires: gnome-shell, python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
+License: LicenseRef-Private AND GPL-3.0-or-later
+Requires: bubblewrap, gtk4, libadwaita, python3-cairo, gnome-shell, python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
 
-Suggests: bubblewrap, kwin, remmina, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
+Suggests: kwin, remmina, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
 
 %description
 Extension GNOME Shell, compagnon, outils de contrôle et service utilisateur
@@ -18,6 +20,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.26-1
+- Open the input layout window directly and include the isolated Lan Mouse engine.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.25-1
 - Remember trusted input profiles and retry delayed startup connections.
 
@@ -157,6 +162,8 @@ cp -a "%{stage}/." %{buildroot}/usr/
 - Première version expérimentale privée.
 
 %files
+/usr/share/doc/distributed-desktops
+/usr/share/licenses/distributed-desktops
 /usr/bin/distributed-desktops
 /usr/bin/distributed-desktops-pair
 /usr/libexec/distributed-desktops

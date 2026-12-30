@@ -25,14 +25,21 @@ export class InputShare {
         });
     }
 
-    options(options, settings, resume) {
+    options(options, settings, resume, NavigationItem) {
         this.settings = settings;
-        const item = new PopupMenu.PopupSubMenuMenuItem(_('Clavier et souris au démarrage'), true);
-        item.icon.icon_name = 'input-keyboard-symbolic';
-        options.addMenuItem(item);
-        item.menu.connect('open-state-changed', (_menu, open) => {
-            if (open)
-                this.drawProfiles(item.menu);
+        const section = new PopupMenu.PopupMenuSection();
+        let expanded = false;
+        options.addMenuItem(new NavigationItem(_('Clavier et souris au démarrage'), () => {
+            expanded = !expanded;
+            if (expanded)
+                this.drawProfiles(section);
+            else
+                section.removeAll();
+        }));
+        options.addMenuItem(section);
+        options.connect('open-state-changed', (_menu, open) => {
+            if (open && expanded)
+                this.drawProfiles(section);
         });
         const selected = this.selected();
         if (resume && selected) {
@@ -114,19 +121,18 @@ export class InputShare {
                 _('Établir un partage pour l’enregistrer'));
         }
         for (const [id, side, pin] of this.profiles()) {
-            const sub = new PopupMenu.PopupSubMenuMenuItem(title(id, side));
-            menu.addMenuItem(sub);
-            sub.menu.addAction(_('Relancer maintenant'), () => {
+            this.note(menu, title(id, side));
+            menu.addAction(_('Relancer maintenant'), () => {
                 if (this.profiles().some(row => row[2] === pin))
                     this.start(id, side, pin);
             });
             if (current?.[2] !== pin) {
                 if (side === 'receive')
-                    this.note(sub.menu, _('Ce poste pourra contrôler toute votre session'));
-                sub.menu.addAction(side === 'receive' ? _('Autoriser ce poste à chaque démarrage') :
+                    this.note(menu, _('Ce poste pourra contrôler toute votre session'));
+                menu.addAction(side === 'receive' ? _('Autoriser ce poste à chaque démarrage') :
                     _('Utiliser à chaque démarrage'), () => this.select(pin));
             }
-            sub.menu.addAction(_('Oublier cette configuration'), () => {
+            menu.addAction(_('Oublier cette configuration'), () => {
                 if (this.selected()?.[2] === pin)
                     this.select('');
                 if (this.session?.pin === pin)
@@ -186,14 +192,45 @@ export class InputShare {
     }
 
     addHost(menu, id) {
-        const send = new PopupMenu.PopupSubMenuMenuItem(_('Partager clavier et souris'), true);
-        send.icon.icon_name = 'input-keyboard-symbolic';
-        menu.addMenuItem(send);
-        this.note(send.menu, _('Autoriser d’abord sur le poste distant'));
-        this.note(send.menu, _('Retour · Ctrl + Alt + Maj + Super gauches'));
-        for (const [side, title] of [['left', _('Bord gauche')], ['right', _('Bord droit')],
-            ['top', _('Bord supérieur')], ['bottom', _('Bord inférieur')]])
-            send.menu.addAction(title, () => this.start(id, side));
+        menu.addAction(_('Partager clavier et souris'), () => this.openLayout(id), 'input-keyboard-symbolic');
+    }
+
+    openLayout(id) {
+        if (this.session)
+            return Main.notify(_('Clavier et souris'), _('Un partage est déjà en cours'));
+        if (this.layout)
+            return Main.notify(_('Clavier et souris'), _('La fenêtre de placement est déjà ouverte'));
+        const failure = () => Main.notify(_('Clavier et souris'),
+            _('Placement indisponible. Vérifiez la version du compagnon local.'));
+        try {
+            const selected = this.selected();
+            const side = selected?.[0] === id ? selected[1] : 'right';
+            const flags = Gio.SubprocessFlags;
+            const proc = Gio.Subprocess.new(['distributed-desktops', 'input-layout', id, side],
+                flags.STDOUT_PIPE | flags.STDERR_SILENCE);
+            this.layout = proc;
+            proc.communicate_utf8_async(null, null, (child, result) => {
+                if (this.layout !== child)
+                    return;
+                this.layout = null;
+                try {
+                    const [, text] = child.communicate_utf8_finish(result);
+                    const choice = text.trim();
+                    if (!child.get_successful())
+                        return failure();
+                    if (!choice)
+                        return;
+                    if (!['left', 'right', 'top', 'bottom'].includes(choice))
+                        return failure();
+                    this.start(id, choice);
+                } catch {
+                    failure();
+                }
+            });
+        } catch {
+            this.layout = null;
+            failure();
+        }
     }
 
     blocked(initialOverview = false) {
@@ -264,6 +301,12 @@ export class InputShare {
                     state.pin = line.slice(8);
                     return this.read(state);
                 }
+                if (line === 'NOT_READY')
+                    return this.stop(_('Sur le poste distant, ouvrez Recevoir clavier et souris et autorisez cet ordinateur.'));
+                if (line === 'ROUTE_MISMATCH')
+                    return this.stop(_('Vérifiez le câble et l’interface réseau du profil.'));
+                if (['REFUSED', 'DENIED', 'REVOKED'].includes(line))
+                    return this.stop(_('Vérifiez l’appairage et les autorisations du poste distant.'));
                 if (line === 'STALE')
                     return this.stop(_('Identité du poste modifiée'));
                 if (line === 'MISSING' || line === 'VERSION')
@@ -309,6 +352,8 @@ export class InputShare {
     }
 
     destroy() {
+        this.layout?.force_exit();
+        this.layout = null;
         this.cancelStartup();
         this.query?.cancel();
         this.stop();
