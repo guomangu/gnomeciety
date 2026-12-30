@@ -43,6 +43,13 @@ def command(args, env, *, application=False, pointer=False):
     from .game import disable_mangohud
     disable_mangohud(env)
     env[_SOCKET] = name
+    env.pop("DD_POINTER_OWNER", None)
+    # No third-party Qt search path in the dedicated compositor or its child.
+    env.pop("QT_PLUGIN_PATH", None)
+    plugins = Path(__file__).resolve().parents[1] / "private-qt"
+    if (pointer or not application) and (plugins / "kwin/plugins/ddpointer.so").is_file():
+        env["QT_PLUGIN_PATH"] = str(plugins)
+        env["DD_POINTER_OWNER"] = str(os.getpid())
     # Keep the two KWin pointer-lock indications predictable for GNOME.
     # Do not propagate the language override to Waypipe.
     env.pop(_LANGUAGE, None)
@@ -93,6 +100,8 @@ def deliver(server, leader, args, *, attest=None):
 
 
 def _session():
+    os.environ.pop("QT_PLUGIN_PATH", None)
+    os.environ.pop("DD_POINTER_OWNER", None)
     name = os.environ.pop(_SOCKET, "")
     if (not re.fullmatch(r"dd-(?:game|app)-[0-9a-f]{32}", name) or
             os.getenv("WAYLAND_DISPLAY") != name or "WAYLAND_SOCKET" in os.environ):

@@ -396,6 +396,12 @@ def _start_waypipe(args, *, slot=None, isolated=False):
                 if not isinstance(data, bytes):
                     break
                 block = tail + data
+                if isolated:
+                    for marker in (b'DD_POINTER_READY', b'DD_POINTER_LOCKED',
+                                   b'DD_POINTER_FREE', b'DD_POINTER_RELATIVE'):
+                        # Fixed diagnostics only. Never relay the stderr stream.
+                        if marker in block[max(0, len(tail) - len(marker) + 1):]:
+                            print(marker.decode('ascii'), file=sys.stderr, flush=True)
                 tail = block[-64:]
                 for error in ('STEAM_EXIT_TIMEOUT', 'STEAM_EXIT_FAILED', 'STEAM_CHECK_FAILED',
                               'APP_ALREADY_RUNNING', 'GAME_ALREADY_RUNNING', 'GAME_CONFIG_INVALID', 'DISPLAY_BUSY', 'GPU_UNAVAILABLE',
