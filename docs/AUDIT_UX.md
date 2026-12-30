@@ -1,4 +1,12 @@
-# Audit des parcours GNOME · 0.12.19
+# Audit des parcours GNOME · 0.12.20
+
+## Confinement pendant les transitions du 30 décembre 2026
+
+Même banc GNOME 51.2 et même parcours à trois sorties que ci-dessous, suivis du cycle de retour manuel au plein écran. Le client GTK et le second bureau sont contrôlés toutes les 50 ms. Sur 205 relevés avant désactivation, la version précédente n’avait plus de découpe Clutter dans 69 cas, dont 40 en plein écran et 29 pendant la transition. Avec la nouvelle version, les 205 relevés montrent une découpe, dont 31 pendant la transition. Les deux découpes ont disparu à la désactivation.
+
+Un second essai a imposé au client GTK une taille minimale de 4800 × 2700. Sur la dalle virtuelle à 250 %, le cadre et le tampon ont effectivement atteint cette taille en plein écran, avec une découpe locale de 1536 × 960. La simulation GJS maintient également une fenêtre géante immobile sur une sortie 1920 × 1080. Ces contrôles mesurent les rectangles de rendu à intervalles réguliers. Ils ne confirment pas l’absence de toute fuite entre deux relevés, ni le cadrage du contenu fourni par le jeu.
+
+Placement initial testé séparément avec identification du jeu simulée. GNOME a signalé le premier affichage en plein écran sur la sortie 0. Une seule demande d’identification a déclenché le passage sur la sortie principale 1 (1920 × 1080). Après un déplacement volontaire vers la sortie 0 (1366 × 768), le client y est resté en plein écran jusqu’à la fin du test.
 
 ## Contrôles 0.12.19 du 30 décembre 2026
 
