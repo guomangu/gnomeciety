@@ -1,6 +1,6 @@
 # Distribution privée
 
-`make package` construit uniquement le RPM `distributed-desktops` pour l’architecture courante. Le manifeste `dist/SHA256SUMS` référence ce seul fichier. Les anciennes versions déjà présentes dans dist restent des archives. Le ZIP contrôlé reste dans build pour la préparation du store. DNF remplace les paquets compagnon antérieurs à 0.12.24. Le test d’archive vérifie cette règle, charge le schéma de l’extension depuis le compagnon et contrôle les composants du paquet. `make check-rpm` signale aussi une copie utilisateur prioritaire ou en attente. Voir [installation et migration](../README.fr.md#installation-avec-dnf).
+`make package` construit uniquement le RPM `distributed-desktops` pour l’architecture courante. Le manifeste `dist/SHA256SUMS` référence ce seul fichier. Les anciennes versions déjà présentes dans dist restent des archives. Le ZIP contrôlé reste dans build pour la préparation du store. DNF remplace les paquets compagnon antérieurs à 0.12.24. Le test d’archive vérifie cette règle et les dépendances obligatoires `remmina` et `remmina-plugins-rdp`, charge le schéma de l’extension depuis le compagnon et contrôle les composants du paquet. `make check-rpm` signale aussi une copie utilisateur prioritaire ou en attente. Voir [installation et migration](../README.fr.md#installation-avec-dnf).
 
 ## Préparer le moteur du RPM privé x86_64
 

@@ -1,7 +1,7 @@
 # Keep the locally built stripped ELF byte-identical to its published SHA-256.
 %global __brp_strip_comment_note %{nil}
 Name: distributed-desktops
-Version: 0.12.31
+Version: 0.12.32
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
@@ -9,7 +9,8 @@ Summary: Extension Ordinateurs et compagnon de session pour GNOME 51
 License: LicenseRef-Private AND GPL-3.0-or-later
 Requires: bubblewrap, gtk4, libadwaita, python3-cairo, gnome-shell, python3 >= 3.11, python3-gobject, openssh-clients, iproute, waypipe, dbus-daemon, procps-ng
 
-Suggests: kwin, remmina, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
+Requires: remmina, remmina-plugins-rdp
+Suggests: kwin, pipewire-gstreamer, gstreamer1-plugin-gtk4, xdg-desktop-portal-gnome
 
 %description
 Extension GNOME Shell, compagnon, outils de contrôle et service utilisateur
@@ -20,6 +21,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.32-1
+- Reconnect input after remote suspension or reboot and require Remmina with RDP support.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.31-1
 - Keep automatic input startup pending until the paired LAN desktop is ready and unlocked.
 

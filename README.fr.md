@@ -5,8 +5,10 @@
 Sur chaque poste Ultramarine 45 x86_64 sous GNOME 51, téléchargez le même RPM. Depuis son dossier, fermez les partages en cours puis lancez cette commande pour installer ou mettre à jour Ordinateurs.
 
 ```sh
-sudo dnf install ./distributed-desktops-0.12.31-1.um45.x86_64.rpm
+sudo dnf install ./distributed-desktops-0.12.32-1.um45.x86_64.rpm
 ```
+
+DNF exige Waypipe, Bubblewrap, Remmina et son module RDP (`remmina-plugins-rdp`) sur chaque poste. Il installe les dépendances manquantes depuis les dépôts activés ou refuse la transaction si elles sont introuvables. L’extension contrôle ensuite les outils selon la fonction utilisée, sans inventaire complet au démarrage.
 
 Fermez puis rouvrez la session GNOME. Activez **Ordinateurs** dans Extensions si nécessaire. Le RPM installe ensemble l’extension, le service utilisateur, le compagnon et les outils d’appairage. Les permissions et les profils restent personnels. Le moteur Lan Mouse est fourni en copie privée dans le RPM. Aucun lancement séparé n’est nécessaire. Le RPM privé est non signé. Vérifiez sa provenance et son empreinte.
 
@@ -49,7 +51,7 @@ Les commandes DNF nécessitent un administrateur. Les paquets présents sont con
 
 ```sh
 # Compagnon et Shell des deux côtés
-sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell iproute openssh-clients waypipe dbus-daemon procps-ng
+sudo dnf install python3 python3-gobject glib2 gjs gtk4 libadwaita gnome-shell iproute openssh-clients waypipe dbus-daemon procps-ng bubblewrap remmina remmina-plugins-rdp
 # Sur le poste d’affichage, pour les bureaux isolés et la compatibilité X11
 sudo dnf install kwin xwayland-satellite
 # Sur le poste distant
@@ -58,15 +60,13 @@ sudo dnf install openssh-server gnome-calculator xwayland-satellite xorg-x11-ser
 sudo dnf install make gettext rpm-build cpio nodejs desktop-file-utils rust cargo gcc rustfmt clippy
 # Sondes X11 et VA-API facultatives
 sudo dnf install xdpyinfo libva-utils xprop
-# Si un client RDP est nécessaire
-sudo dnf install remmina remmina-plugins-rdp
 ```
 
 Rust et Cargo compilent la sonde native hors ligne avec le verrou Cargo.lock. Le RPM contient le binaire compilé. Aucun paquet pip requis par l’application. Le SDK MCP du framework se prépare séparément depuis sa racine avec `python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt`.
 
 Pour disposer des [deux choix du catalogue](docs/ASSISTANT.md#bureau-isolé-par-application), mettre à jour le compagnon et l’extension du poste d’affichage, puis fermer et rouvrir la session GNOME. Vérifier que les deux versions affichées dans **Mon identité** sont identiques.
 
-Pour activer la correction X11 du jeu isolé, [mettre à jour les deux postes en 0.12.31](docs/ASSISTANT.md#installer-le-même-rpm-sur-les-deux-postes), rouvrir les deux sessions GNOME et relancer le jeu en compatibilité accrue.
+Pour activer la correction X11 du jeu isolé, [mettre à jour les deux postes en 0.12.32](docs/ASSISTANT.md#installer-le-même-rpm-sur-les-deux-postes), rouvrir les deux sessions GNOME et relancer le jeu en compatibilité accrue.
 
 ## Choisir un mode d’installation
 
@@ -74,7 +74,7 @@ Le RPM est préférable pour rendre la commande accessible aux connexions SSH no
 
 ```sh
 (cd dist && sha256sum -c SHA256SUMS)
-rpm -qpl dist/distributed-desktops-0.12.31-1*.rpm
+rpm -qpl dist/distributed-desktops-0.12.32-1*.rpm
 make install-rpm && make check-rpm
 ```
 

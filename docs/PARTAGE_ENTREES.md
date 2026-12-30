@@ -1,10 +1,10 @@
-# Clavier et souris entre le Dell et l’Acer · 0.12.31
+# Clavier et souris entre le Dell et l’Acer · 0.12.32
 
 Le Dell garde ses périphériques. Sur l’Acer, regardez directement la dalle physique et laissez le bureau local visible. Le clavier suit le pointeur. Aucun écran, son, fichier, presse-papiers ou fenêtre ne transite par ce partage. La session de l’Acer reste indépendante. Le partage donne le contrôle de **toute la session ouverte** à l’autre utilisateur, y compris la possibilité de lancer des programmes.
 
 ## Préparer les deux postes
 
-1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.31](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
+1. Utilisez GNOME 51 Wayland et le [même RPM 0.12.32](../README.fr.md#installation-avec-dnf) sur les deux ordinateurs, puis rouvrez les sessions.
 2. Vérifiez que le Dell utilise la route LAN directe et que l’Acer lui a déjà accordé le lancement d’applications avec les clés de contrôle et Waypipe de l’appairage Ordinateurs. Un simple accès au catalogue ou une clé SSH générique ne suffit pas. Cette vérification ne lance aucune application Waypipe.
 3. Le RPM x86_64 inclut [Lan Mouse 0.12.0](https://github.com/feschber/lan-mouse/releases/tag/v0.12.0) dans le dossier privé du compagnon. Bubblewrap est requis par DNF. N’ouvrez pas le port UDP 4242 et ne démarrez pas Lan Mouse séparément. La commande `which lan-mouse` peut ne rien afficher. Pour vérifier la copie intégrée, utilisez `/usr/libexec/distributed-desktops/lan-mouse -V`. Le ZIP seul ne fournit pas le moteur.
 
@@ -56,7 +56,13 @@ La ligne **Arrêter le partage** indique l’étape en cours.
 
 Les pauses entre deux essais sont de 2, 4 puis 8 secondes, en plus du temps de connexion. Un changement d’étape ramène la pause à 2 secondes. Le verrouillage du Dell suspend une attente automatique. Son déverrouillage la reprend pour le même profil. Le verrouillage pendant un partage déjà établi met fin au partage.
 
-**Arrêter le partage** annule l’attente pour cette ouverture de session. **Désactiver le démarrage automatique** annule aussi les prochaines reprises. Un refus d’accès, une identité modifiée ou un poste occupé arrête les essais. Une fois la liaison acceptée, une coupure ou un refus du portail ne provoque aucune nouvelle tentative automatique.
+**Arrêter le partage** annule l’attente pour cette ouverture de session. **Désactiver le démarrage automatique** annule aussi les prochaines reprises. Un refus d’accès, une identité modifiée ou un poste occupé arrête les essais. Un refus du portail arrête également les essais.
+
+### Si l’Acer redémarre ou se met en veille
+
+Dès que le partage est prêt avec une identité vérifiée, le Dell peut récupérer la liaison après une rupture SSH, une mise en veille ou un redémarrage de l’Acer, même pour un partage lancé à la main. Le pointeur revient sur le Dell. Le menu affiche **Reconnexion au poste…**. Le Dell attend le réseau puis une session GNOME ouverte et déverrouillée sur l’Acer. Il ne réveille pas la machine et ne la déverrouille pas. GNOME peut redemander son accord si le portail ne restaure pas l’autorisation.
+
+Une fois **Partage prêt** affiché, franchissez à nouveau le bord choisi. Le nouveau canal ne rejoue aucune saisie de l’ancien. Un arrêt volontaire sur l’un des postes met fin au partage. L’option de démarrage automatique sert à retrouver le profil quand le Dell lui-même redémarre.
 
 **Si l’identité a changé**, vérifiez la clé de contrôle et l’adresse autorisée sur le récepteur, puis le profil réseau et les clés SSH connues sur l’émetteur. Refaire une session manuelle et enregistrer à nouveau le profil seulement après vérification. L’enregistrement côté Dell exige une entrée locale dans ~/.ssh/known_hosts. Ne désactivez pas le contrôle de la clé d’hôte.
 
@@ -64,7 +70,7 @@ Les pauses entre deux essais sont de 2, 4 puis 8 secondes, en plus du temps de c
 
 Sur le Dell, pressez ensemble **Ctrl gauche + Alt gauche + Maj gauche + Super gauche** pour libérer la capture. Le partage reste disponible même si GNOME ouvre l’aperçu. Pour terminer la liaison, choisissez **Ordinateurs → Arrêter le partage** sur l’un des postes. En dernier recours, utilisez le clavier physique de l’Acer et verrouillez sa session.
 
-La grille des applications, Activités, les changements de fenêtre et de bureau ne ferment plus le partage. Le moteur suit les changements de zones d’écran. Un jeu ou une session distante peut retenir le pointeur. Évitez de contrôler le Dell en retour depuis Remmina sur l’Acer. Le verrouillage, la perte de liaison, la modification des droits du poste, la fermeture du portail et la désactivation de l’extension interrompent le partage. Le partage interrompu reste arrêté jusqu’à une nouvelle commande ou au prochain démarrage configuré. Un jeu ou client tiers non reconnu peut retenir le pointeur. Évitez les traversées avec des touches ou boutons enfoncés. Cette fonction vise le bureau et ne remplace pas le mode de capture relative des jeux.
+La grille des applications, Activités, les changements de fenêtre et de bureau ne ferment plus le partage. Le moteur suit les changements de zones d’écran. Un jeu ou une session distante peut retenir le pointeur. Évitez de contrôler le Dell en retour depuis Remmina sur l’Acer. Le verrouillage, la perte de liaison, la modification des droits du poste, la fermeture du portail et la désactivation de l’extension interrompent le partage. Seules les coupures de transport et les transitions d’alimentation distantes décrites ci-dessus déclenchent la reconnexion. Un jeu ou client tiers non reconnu peut retenir le pointeur. Évitez les traversées avec des touches ou boutons enfoncés. Cette fonction vise le bureau et ne remplace pas le mode de capture relative des jeux.
 
 ## Architecture et limites vérifiées le 30 décembre 2026
 

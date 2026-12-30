@@ -1,4 +1,8 @@
-# État de la recette · 0.12.31
+# État de la recette · 0.12.32
+
+La 0.12.32 rétablit le partage après une perte SSH ou un signal de veille distant. Deux moteurs Lan Mouse isolés ont retrouvé le pointeur avec le même émetteur après une rupture du transport, puis dans un scénario de veille suivi d’un verrouillage et d’un déverrouillage. L’arrêt volontaire du récepteur a terminé le partage. SSH, alimentation et périphériques simulés. Vérifier une vraie veille et un redémarrage sur [les deux postes](docs/PARTAGE_ENTREES.md).
+
+Validation sur main avec 475 tests Python et 10 tests Rust réussis, bus privé et GNOME imbriqué. DNF hors ligne sur copies temporaires de la base RPM, scripts désactivés, a accepté l’installation et la mise à jour depuis 0.12.31. Il a refusé les deux installations sans fournisseur de `remmina` ou de `remmina-plugins-rdp`. Empreinte et intégrité du RPM vérifiées.
 
 La 0.12.31 attend le poste distant même quand SSH répond avant GNOME. Dans le laboratoire, un même processus émetteur a traversé une absence de route, un pont indisponible puis une session verrouillée et a atteint ENTERED sans lancement manuel du récepteur. Moteurs Lan Mouse réels, périphériques, SSH et état de session simulés. À confirmer sur les deux ordinateurs après un démarrage décalé.
 
