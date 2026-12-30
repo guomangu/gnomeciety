@@ -1,13 +1,14 @@
 """Session bus façade. Only the GLib loop mutates caches and operations."""
 import random
 import re
+import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 from gi.repository import Gio, GLib
 
-from . import backend, core, game_isolation
+from . import backend, core, game_isolation, waypipe_sessions
 
 BUS = "org.example.DistributedDesktops1"
 PATH = "/org/example/DistributedDesktops1"
@@ -23,6 +24,8 @@ METHODS = {
         "SetIsolatedPointer": ("u b", "s"),
         "ListApps": ("s s s", "a(ss) s"),
         "ListWorkspaces": ("s", "s t a(ssbu)"),
+        "RestoreWaypipe": ("b", "a(sss)"),
+        "ForgetWaypipe": ("s s", "b"),
         "Launch": ("s s s s s", "s"),
         "ActivateWorkspace": ("s s s t s", "s"),
         "OpenView": ("s s s s", "s"),
@@ -39,6 +42,7 @@ METHODS = {
         "LaunchSearch": ("as u", ""),
     },
 }
+RESTORABLE = ("current", "app-isolated", "app-isolated-pointer", "game-isolated")
 SIGNALS = dict(HostsChanged="t", CatalogChanged="s", WorkspacesChanged="s",
                OperationChanged="sss", ViewClosed="s", RevealWorkspace="sss",
                SearchLaunchFailed="s")
@@ -109,6 +113,59 @@ def native_pointer_request(pid, capture):
     return result if result in ("unavailable", "pending", "locked", "free", "denied", "error") else "error"
 
 
+class _Launch:
+    """One trusted Shell request. Never use an RPC result as proof of a live child."""
+
+    def __init__(self, manager, fields, automatic):
+        self.manager = manager
+        self.fields = fields
+        self.key = fields[:2]
+        self.automatic = automatic
+        self.live = False
+        self.cancelled = False
+        self.epoch = manager.restore_epoch
+
+    def validate(self):
+        if not self.automatic:
+            return
+        if (self.cancelled or self.epoch != self.manager.restore_epoch
+                or not self.manager.restore.valid(*self.fields)):
+            raise ValueError("PAUSED")
+        if not backend.session_ready():
+            raise ValueError("SESSION_LOCKED")
+        if self.cancelled or self.epoch != self.manager.restore_epoch:
+            raise ValueError("PAUSED")
+
+    def started(self, pid):
+        # Worker thread. Storage failures cannot orphan the launcher or its watcher.
+        if self.cancelled:
+            return
+        try:
+            store = self.manager.restore
+            if self.automatic:
+                store.finish(*self.key, pid=pid)
+                self.live = True
+            else:
+                self.live = store.remember(*self.fields, pid=pid)
+                if self.live and self.cancelled:
+                    store.forget(*self.key)
+        except Exception:
+            print("Waypipe RESTORE_STORAGE_UNAVAILABLE", flush=True)
+
+    def exited(self, stopped, interrupted):
+        if not self.live and not self.automatic:
+            return
+        try:
+            if self.cancelled or self.key in waypipe_sessions.active_apps():
+                return
+            if stopped or (not interrupted and backend.session_ready()):
+                self.manager.restore.forget(*self.key)
+            else:
+                self.manager.restore.disconnected(*self.key)
+        finally:
+            GLib.idle_add(self.manager.launches.discard, self)
+
+
 class Manager:
     def __init__(self, bus):
         self.bus = bus
@@ -126,6 +183,35 @@ class Manager:
         self.pending = 0
         self.generation = {}
         self.profiles = None
+        self._restore = None
+        self.restore_lock = threading.Lock()
+        self.restore_epoch = 0
+        self.launches = set()
+
+    @property
+    def restore(self):
+        with self.restore_lock:
+            if self._restore is None:
+                from .waypipe_restore import Restore
+                self._restore = Restore()
+            return self._restore
+
+    def restore_waypipe(self, enabled):
+        if not enabled:
+            self.restore_epoch += 1
+        active = waypipe_sessions.active_apps() | {launch.key for launch in self.launches}
+        for fields in self.restore.due(enabled, active):
+            try:
+                self.action("Launch", (*fields, uuid.uuid4().hex), automatic=True)
+            except Exception as exc:
+                self.restore.finish(*fields[:2], code(exc))
+        return self.restore.rows()
+
+    def forget_waypipe(self, host, app):
+        for launch in self.launches:
+            if launch.key == (host, app):
+                launch.cancelled = True
+        return self.restore.forget(host, app)
 
     def current_hosts(self):
         hosts = core.hosts()
@@ -165,7 +251,7 @@ class Manager:
             self.rev += 1
             self.signal("HostsChanged", self.rev)
 
-    def action(self, name, args, *, search=False):
+    def action(self, name, args, *, search=False, trusted=False, automatic=False):
         host, *fields, rid = args
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", rid):
             raise ValueError("INVALID_REQUEST")
@@ -180,8 +266,15 @@ class Manager:
         if len(self.operations) >= 4096:
             raise ValueError("BUSY")
         isolated = False
+        launch = None
         if name == "Launch":
             app, profile, target = fields
+            canonical = {"": "current", "prefer-direct": "current",
+                         "prefer-isolated": "app-isolated"}.get(target, target)
+            if automatic and (canonical != target or canonical not in RESTORABLE):
+                raise ValueError("DENIED")
+            if (trusted or automatic) and canonical in RESTORABLE:
+                launch = _Launch(self, (host, app, profile, canonical), automatic)
             window = {"window-direct": "only", "window-isolated": "only",
                       "prefer-direct": "prefer", "prefer-isolated": "prefer"}.get(target)
             if window:
@@ -242,12 +335,22 @@ class Manager:
                         print("Waypipe", reason, flush=True)
                     if search:
                         self.signal("SearchLaunchFailed", reason)
+            if launch and not launch.live:
+                self.launches.discard(launch)
+                if automatic:
+                    error = entry["detail"] if entry["state"] == "FAILED" else "UNKNOWN_OUTCOME"
+                    self.restore.finish(*launch.key, error)
             self.signal("OperationChanged", key, entry["state"], entry["detail"])
 
         def run():
-            return remote(host, req, isolated=isolated) if isolated else remote(host, req)
+            if launch:
+                launch.validate()
+            with waypipe_sessions.observing(launch):
+                return remote(host, req, isolated=isolated) if isolated else remote(host, req)
 
         entry["future"] = self.submit(run, finish)
+        if launch:
+            self.launches.add(launch)
         self.operations[key] = entry
         return key
 
@@ -320,7 +423,7 @@ class Manager:
         if apps:
             self.refreshing.add(host)
 
-    def search(self, name, args, reply):
+    def search(self, name, args, reply, *, trusted=False):
         matches = {}
         destinations = {}
         for host, config in self.current_hosts().items():
@@ -363,7 +466,7 @@ class Manager:
                 if app is None:
                     self.signal("RevealWorkspace", *destinations[args[0]])
                 else:
-                    self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex), search=True)
+                    self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex), search=True, trusted=trusted)
             reply()
 
     def set_pointer(self, pid, capture, reply):
@@ -398,7 +501,11 @@ class Manager:
 
         try:
             if interface == SEARCH:
-                self.search(name, args, reply)
+                self.search(name, args, reply, trusted=name == "ActivateResult" and shell_sender(bus, sender))
+            elif name in ("RestoreWaypipe", "ForgetWaypipe"):
+                if not shell_sender(bus, sender):
+                    raise ValueError("DENIED")
+                reply(self.restore_waypipe(*args) if name == "RestoreWaypipe" else self.forget_waypipe(*args))
             elif name == "GetSnapshot":
                 rows = []
                 for host, config in self.current_hosts().items():
@@ -439,9 +546,10 @@ class Manager:
             elif name == "ListWorkspaces":
                 self.read(args[0], "workspaces.list", reply, fail)
             elif name in ("Launch", "ActivateWorkspace", "OpenView"):
-                if name == "Launch" and args[3] == "app-isolated-pointer" and not shell_sender(bus, sender):
+                trusted = name == "Launch" and shell_sender(bus, sender)
+                if name == "Launch" and args[3] == "app-isolated-pointer" and not trusted:
                     raise ValueError("DENIED")
-                reply(self.action(name, args))
+                reply(self.action(name, args, trusted=trusted))
             elif name == "Status":
                 entry = self.operations.get(args[0], {})
                 reply(entry.get("state", "UNKNOWN_OUTCOME"), entry.get("detail", ""))
@@ -456,6 +564,13 @@ class Manager:
             elif name == "RevokeHost":
                 host = args[0]
                 core.revoke(host)
+                for launch in self.launches:
+                    if launch.key[0] == host:
+                        launch.cancelled = True
+                if self._restore is not None:
+                    for peer, app, _ in self.restore.rows():
+                        if peer == host:
+                            self.forget_waypipe(peer, app)
                 self.generation[host] = self.generation.get(host, 0) + 1
                 self.clear_retry(host)
                 self.catalogs.pop(host, None)
@@ -480,6 +595,7 @@ def run():
     try:
         loop.run()
     finally:
+        manager.restore_epoch += 1
         Gio.bus_unown_name(owner)
         manager.pointer_pool.shutdown(wait=False, cancel_futures=True)
         manager.pool.shutdown(wait=False, cancel_futures=True)

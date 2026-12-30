@@ -32,6 +32,11 @@ Le catalogue décrit les applications visibles. Le pair résout les entrées gra
   Le premier accès initialise les tables. Les accès purgent les tickets de 60 secondes
   et les réservations de 10 minutes expirés. Une réservation sans réponse interdit la
   répétition. Un ticket est consommé avant lancement, même en cas d’échec ultérieur.
+- `waypipe_restore.py` conserve les reprises dans
+  `$XDG_STATE_HOME/distributed-desktops-waypipe/restore.sqlite` (par défaut
+  sous `~/.local/state`). Ce fichier privé contient identifiants de poste et
+  d’application, profil graphique, cible, empreinte, identité du processus
+  et état de blocage. Aucune commande, clé privée ou ticket n’y est enregistré.
 - `DD_SIMULATE=1` emploie deux profils fictifs et une base séparée `demo.sqlite`.
   Pour isoler les essais, fournir des répertoires XDG temporaires privés. Vérifier
   depuis la racine avec `python3 -m unittest discover -s tests`.
@@ -47,7 +52,23 @@ Relancer la recherche après le premier chargement. Cancel annule seulement
 les opérations en attente. Un lancement accepté ne prouve pas que la
 fenêtre est apparue. La cible locale reste indicative.
 
-Les lectures de catalogue en échec HOST_OFFLINE réessaient avec dispersion de 1 à 30 secondes pendant cinq minutes. Réouvrir Applications après suspension. La révocation annule la minuterie. Les actions ne sont jamais réessayées automatiquement.
+Les lectures de catalogue en échec HOST_OFFLINE réessaient avec dispersion de 1 à 30 secondes pendant cinq minutes. Réouvrir Applications après suspension. La révocation annule la minuterie. Une action sans réponse reste de résultat inconnu.
+
+Seul le propriétaire de `org.gnome.Shell` pilote `RestoreWaypipe` et
+`ForgetWaypipe`. Les lancements Shell directs, isolés, avec capture demandée
+ou en mode jeu deviennent éligibles après trois secondes de vie du processus.
+Une préférence de miroir n’est retenue qu’en cas de lancement réel. Les miroirs
+et redémarrages Steam sont exclus. Oublier garde la fenêtre courante ouverte.
+
+Chaque appel actif réserve au plus trois postes simultanés et une application
+par poste. La pause empêche de nouveaux départs. La reprise exige les droits
+et la même identité SSH, un pont local et un pont distant `SessionReady`
+déverrouillés. Le pair répond au `hello` avec `restore_probe` et vérifie aussi
+la session à la consommation du ticket. Un incident de transport reporte
+la reprise avec un délai croissant plafonné à une minute. Une sortie normale
+en session active ou un arrêt explicite retire la reprise. Un processus encore
+vivant après redémarrage du compagnon empêche une seconde ouverture, sans
+réattribuer les privilèges de capture à partir du PID enregistré.
 
 Le lanceur appelle cli.py. doctor.py ne conserve que les indicateurs et versions des sondes. Tester sans bus avec `./distributed-desktops demo` et `./distributed-desktops doctor --json`.
 
