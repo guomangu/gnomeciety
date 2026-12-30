@@ -239,6 +239,7 @@ function addMoves(menu, outputs, recovery) {
 
 export class Screens {
     constructor(menu, Section, Action, settings, gameWindows) {
+        this.virtual = null;
         this.gameWindows = gameWindows;
         this.settings = settings;
         this.recovery = new WindowRecovery(settings);
@@ -410,7 +411,7 @@ export class Screens {
         const target = remote[0]?.names[0];
         this.recovery?.update(outputs);
         this.mixedScale = !!state && new Set(state[2].map(row => row[2])).size > 1;
-        this.virtual = remote.length > 0;
+        this.virtual = state ? Boolean(virtualConnectors(state)) : null;
         this.onChange?.();
         const title = outputs.length ? _('Écrans') + ' · ' + outputs.length : _('Écrans');
         this.item.label.text = remote.some(o => o.names.length === 1) && outputs.length > 1

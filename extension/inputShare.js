@@ -22,6 +22,8 @@ export class InputShare {
     }
 
     receive(id, pin) {
+        if (this.displayBlocked())
+            return 'BUSY';
         if (this.session) {
             const same = this.session.side === 'receive' && this.session.id === id &&
                 this.session.pin === pin && !this.session.connected;
@@ -69,7 +71,7 @@ export class InputShare {
         this.cancelStartup();
         this.scheduledPin = selected[2];
         this.startup = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1500, () => {
-            const valid = this.selected()?.[2] === selected[2] && !this.session;
+            const valid = this.sameProfile(selected) && !this.session;
             if (valid && this.blocked())
                 return GLib.SOURCE_CONTINUE;
             this.startup = 0;
@@ -128,6 +130,7 @@ export class InputShare {
             return;
         }
         this.cancelStartup();
+        this.cancelResume();
         if (this.session?.automatic && this.session.pin !== pin)
             this.stop();
         Main.notify(_('Clavier et souris'), pin ? _('Démarrage automatique activé') :
@@ -280,6 +283,8 @@ export class InputShare {
     }
 
     openLayout(id) {
+        if (this.displayBlocked())
+            return Main.notify(_('Clavier et souris'), _('Partage suspendu pendant l’extension d’écran.'));
         if (this.session)
             return Main.notify(_('Clavier et souris'), _('Un partage est déjà en cours'));
         if (this.layout)
@@ -315,10 +320,121 @@ export class InputShare {
         }
     }
 
+    sameProfile(profile) {
+        const current = this.selected();
+        return current && profile.every((value, index) => value === current[index]);
+    }
+
+    displayBlocked() {
+        return this.destroyed || this.virtual === null || this.virtual || this.transition ||
+            this.waitDisplay || this.settle || this.draining;
+    }
+
     blocked() {
-        // App navigation does not end the GNOME user session. Lan Mouse
-        // maintains its own pointer barriers when the monitor zones change.
-        return Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked;
+        return this.displayBlocked() || Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked;
+    }
+
+    cancelResume() {
+        this.resumeProfile = null;
+        if (!this.session)
+            this.stopRow.visible = false;
+    }
+
+    // Pause both directions, including paired reception. Never replay a peer
+    // request, an unconfirmed portal, or a profile merely saved in the list.
+    suspendInput() {
+        this.layout?.force_exit();
+        this.layout = null;
+        const state = this.session;
+        if (!state)
+            return;
+        const profile = [state.id, state.side, state.pin];
+        const resume = !state.paired && state.pin && (state.ready || !state.connected) &&
+            this.sameProfile(profile);
+        this.stop();
+        if (resume) {
+            this.resumeProfile = profile;
+            this.stopRow.label.text = _('Annuler la reprise du partage') + ' · ' + state.id;
+            this.stopRow.visible = true;
+        }
+    }
+
+    // EOF initiates shutdown. Only wait_finish proves that the supervisor
+    // exited. A timeout cancels this RDP attempt, never the underlying wait.
+    async pauseForDisplay() {
+        if (this.transition || this.virtual || this.virtual === null || this.waitDisplay ||
+            this.destroyed || Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked)
+            return false;
+        this.transition = true;
+        this.sawDisplay = false;
+        this.cancelDisplayTimer('settle');
+        this.suspendInput();
+        if (this.draining) {
+            const exited = await new Promise(resolve => {
+                this.finishWait = resolve;
+                this.exitTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 8000, () => {
+                    this.exitTimer = 0;
+                    this.finishWait = null;
+                    resolve(false);
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
+            if (!exited)
+                return false;
+        }
+        return !this.destroyed && !this.virtual && this.virtual !== null &&
+            Main.sessionMode.currentMode === 'user' && !Main.sessionMode.isLocked;
+    }
+
+    cancelDisplayTimer(key) {
+        if (this[key])
+            GLib.Source.remove(this[key]);
+        this[key] = 0;
+    }
+
+    finishDisplay(state) {
+        if (!this.transition || this.destroyed)
+            return;
+        this.transition = false;
+        const delay = state === 'WAITING' ? 150000 : state === 'START_REQUESTED' ? 30000 : 0;
+        if (!this.sawDisplay && delay) {
+            this.waitDisplay = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+                this.waitDisplay = 0;
+                this.resumeWhenStable();
+                return GLib.SOURCE_REMOVE;
+            });
+        } else {
+            this.resumeWhenStable();
+        }
+    }
+
+    setVirtual(present) {
+        if (this.destroyed || present === this.virtual)
+            return;
+        this.virtual = present;
+        this.cancelDisplayTimer('settle');
+        if (present) {
+            this.sawDisplay = true;
+            this.cancelDisplayTimer('waitDisplay');
+            this.suspendInput();
+        } else if (present === false && (this.sawDisplay || this.resumeProfile || this.needsSettle)) {
+            this.resumeWhenStable();
+        }
+    }
+
+    resumeWhenStable() {
+        this.needsSettle = true;
+        if (this.displayBlocked())
+            return;
+        this.settle = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2000, () => {
+            this.settle = 0;
+            this.needsSettle = this.sawDisplay = false;
+            const profile = this.resumeProfile;
+            this.cancelResume();
+            if (profile && !this.blocked() && !this.session && this.sameProfile(profile))
+                this.start(...profile, true);
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     start(id, side, pin = null, automatic = false, paired = false, saveStartup = false) {
@@ -326,6 +442,8 @@ export class InputShare {
         const title = _('Clavier et souris');
         if (this.session)
             return Main.notify(title, _('Un partage est déjà en cours'));
+        if (this.displayBlocked())
+            return Main.notify(title, _('Partage suspendu pendant l’extension d’écran.'));
         if (this.blocked())
             return Main.notify(title, _('Déverrouillez la session locale.'));
         const state = this.session = {id, side, pin, automatic, paired, saveStartup};
@@ -387,6 +505,8 @@ export class InputShare {
                     state.connected = true;
                 if (line === 'NOT_READY' || line === 'REMOTE_BRIDGE')
                     return this.stop(_('Vérifiez la version et l’activation de l’extension sur le poste distant.'));
+                if (line === 'BUSY')
+                    return this.stop(_('Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes.'));
                 if (line === 'REMOTE_BUSY')
                     return this.stop(_('Poste distant occupé. Vérifiez le partage en cours et réessayez.'));
                 if (line === 'SESSION_LOCKED')
@@ -434,6 +554,7 @@ export class InputShare {
     }
 
     stop(reason = null) {
+        this.cancelResume();
         const state = this.session;
         if (!state)
             return;
@@ -444,6 +565,26 @@ export class InputShare {
         } catch {
             state.proc?.force_exit();
         }
+        if (state.proc?.wait_async && !this.destroyed) {
+            this.draining = state.proc;
+            state.proc.wait_async(null, (proc, result) => {
+                let exited = false;
+                try {
+                    exited = proc.wait_finish(result);
+                } catch {
+                    // Keep the interlock closed if process exit cannot be confirmed.
+                }
+                if (this.destroyed || this.draining !== proc)
+                    return;
+                if (exited)
+                    this.draining = null;
+                this.cancelDisplayTimer('exitTimer');
+                this.finishWait?.(exited);
+                this.finishWait = null;
+                if (this.resumeProfile || this.needsSettle)
+                    this.resumeWhenStable();
+            });
+        }
         if (state.signal)
             Main.sessionMode.disconnect(state.signal);
         this.icon.visible = this.stopRow.visible = false;
@@ -452,6 +593,11 @@ export class InputShare {
     }
 
     destroy() {
+        this.destroyed = true;
+        for (const key of ['exitTimer', 'waitDisplay', 'settle'])
+            this.cancelDisplayTimer(key);
+        this.finishWait?.(false);
+        this.finishWait = null;
         this.refreshProfiles = null;
         this.cancelRecent();
         this.layout?.force_exit();

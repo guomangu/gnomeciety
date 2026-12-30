@@ -104,7 +104,7 @@ export class DisplayLink {
     }
 
     async connect(id) {
-        const {screens, cancel} = this.shell;
+        const {screens, cancel, inputShare} = this.shell;
         if (this.busy || screens.virtual || !this.targets.some(row => row[0] === id))
             return;
         const rdp = screens.rdp;
@@ -113,24 +113,31 @@ export class DisplayLink {
             screens.open('gnome-control-center', 'system', 'remote-desktop');
             return;
         }
-        if (rdp.get_string('screen-share-mode') !== 'extend' &&
-            !rdp.set_string('screen-share-mode', 'extend'))
-            return this.notify(_('Action indisponible sur ce poste'));
         const inOverview = Main.overview.visible;
         this.busy = true;
         this.draw();
+        let state;
         try {
+            const stopped = await inputShare.pauseForDisplay();
+            if (cancel.is_cancelled())
+                return;
+            if (!stopped)
+                return this.notify(_('Arrêt du partage en attente ou écran indisponible. Réessayez dans quelques secondes.'));
+            if (screens.virtual !== false || !this.targets.some(row => row[0] === id) ||
+                !rdp.get_boolean('enable') || Main.sessionMode.currentMode !== 'user' || Main.sessionMode.isLocked)
+                return this.notify(_('Action indisponible sur ce poste'));
+            if (rdp.get_string('screen-share-mode') !== 'extend' &&
+                !rdp.set_string('screen-share-mode', 'extend'))
+                return this.notify(_('Action indisponible sur ce poste'));
             const args = ['extend-display', id];
             if (this.sends(id))
                 args.push('--sync-rdp');
-            const {state} = await run(args, cancel);
+            ({state} = await run(args, cancel));
             if (cancel.is_cancelled())
                 return;
             if (inOverview && state === 'START_REQUESTED' && Main.overview.visible)
                 Main.overview.hide();
-            if (state === 'EIS_CRASH')
-                this.notify(_('GNOME a planté lors de la fermeture d’un périphérique virtuel. Extension d’écran suspendue pour ce démarrage. Vérifiez les mises à jour de Mutter et libei.'));
-            else if (state === 'BUSY')
+            if (state === 'BUSY')
                 this.notify(_('Écran déjà utilisé ou connexion en cours. Réessayez dans quelques secondes.'));
             else if (state === 'WAITING')
                 this.notify(_('Sur l’autre poste, ouvrez Ordinateurs et choisissez Autoriser et connecter.'));
@@ -142,6 +149,7 @@ export class DisplayLink {
             if (!cancel.is_cancelled())
                 this.notify(describeError(error, _));
         } finally {
+            inputShare.finishDisplay(state);
             this.busy = false;
             if (!cancel.is_cancelled())
                 this.draw();
