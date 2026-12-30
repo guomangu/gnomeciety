@@ -12,33 +12,43 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-if len(sys.argv) == 1 or sys.argv[1] in ('--windows', '--tiler'):
+if len(sys.argv) == 1 or sys.argv[1] in ('--windows', '--tiler', '--dell'):
     mode = sys.argv[1] if len(sys.argv) > 1 else ''
     tiler = "o-tiling@oliwebd.github.com"
     with tempfile.TemporaryDirectory(prefix="dd-rdp.") as home:
         os.mkdir(home + "/run", 0o700)
-        if mode == '--tiler':
+        if mode in ('--tiler', '--dell'):
             source = Path.home() / '.local/share/gnome-shell/extensions' / tiler
             shutil.copytree(source, Path(home, '.local/share/gnome-shell/extensions', tiler))
-        sys.exit(
-            sp.call(
-                ["dbus-run-session", "--", "python3", "-u", __file__, "private"],
-                timeout=65,
-                env=dict(
-                    HOME=home,
-                    DD_HOME=home,
-                    DD_WINDOWS=mode,
-                    GTK_A11Y='none',
-                    GSK_RENDERER='cairo',
-                    XDG_RUNTIME_DIR=home + "/run",
-                    PATH="/usr/bin:/bin",
-                    GSETTINGS_BACKEND="keyfile",
-                    LIBGL_ALWAYS_SOFTWARE="1",
-                    LANG="C.UTF-8",
-                    GIO_USE_VFS="local",
-                ),
-            )
+        result = sp.run(
+            ["dbus-run-session", "--", "python3", "-u", __file__, "private"],
+            timeout=85 if mode == '--dell' else 65,
+            stderr=sp.PIPE if mode == '--dell' else None,
+            env=dict(
+                HOME=home,
+                DD_HOME=home,
+                DD_WINDOWS=mode,
+                GTK_A11Y='none',
+                GSK_RENDERER='cairo',
+                XDG_RUNTIME_DIR=home + "/run",
+                PATH="/usr/bin:/bin",
+                GSETTINGS_BACKEND="keyfile",
+                LIBGL_ALWAYS_SOFTWARE="1",
+                LANG="C.UTF-8",
+                GIO_USE_VFS="local",
+            ),
         )
+        if mode == '--dell':
+            sys.stderr.buffer.write(result.stderr)
+            errors = [line for line in result.stderr.splitlines()
+                      if b'assertion' in line and
+                      (b'meta_workspace_get_work_area_for_monitor' in line or
+                       b'meta_monitor_manager_get_logical_monitor_from_number' in line)]
+            if errors:
+                sys.exit(f"FAIL Dell: {len(errors)} invalid monitor assertions")
+            if not result.returncode:
+                print('PASS windows --dell')
+        sys.exit(result.returncode)
 home = os.environ["DD_HOME"]
 if not (
     home.startswith("/tmp/dd-rdp.")
@@ -222,9 +232,11 @@ enabled = ['lab@example.org']
 if windows:
     if windows == '--tiler':
         enabled.insert(0, 'o-tiling@oliwebd.github.com')
+    elif windows == '--dell':
+        enabled.append('o-tiling@oliwebd.github.com')
     for key in ("dynamic-workspaces", "workspaces-only-on-primary"):
         sp.run(["gsettings", "set", "org.gnome.mutter", key,
-                "true" if windows == "--tiler" else "false"], check=True)
+                "true" if windows in ("--tiler", "--dell") else "false"], check=True)
     for name in ("retiredDisplay", "parkWindows", "tilingGuard"):
         shutil.copyfile(Path("extension", name + ".js"), ext / (name + ".js"))
     shutil.copyfile(Path(__file__).with_name("windows.js"), ext / "extension.js")
@@ -254,8 +266,9 @@ try:
         "--no-x11",
         "--wayland-display=wayland-rdp",
         "--virtual-monitor=1280x720",
+        *(["--virtual-monitor=1024x768"] if windows == '--dell' else []),
     )
-    limit = time.monotonic() + 55
+    limit = time.monotonic() + (75 if windows == "--dell" else 55)
     count = 0
     def await_flag(name):
         marker = Path(home, name)
@@ -272,7 +285,8 @@ try:
         for cycle in ('empty', 'occupied'):
             display(lambda: await_flag(cycle + '-ready'))
             await_flag(cycle + '-checked')
-        print('PASS windows', windows)
+        if windows != '--dell':
+            print('PASS windows', windows)
         sys.exit(0)
     while time.monotonic() < limit and shell.poll() is None:
         if Path(home, "request").exists():
