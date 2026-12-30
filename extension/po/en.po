@@ -1394,3 +1394,24 @@ msgstr "Enable at login"
 
 msgid "Dans le plan de partage, cochez le lancement à l’ouverture de session."
 msgstr "In the sharing layout, select the option to start sharing at login."
+
+msgid "Capturer la souris en mode isolé"
+msgstr "Capture the pointer in isolated mode"
+
+msgid "Avec « Jeux · retenir la souris », lance une nouvelle session. Cliquez pour capturer, appuyez sur Super pour libérer."
+msgstr "Starts a new session. Enable “Games · keep pointer inside” in Options. Click to capture the pointer and press Super to release it."
+
+msgid "Capture indisponible. Rouvrez la liste des applications."
+msgstr "Pointer capture unavailable. Reopen the application list."
+
+msgid "KWin n’a pas confirmé la libération. Revenez au bureau avec Alt + Tab."
+msgstr "KWin did not confirm pointer release. Press Alt + Tab to return to the desktop."
+
+msgid "Capture refusée. Relancez le jeu en compatibilité accrue avec la capture autorisée."
+msgstr "Pointer capture denied. Allow capture and relaunch the game in enhanced compatibility mode."
+
+msgid "KWin n’a pas confirmé la capture native. Cliquez à nouveau dans le jeu."
+msgstr "KWin did not confirm native pointer capture. Click in the game again."
+
+msgid "État de capture KWin inconnu. Vérifiez la version du compagnon."
+msgstr "KWin pointer capture status unknown. Check the companion version."
