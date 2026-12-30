@@ -1,7 +1,7 @@
 # Ordinateurs pour GNOME 51 · 0.12.20 expérimentale
 [Préparation de la publication GNOME Extensions](docs/PUBLICATION.md)
 
-Le bureau isolé suit la définition et l’échelle du moniteur après déplacement. [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
+Un nouveau jeu isolé reconnu rejoint l’écran principal de GNOME. Après un déplacement, le bureau isolé redemande le plein écran sur la sortie choisie. Le jeu peut conserver sa propre définition. [Choisir entre Normal · Waypipe et Compatibilité accrue · plein écran isolé sans MangoHud](docs/ASSISTANT.md#bureau-isolé-par-application)
 
 Pour la [correction des débordements X11 du jeu isolé](docs/ASSISTANT.md#débordement-du-jeu-dans-le-bureau-isolé), installer la version 0.12.20 sur les deux postes.
 
