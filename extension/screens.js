@@ -121,6 +121,60 @@ export function matchMonitor(output, monitors) {
         m.width === output.width && m.height === output.height);
 }
 
+// Read fresh settings on each menu opening. Never change another extension
+// during startup, monitor hotplug or session restoration.
+function workspaceActions(menu, mutter) {
+    const primary = 'workspaces-only-on-primary';
+    function offer(label, settings, key, read, write, current = () => true) {
+        if (!settings.is_writable(key))
+            return;
+        const before = read();
+        menu.addAction(label, () => {
+            try {
+                if (current() && read() === before && settings.is_writable(key) && write())
+                    return;
+            } catch {
+                // The provider can disappear between opening and activation.
+            }
+            Main.notify(_('Écrans'), _('Action indisponible sur ce poste'));
+        });
+    }
+
+    const limited = mutter.get_boolean(primary);
+    note(menu, limited ? _('Les fenêtres secondaires restent visibles sur tous les bureaux.') :
+        _('Les bureaux couvrent tous les écrans.'));
+    offer(limited ? _('Étendre les bureaux à tous les écrans') : _('Limiter les bureaux à l’écran principal'),
+        mutter, primary, () => mutter.get_boolean(primary), () => mutter.set_boolean(primary, !limited));
+
+    const uuid = 'vertical-workspaces@G-dH.github.com';
+    const active = () => Main.extensionManager?.lookup(uuid)?.state === ExtensionState.ACTIVE;
+    if (!active())
+        return;
+    try {
+        const provider = Extension.lookupByUUID(uuid);
+        const vs = provider?.getSettings();
+        if (!vs)
+            return;
+        const valid = () => active() && Extension.lookupByUUID(uuid) === provider;
+        const mode = 'ws-switcher-mode';
+        if (vs.settings_schema.has_key(mode) && vs.get_int(mode) === 1) {
+            note(menu, _('V-Shell change de bureau sur l’écran du pointeur.'));
+            offer(_('V-Shell · Rétablir le changement global'), vs, mode,
+                () => vs.get_int(mode), () => vs.set_int(mode, 0), valid);
+        }
+        const labels = 'show-wst-labels';
+        const hover = 'show-wst-labels-on-hover';
+        if (provider.metadata.version === 125 && vs.settings_schema.has_key(labels) &&
+            vs.settings_schema.has_key(hover) && vs.get_int(labels) === 0 && vs.get_boolean(hover)) {
+            offer(_('V-Shell · Désactiver le survol des étiquettes absentes'), vs, hover,
+                () => vs.get_boolean(hover), () => vs.set_boolean(hover, false),
+                () => valid() && vs.get_int(labels) === 0);
+        }
+    } catch {
+        // Optional provider with a different schema.
+    }
+}
+
 function floatingShortcut() {
     const uuid = 'o-tiling@oliwebd.github.com';
     if (!Main.extensionManager || Main.extensionManager.lookup(uuid)?.state !== ExtensionState.ACTIVE)
@@ -256,6 +310,9 @@ export class Screens {
         this.body = new Section(0.43);
         this.item.menu.addMenuItem(this.body);
         this.token = new Gio.Cancellable();
+        const mutter = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.mutter', true);
+        if (mutter?.has_key('workspaces-only-on-primary'))
+            this.mutter = new Gio.Settings({settings_schema: mutter});
         const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.desktop.remote-desktop.rdp', true);
         if (schema?.has_key('enable') && schema.has_key('screen-share-mode')) {
             this.rdp = new Gio.Settings({settings_schema: schema});
@@ -502,6 +559,8 @@ export class Screens {
             if (panelTrial(state))
                 menu.addAction(_('Désactiver l’écran interne pendant 2 minutes'), () => this.beginTrial(state));
         }
+        if (outputs.length > 1 && this.mutter)
+            workspaceActions(menu, this.mutter);
         if (outputs.length && this.recovery) {
             const win = global.display.get_focus_window();
             if (this.recovery.target(win)) {

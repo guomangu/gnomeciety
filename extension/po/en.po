@@ -78,9 +78,6 @@ msgstr "View · Remmina"
 msgid "actif"
 msgstr "active"
 
-msgid "fenêtre(s)"
-msgstr "window(s)"
-
 msgid "Gérer les ordinateurs"
 msgstr "Manage computers"
 
@@ -1475,3 +1472,27 @@ msgstr "Sharing will resume after the display disconnects."
 
 msgid "Après déconnexion de l’écran, choisissez « Relancer maintenant »."
 msgstr "After the display disconnects, select “Restart now”."
+
+msgid "Les fenêtres secondaires restent visibles sur tous les bureaux."
+msgstr "Windows on secondary displays stay visible on every workspace."
+
+msgid "Les bureaux couvrent tous les écrans."
+msgstr "Workspaces span all displays."
+
+msgid "Étendre les bureaux à tous les écrans"
+msgstr "Span workspaces across all displays"
+
+msgid "Limiter les bureaux à l’écran principal"
+msgstr "Use workspaces on the primary display only"
+
+msgid "V-Shell change de bureau sur l’écran du pointeur."
+msgstr "V-Shell switches workspaces on the display under the pointer."
+
+msgid "V-Shell · Rétablir le changement global"
+msgstr "V-Shell · Restore global switching"
+
+msgid "V-Shell · Désactiver le survol des étiquettes absentes"
+msgstr "V-Shell · Disable hover for missing labels"
+
+msgid "fenêtre(s) propre(s) au bureau"
+msgstr "window(s) specific to this workspace"

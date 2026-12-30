@@ -46,6 +46,51 @@ for (const kind of ['busy','stale','ok']) {
 }
 """)
 
+    def test_workspace_actions_require_explicit_choice_and_live_provider(self):
+        self.simulate("""
+const _ = t => t;
+const PopupMenu = {PopupMenuItem:class {
+    constructor() { this.label = {add_style_class_name(){}, clutter_text:{}}; }
+}};
+const actions = [];
+const menu = {addMenuItem(){}, addAction:(_, run) => actions.push(run)};
+const ExtensionState = {ACTIVE:1};
+let active = 1, notices = 0, writable = true;
+const Main = {extensionManager:{lookup:()=>({state:active})}, notify:()=>notices++};
+const values = {'workspaces-only-on-primary':true, 'ws-switcher-mode':1,
+    'show-wst-labels':0, 'show-wst-labels-on-hover':true};
+const writes = [];
+function set(key, value) { writes.push(key); values[key] = value; return true; }
+const settings = {settings_schema:{has_key:k=>k in values}, is_writable:()=>writable,
+    get_boolean:k=>values[k], get_int:k=>values[k], set_boolean:set, set_int:set};
+const vs = {metadata:{version:125}, getSettings:()=>settings};
+const Extension = {lookupByUUID:()=>vs};
+function open() { actions.length = 0; workspaceActions(menu, settings); }
+open();
+check(actions.length === 3 && !writes.length, 'no automatic changes');
+active = 0;
+actions[1]();
+values['show-wst-labels'] = 1;
+active = 1;
+actions[2]();
+values['workspaces-only-on-primary'] = false;
+actions[0]();
+check(notices === 3 && !writes.length, 'stale changes ignored');
+values['show-wst-labels'] = 0;
+values['workspaces-only-on-primary'] = true;
+open();
+actions.forEach(run=>run());
+check(writes.length === 3 && !values['workspaces-only-on-primary'] &&
+    values['ws-switcher-mode'] === 0 && !values['show-wst-labels-on-hover'], 'explicit remedies');
+open();
+check(actions.length === 1, 'hide resolved conflicts');
+actions[0]();
+check(values['workspaces-only-on-primary'], 'reversible');
+writable = false;
+open();
+check(!actions.length, 'locked');
+""")
+
     def test_connected_panel(self):
         self.simulate("""
 const _ = text => text;
