@@ -19,6 +19,8 @@ METHODS = {
         "IsWaypipeClient": ("u", "b"),
         "IsIsolatedClient": ("u", "b"),
         "IsIsolatedGameClient": ("u", "b"),
+        "IsIsolatedPointerClient": ("u", "b"),
+        "SetIsolatedPointer": ("u b", "s"),
         "ListApps": ("s s s", "a(ss) s"),
         "ListWorkspaces": ("s", "s t a(ssbu)"),
         "Launch": ("s s s s s", "s"),
@@ -81,10 +83,39 @@ def request(op, **kwargs):
     return dict(v=1, id=uuid.uuid4().hex, op=op, **kwargs)
 
 
+def shell_sender(bus, sender):
+    """Check the current unique owner. Never activate Shell or trust a supplied PID."""
+    if not sender or not sender.startswith(":"):
+        return False
+    try:
+        owner, = bus.call_sync(
+            "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+            "GetNameOwner", GLib.Variant("(s)", ("org.gnome.Shell",)),
+            GLib.VariantType.new("(s)"), Gio.DBusCallFlags.NO_AUTO_START, 150, None).unpack()
+        return owner == sender
+    except GLib.Error:
+        return False
+
+
+def native_pointer_request(pid, capture):
+    from .waypipe_sessions import owns_isolated_pointer
+    if not owns_isolated_pointer(pid):
+        return "denied"
+    try:
+        from .native_pointer import request as control
+    except ModuleNotFoundError as exc:
+        return "unavailable" if exc.name == __package__ + ".native_pointer" else "error"
+    result = control(pid, capture)
+    return result if result in ("unavailable", "pending", "locked", "free", "denied", "error") else "error"
+
+
 class Manager:
     def __init__(self, bus):
         self.bus = bus
         self.pool = ThreadPoolExecutor(max_workers=6)
+        # Preserve capture/release ordering independently of slow SSH operations.
+        self.pointer_pool = ThreadPoolExecutor(max_workers=1)
+        self.pointer_pending = 0
         self.rev = 1
         self.states = {}
         self.catalogs = {}
@@ -156,6 +187,8 @@ class Manager:
             if window:
                 if target.endswith("-isolated"):
                     isolated = game_isolation.APPLICATION
+            elif target == "app-isolated-pointer":
+                isolated = game_isolation.POINTER_APPLICATION
             elif target == "app-isolated":
                 isolated = game_isolation.APPLICATION
             elif target == "game-isolated":
@@ -333,6 +366,26 @@ class Manager:
                     self.action("Launch", (host, app, "auto", "", uuid.uuid4().hex), search=True)
             reply()
 
+    def set_pointer(self, pid, capture, reply):
+        if self.pointer_pending >= 4:
+            reply("error")
+            return
+        expires = time.monotonic() + 0.25
+
+        def control():
+            if capture and time.monotonic() >= expires:
+                return "error"
+            return native_pointer_request(pid, capture)
+
+        def complete(future):
+            self.pointer_pending -= 1
+            reply("error" if future.cancelled() or future.exception() else future.result())
+            return GLib.SOURCE_REMOVE
+
+        future = self.pointer_pool.submit(control)
+        self.pointer_pending += 1
+        future.add_done_callback(lambda f: GLib.idle_add(complete, f))
+
     def dispatch(self, bus, sender, path, interface, name, params, invocation):
         args = params.unpack()
 
@@ -358,7 +411,7 @@ class Manager:
                         rights.append("game.modes")
                         rights.extend(backend.steam_launch.PROFILE_HINTS)
                         if game_isolation.available(require_xwls=False):
-                            rights.extend(("app.isolated", "app.safe"))
+                            rights.extend(("app.isolated", "app.safe", "app.pointer"))
                         if game_isolation.available():
                             rights.append("game.isolated")
                     rows.append((host, config["name"], self.states.get(host, "unknown"),
@@ -370,6 +423,14 @@ class Manager:
             elif name == "IsIsolatedGameClient":
                 from .waypipe_sessions import owns_isolated_game
                 reply(owns_isolated_game(args[0]))
+            elif name == "IsIsolatedPointerClient":
+                from .waypipe_sessions import owns_isolated_pointer
+                reply(owns_isolated_pointer(args[0]))
+            elif name == "SetIsolatedPointer":
+                if shell_sender(bus, sender):
+                    self.set_pointer(*args, reply)
+                else:
+                    reply("denied")
             elif name == "IsWaypipeClient":
                 from .waypipe_sessions import owns_client
                 reply(owns_client(args[0]))
@@ -378,6 +439,8 @@ class Manager:
             elif name == "ListWorkspaces":
                 self.read(args[0], "workspaces.list", reply, fail)
             elif name in ("Launch", "ActivateWorkspace", "OpenView"):
+                if name == "Launch" and args[3] == "app-isolated-pointer" and not shell_sender(bus, sender):
+                    raise ValueError("DENIED")
                 reply(self.action(name, args))
             elif name == "Status":
                 entry = self.operations.get(args[0], {})
@@ -418,5 +481,6 @@ def run():
         loop.run()
     finally:
         Gio.bus_unown_name(owner)
+        manager.pointer_pool.shutdown(wait=False, cancel_futures=True)
         manager.pool.shutdown(wait=False, cancel_futures=True)
     return 0

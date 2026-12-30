@@ -368,7 +368,10 @@ def _start_waypipe(args, *, slot=None, isolated=False):
     env = dict(os.environ, LC_ALL='C')
     launcher = args
     if isolated:
-        launcher = game_isolation.command(args, env, application=isolated == game_isolation.APPLICATION)
+        if isolated == game_isolation.POINTER_APPLICATION:
+            launcher = game_isolation.command(args, env, application=True, pointer=True)
+        else:
+            launcher = game_isolation.command(args, env, application=isolated == game_isolation.APPLICATION)
     channel = None
     try:
         if isolated:
@@ -493,9 +496,10 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
         raise ValueError('INVALID_REQUEST')
     h = core.hosts().get(host_id)
     op = request['op']
-    application = isolated == game_isolation.APPLICATION
+    pointer_app = isolated == game_isolation.POINTER_APPLICATION
+    application = pointer_app or isolated == game_isolation.APPLICATION
     if isolated:
-        if op != 'app.prepare':
+        if op != 'app.prepare' or (pointer_app and 'window_request' in request):
             raise ValueError('INVALID_REQUEST')
         if application:
             if any(k in request for k in ('game_mode', 'game_fps', 'game_video',
@@ -588,6 +592,8 @@ def call(host_id, request, *, sync_rdp=False, isolated=False):
                 _start(cmd, slot=slot)
             # Report the requested transport, never the ticket or application name.
             kind = 'game fps=%s' % request['game_fps'] if 'game_fps' in request else 'app'
+            if pointer_app:
+                kind = 'app-pointer'
             print('Waypipe %s video=h264 mode=%s' % (
                 kind, 'isolated' if isolated else 'direct'), file=sys.stderr, flush=True)
             return {'ok': True, 'state': 'WINDOW_REQUESTED' if mirror else 'START_REQUESTED'}

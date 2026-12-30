@@ -14,6 +14,7 @@ import sys
 # The session helper is run with python -I, so keep its allowlist standalone.
 VIDEO_OPTIONS = {fps: f"--video=h264,bpf={60_000_000 // fps}" for fps in (60, 90, 120)}
 APPLICATION = "app"
+POINTER_APPLICATION = "app-pointer"
 _SOCKET = "DD_GAME_SOCKET"
 _LANGUAGE = "DD_GAME_ORIGINAL_LANGUAGE"
 _LIMIT = 65536
@@ -31,7 +32,7 @@ def _valid_prefix(args, application):
             and ((application and args[2] == "ssh") or args[2:4] == ["--xwls", "ssh"]))
 
 
-def command(args, env, *, application=False):
+def command(args, env, *, application=False, pointer=False):
     """KWin parses its session argument. Only the fixed helper goes there."""
     if not _valid_prefix(args, application):
         raise ValueError("GAME_XWAYLAND_MISSING")
