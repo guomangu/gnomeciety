@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T12:24:27+01:00_
+_Dernière mise à jour : 2026-12-30T12:29:37+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -24,5 +24,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Correction 0.12.34 intégrée, trois cycles avec sièges EIS et écran PipeWire réussis. Installation système indisponible ici. Reprendre après mise à jour et réouverture de session, travail sauvegardé, pour valider la connexion Remmina Dell vers Acer depuis le menu et la reprise après déconnexion.
 - [-] **Reprise automatique multi-postes des applications, écrans et entrées** (`BLOCKED` — 2026-12-30T12:06:23+01:00)
   - 0.12.35 intégrée et vérifiée en GNOME privé. RPM non installé, Dell encore en 0.12.34. Reprendre la recette réelle de docs/ASSISTANT.md après mise à jour et reconnexion des machines, redémarrages alternés, contrôle Remmina multi-client et Waypipe en jeu.
-- [ ] **Retrait des écrans virtuels et préservation des bureaux avec O-Tiling** (`IN_PROGRESS` — 2026-12-30T12:24:27+01:00)
-  - Isoler les fenêtres du seul écran retiré, préserver les bureaux et éviter les emplacements fantômes.
+- [ ] **Retrait des écrans virtuels et préservation des bureaux avec O-Tiling** (`IN_PROGRESS` — 2026-12-30T12:29:37+01:00)
+  - Quatre branches fusionnées. 519 tests Python réussis, intégration du banc GNOME et vérification de la mosaïque après réaffectation différée.
