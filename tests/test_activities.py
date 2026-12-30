@@ -39,65 +39,222 @@ if (layout(mirror).length) throw Error('removed output');
 """)
 
     def test_selection(self):
-        self.run_module("activities.js", """
-class Actor {
-    children = [];
-    clutter_text = {};
-    constructor(props) { Object.assign(this, props); }
-    set_policy() {}
-    set_child() {}
-    set_position() {}
-    set_size() {}
-    add_child(x) { this.children.push(x); }
-    destroy_all_children() { this.children = []; }
-    hide() { this.visible = false; }
-    show() { this.visible = true; }
-    destroy() { this.dead = true; }
-    connect(id, fn) { this[id] = fn; return id; }
-    disconnect(id) { delete this[id]; }
-}
-const St = {BoxLayout: Actor, ScrollView: Actor, Button: Actor, Label: Actor,
-    ThemeContext: {get_for_stage: () => ({scale_factor: 1})}, PolicyType: {}};
-const Clutter = {Orientation: {}}, global = {};
-let idle, opened = 0;
-const GLib = {idle_add: (_, fn) => { idle = fn; return 1; }};
-const Main = {overview: new Actor({visible:true}), layoutManager: new Actor({
-    overviewGroup:new Actor(), primaryMonitor:{x:0,y:0,width:1600,height:900}})};
-const entry = {id:'acer',name:'Acer',activate:true,
-    data:{session:'first',cards:[['a','A',true,0],['b','B',false,3]]}};
-const shell = {mode:{state:true},auto:{entries:new Map([['acer',entry]])},
-    button:{menu:{open:()=>opened++}},refresh(){},pollImports(){},endPoll(){}};
-const view = new Activities(shell, s=>s);
+        self.run_module("activities.js", CARDS + """
 const data = entry.data;
 entry.data = null;
 entry.loading = true;
 shell.accessMessage = code => code;
-Main.overview.showing();
-if (!view.list.children[0].text.includes('Connexion')) throw Error('loading');
+show();
+if (!activities.list.children[0].text.includes('Connexion')) throw Error('loading');
 entry.loading = false;
 entry.error = 'HOST_OFFLINE';
-view.draw();
-if (view.list.children.length !== 1 || !view.list.children[0].text.includes('HOST_OFFLINE') ||
-    view.list.children[0].clicked) throw Error('offline');
+activities.draw();
+if (activities.list.children.length !== 1 || !activities.list.children[0].text.includes('HOST_OFFLINE') ||
+    activities.list.children[0].reactive) throw Error('offline');
 entry.data = data;
-Main.overview.showing();
-if (!view.scroll.visible || view.list.children[1].reactive) throw Error('active');
-view.list.children[2].clicked();
+show();
+if (!activities.scroll.visible || activities.list.children[1].reactive) throw Error('active');
+activities.list.children[2].emit('clicked');
 entry.data.session = 'new';
-Main.overview.hidden();
-idle();
+drain();
 if (opened) throw Error('expired session');
-Main.overview.show();
-Main.overview.showing();
-view.list.children[2].clicked();
-Main.overview.hidden();
-idle();
+show();
+activities.list.children[2].emit('clicked');
+drain();
 if (opened !== 1 || shell.reveal.join('/') !== 'acer/new/b') throw Error('confirmation');
 entry.activate = false;
-Main.overview.show();
-view.draw();
-if (view.list.children[2].reactive) throw Error('read only');
-view.clear();
-view.destroy();
-if (!view.scroll.dead || Main.overview.showing || Main.overview.hidden) throw Error('cleanup');
+show();
+if (activities.list.children[2].reactive) throw Error('read only');
+activities.clear();
+activities.destroy();
+if (!activities.scroll.destroyed || overview.signals.size) throw Error('cleanup');
 """)
+
+    def test_grid_open_and_late_updates(self):
+        self.run_module("activities.js", CARDS + """
+apps.checked = true;
+adjustment.value = 2;
+show();
+hidden();
+layoutManager.emit('monitors-changed');
+activities.draw();
+hidden();
+apps.checked = false;
+apps.emit('notify::checked');
+hidden();
+adjustment.value = 1.4;
+adjustment.emit('notify::value');
+hidden();
+adjustment.value = 1;
+adjustment.emit('notify::value');
+drain();
+card().emit('clicked');
+drain();
+check(opened === 1 && shell.reveal.join() === 'acer,first,b', 'card action broken');
+activities.destroy();
+""")
+
+    def test_unknown_controls_and_animation(self):
+        self.run_module("activities.js", CARDS + """
+overview.animationInProgress = true;
+show();
+hidden();
+overview.animationInProgress = false;
+overview.emit('shown');
+card();
+activities.destroy();
+delete controls._stateAdjustment;
+const fallback = new Activities(shell, text => text);
+show();
+fallback.draw();
+check(!fallback.scroll.visible, 'unknown controls must fail closed');
+fallback.destroy();
+""")
+
+    def test_grid_transition_target_and_fading_grid(self):
+        self.run_module("activities.js", CARDS + """
+adjustment.getStateTransitionParams = () => ({finalState:2});
+show();
+hidden();
+adjustment.getStateTransitionParams = () => ({finalState:1});
+grid.visible = true;
+grid.emit("notify::visible");
+activities.draw();
+hidden();
+grid.opacity = 0;
+grid.emit("notify::opacity");
+card();
+activities.destroy();
+""")
+
+    def test_switch_views_while_overview_is_visible(self):
+        self.run_module("activities.js", CARDS + """
+show();
+card();
+apps.checked = true;
+apps.emit('notify::checked');
+hidden();
+apps.checked = false;
+apps.emit('notify::checked');
+drain();
+card();
+adjustment.gestureInProgress = true;
+adjustment.emit('notify::gesture-in-progress');
+hidden();
+adjustment.gestureInProgress = false;
+adjustment.emit('notify::gesture-in-progress');
+drain();
+card();
+search.searchActive = true;
+search.emit('notify::search-active');
+hidden();
+search.searchActive = false;
+search.emit('notify::search-active');
+drain();
+card();
+overview.emit('hiding');
+activities.draw();
+hidden();
+overview.visible = false;
+overview.emit('hidden');
+activities.destroy();
+for (const source of [overview,layoutManager,adjustment,apps,search,grid])
+    check(source.signals.size === 0, 'signal leak');
+check(!opened && idles.size === 0 && activities.scroll.destroyed, 'unexpected activation or idle leak');
+""")
+
+
+CARDS = """
+function check(ok, message) {
+    if (!ok)
+        throw Error(message);
+}
+const ControlsState = {WINDOW_PICKER: 1};
+const global = {stage: {}};
+const idles = new Map();
+let next = 0;
+const GLib = {
+    idle_add(_priority, callback) { idles.set(++next, callback); return next; },
+    Source: {remove: id => idles.delete(id)},
+};
+function drain() {
+    for (const [id, callback] of idles) {
+        idles.delete(id);
+        callback();
+    }
+}
+class Signals {
+    signals = new Map();
+    connect(signal, callback) { this.signals.set(++next, [signal,callback]); return next; }
+    disconnect(id) { check(this.signals.delete(id), 'unknown signal'); }
+    emit(name) {
+        for (const [signal, callback] of this.signals.values())
+            if (signal === name) callback(this);
+    }
+}
+class Actor extends Signals {
+    clutter_text = {};
+    children = [];
+    constructor(props = {}) { super(); Object.assign(this, props); }
+    set_policy() {}
+    set_child(child) { this.children = [child]; }
+    add_child(child) { this.children.push(child); }
+    set_position() {}
+    set_size() {}
+    show() { this.visible = true; }
+    hide() { this.visible = false; }
+    destroy_all_children() {
+        for (const child of this.children) child.destroy();
+        this.children = [];
+    }
+    destroy() { this.destroy_all_children(); this.signals.clear(); this.destroyed = true; }
+}
+const Clutter = {Orientation: {}};
+const St = {
+    ScrollView: Actor, BoxLayout: Actor, Button: class extends Actor {}, Label: class extends Actor {},
+    ThemeContext: {get_for_stage: () => ({scale_factor: 1})}, PolicyType: {},
+};
+const adjustment = new Actor({value:1, gestureInProgress:false});
+const apps = new Actor({checked:false});
+const search = new Actor({searchActive:false});
+const grid = new Actor({visible:false, opacity:32});
+const controls = {
+    appDisplay:grid,
+    _stateAdjustment:adjustment, dash:{showAppsButton:apps}, _searchController:search,
+};
+const overview = new Actor({visible:false, _overview:{controls}});
+overview.hide = () => {
+    overview.emit('hiding');
+    overview.visible = false;
+    overview.emit('hidden');
+};
+const layoutManager = new Actor({overviewGroup:new Actor(),
+    primaryMonitor:{x:0, y:0, width:1920, height:1080}});
+const Main = {overview, layoutManager};
+let opened = 0;
+const entry = {id:'acer', name:'Acer', activate:true,
+    data:{session:'first', cards:[['a','A',true,0],['b','B',false,3]]}};
+const shell = {auto:{entries:new Map([[entry.id, entry]])},
+    button:{menu:{isOpen:false, open(){opened++;}}}, refresh(){}, pollImports(){}, endPoll(){}};
+const activities = new Activities(shell, text => text);
+function show() {
+    overview.visible = true;
+    overview.emit('showing');
+    overview.emit('shown');
+    drain();
+}
+function card() {
+    const button = activities.list.children.find(child => child instanceof St.Button && child.reactive);
+    check(activities.scroll.visible && button?.reactive && button.can_focus, 'window card unavailable');
+    return button;
+}
+function hidden() {
+    drain();
+    check(!activities.scroll.visible, 'cards over the application grid');
+    // Simulate a queued click on a button hidden by the view transition.
+    for (const child of activities.list.children)
+        if (child instanceof St.Button) child.emit('clicked');
+    drain();
+    check(!activities.pending && !opened && overview.visible, 'grid accepted a card activation');
+}
+"""
