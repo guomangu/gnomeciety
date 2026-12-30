@@ -8,7 +8,7 @@ import threading
 import time
 import uuid
 
-from .game_isolation import APPLICATION
+from .game_isolation import APPLICATION, POINTER_APPLICATION
 from .steam_launch import GAME_APPS
 
 _GAME_IDS = frozenset(app.lower() for app in GAME_APPS)
@@ -41,12 +41,14 @@ class _Slot:
             self.child = child
             self.isolated = isolated
 
-    def matches_isolation(self, *, game_only):
+    def matches_isolation(self, *, game_only, pointer_only=False):
         # A game shortcut can also be launched as an ordinary app. The local
         # launcher mode, not the desktop ID alone, grants pointer eligibility.
         if self.isolated is True:
             return self.app.lower() in _GAME_IDS
-        return not game_only and self.isolated == APPLICATION
+        if game_only:
+            return False
+        return self.isolated == POINTER_APPLICATION or (not pointer_only and self.isolated == APPLICATION)
 
     def attest_helper(self, pid):
         """Bind the SO_PEERCRED peer's parent before the helper execs Waypipe."""
@@ -206,7 +208,12 @@ def owns_isolated_client(pid):
     return _owns_isolated(pid, game_only=False)
 
 
-def _owns_isolated(pid, *, game_only):
+def owns_isolated_pointer(pid):
+    """Game or explicitly opted-in application. Never an existing-window mirror."""
+    return _owns_isolated(pid, game_only=False, pointer_only=True)
+
+
+def _owns_isolated(pid, *, game_only, pointer_only=False):
     if type(pid) is not int or not 1 < pid <= 0x7fffffff:
         return False
     with _lock:
@@ -214,7 +221,7 @@ def _owns_isolated(pid, *, game_only):
             child = slot.child
             if (child is None or child.returncode is not None
                     or slot.stop_requested or slot.deadline is not None
-                    or not slot.matches_isolation(game_only=game_only)):
+                    or not slot.matches_isolation(game_only=game_only, pointer_only=pointer_only)):
                 continue
             leader = child.pid
             try:
