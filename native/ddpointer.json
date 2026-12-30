@@ -1,0 +1,8 @@
+{
+    "KPlugin": {
+        "Name": "Distributed Desktops Pointer",
+        "Description": "Relative input for an isolated nested Wayland output",
+        "EnabledByDefault": true,
+        "License": "GPL-3.0-or-later"
+    }
+}
