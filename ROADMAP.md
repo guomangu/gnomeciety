@@ -1,6 +1,6 @@
 # Roadmap — gdm_replica
 
-_Dernière mise à jour : 2026-12-30T05:47:49+01:00_
+_Dernière mise à jour : 2026-12-30T05:50:35+01:00_
 
 Cette page contient uniquement les objectifs ouverts. L'historique détaillé se consulte dans Git.
 
@@ -20,5 +20,5 @@ Cette page contient uniquement les objectifs ouverts. L'historique détaillé se
   - Réaliser la [recette physique](docs/PARTAGE_ENTREES.md) avec Lan Mouse 0.12.0 sur les deux postes, l’acceptation des portails et un clavier de secours. Vérifier la réception sans action dans le menu distant, le plan graphique, la sélection de la tuile, le retour par le bord opposé, la coupure avec une touche enfoncée et la récupération du profil après mise à jour, le passage dans la grille des applications et les dialogues de reprise après redémarrage des deux ordinateurs dans les deux ordres.
 - [-] **Fenêtres existantes et RDP** (`BLOCKED` — 2026-12-30T05:47:49+01:00)
   - Reprendre avec les deux postes mis à jour, un utilisateur devant le portail de sélection et une cible RDP de test sans retour vidéo. Vérifier Steam actif, refus, partage, fermeture de la source et absence de deuxième instance. Les essais locaux utilisent une mire et une fiche fictive.
-- [ ] **Reconnexion du partage après veille ou redémarrage du poste distant** (`IN_PROGRESS` — 2026-12-30T05:47:49+01:00)
-  - Reprendre sur le Dell le partage interrompu par le redémarrage ou la veille de l’Acer sans masquer les refus ni les arrêts volontaires.
+- [ ] **Reconnexion du partage après veille ou redémarrage du poste distant** (`IN_PROGRESS` — 2026-12-30T05:50:35+01:00)
+  - Workers intégrés. Simulation de perte SSH et retour du pointeur réussie. Finaliser la boucle, le test de veille et le RPM avec Remmina et son module RDP.
