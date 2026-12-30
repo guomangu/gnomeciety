@@ -25,7 +25,9 @@ def probe():
         event = (c.c_int * 20)()
         sizes = []
         clicks = moves = 0
-        deadline = time.monotonic() + 9
+        # Do not start sending clicks while SDL is still creating the surface.
+        (Path.home() / "sdl-ready").touch()
+        deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             while sdl.SDL_PollEvent(event):
                 if event[0] == 0x400 and event[7:9] == [50, 30]:

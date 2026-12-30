@@ -25,11 +25,12 @@ export default class Lab extends Extension {
         this.mouse = seat.create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         this.keyboard = seat.create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         this.key(42); // Announce the virtual keyboard before KWin starts.
+        const ready = GLib.build_filenamev([GLib.get_home_dir(), 'sdl-ready']);
         let tick = 0;
         this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => {
             const win = global.get_window_actors().map(a => a.meta_window)
                 .find(w => w?.get_title()?.startsWith('KDE Wayland Compositor '));
-            if (!win)
+            if (!win || !GLib.file_test(ready, GLib.FileTest.EXISTS))
                 return GLib.SOURCE_CONTINUE;
             const r = win.get_frame_rect();
             const now = GLib.get_monotonic_time();
