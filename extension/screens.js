@@ -12,6 +12,7 @@ import {remember, restore, profile, keep, planProfile} from './layoutMemory.js';
 import {plan} from './placement.js';
 import {panelTrial} from './panelTrial.js';
 import {WindowRecovery} from './windowRecovery.js';
+import {RetiredDisplay} from './retiredDisplay.js';
 import {layout} from './topology.js';
 
 const service = 'org.gnome.Mutter.DisplayConfig';
@@ -243,6 +244,7 @@ export class Screens {
         this.gameWindows = gameWindows;
         this.settings = settings;
         this.recovery = new WindowRecovery(settings);
+        this.retired = new RetiredDisplay();
         this.Action = Action;
         this.item = new PopupMenu.PopupSubMenuMenuItem(_('Écrans'), true);
         this.item.icon.icon_name = 'video-display-symbolic';
@@ -669,6 +671,7 @@ export class Screens {
     }
 
     destroy() {
+        this.retired.destroy();
         this.recovery.clear();
         this.cancelObservation();
         this.memorySignals.forEach(id => this.settings.disconnect(id));
