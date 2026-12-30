@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Codex (Wayland)
+Comment=Launch ChatGPT and Codex on native Wayland for mixed-scale displays
+Comment[fr]=Ouvrir ChatGPT et Codex en Wayland natif sur les écrans à échelles différentes
+TryExec=/usr/bin/chatgpt
+Exec=/usr/bin/chatgpt --ozone-platform=wayland
+Icon=chatgpt
+Categories=Development;
+OnlyShowIn=GNOME;

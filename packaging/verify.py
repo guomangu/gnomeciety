@@ -55,7 +55,7 @@ def check_user_extensions():
 def extension(root):
     uuid = extension_id()
     folder = root / "usr/share/gnome-shell/extensions" / uuid
-    for name in ("retiredDisplay.js", "parkWindows.js", "tilingGuard.js", "tilingTopology.js", "virtualPanel.js",
+    for name in ("retiredDisplay.js", "parkWindows.js", "tilingGuard.js", "tilingTopology.js", "virtualPanel.js", "codexDisplay.js",
                  "displayResume.js", "sessionRestore.js", "layoutMemory.js", "displayLink.js",
                  "inputShare.js", "tiling.js", "importedWindows.js", "extension.js", "gamePointer.js", "isolatedPointer.js", "isolatedBounds.js", "isolatedScale.js", "bridge.js"):
         file = folder / name
@@ -129,6 +129,7 @@ def archive(path):
                        cwd=lib, env=dict(PATH="/usr/bin:/bin", GSETTINGS_BACKEND="memory"),
                        timeout=10, check=True)
         for rel in ("usr/lib/systemd/user/distributed-desktops.service",
+                    "usr/share/applications/org.example.DistributedDesktops1.Codex.desktop",
                     "usr/share/dbus-1/services/org.example.DistributedDesktops1.service",
                     "usr/bin/distributed-desktops-pair", "usr/libexec/distributed-desktops/dd-preflight"):
             require((root / rel).is_file(), f"Composant manquant dans le RPM ({rel}).")

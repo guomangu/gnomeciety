@@ -1,7 +1,7 @@
 # Keep the locally built stripped ELF byte-identical to its published SHA-256.
 %global __brp_strip_comment_note %{nil}
 Name: distributed-desktops
-Version: 0.12.37
+Version: 0.12.38
 Release: 1%{?dist}
 # Last split release was 0.12.23. Retire only older packages.
 Obsoletes: distributed-desktops-companion < 0.12.24-1
@@ -21,6 +21,9 @@ mkdir -p %{buildroot}/usr
 cp -a "%{stage}/." %{buildroot}/usr/
 
 %changelog
+* Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.38-1
+- Check actual pointer entry and outer edges, preserve app-grid clicks and handle Codex scale changes.
+
 * Wed Dec 30 2026 Projet local <codex@localhost> - 0.12.37-1
 - Preserve O-Tiling workspaces and virtual panel position across hotplug.
 
@@ -205,4 +208,5 @@ cp -a "%{stage}/." %{buildroot}/usr/
 /usr/share/gnome-shell/extensions/%{extension_uuid}
 /usr/share/gnome-shell/search-providers/org.example.DistributedDesktops1.ini
 /usr/share/applications/org.example.DistributedDesktops1.desktop
+/usr/share/applications/org.example.DistributedDesktops1.Codex.desktop
 /usr/share/dbus-1/services/org.example.DistributedDesktops1.service

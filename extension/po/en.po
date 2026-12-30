@@ -1460,3 +1460,18 @@ msgstr "Could not confirm removal from the list of applications to restore."
 
 msgid "Oublier la reprise de cet écran"
 msgstr "Forget automatic reconnection for this display"
+
+msgid "Tester le passage"
+msgstr "Test pointer crossing"
+
+msgid "En attente du pointeur"
+msgstr "Waiting for the pointer"
+
+msgid "Passage détecté"
+msgstr "Pointer crossing detected"
+
+msgid "Reprise après déconnexion de l’écran."
+msgstr "Sharing will resume after the display disconnects."
+
+msgid "Après déconnexion de l’écran, choisissez « Relancer maintenant »."
+msgstr "After the display disconnects, select “Restart now”."
